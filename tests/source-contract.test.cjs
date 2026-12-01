@@ -55,7 +55,7 @@ test('owner and seller retain distinct home tabs with shared role acceptance', (
 });
 
 test('seller duration placeholder remains unselected instead of silently recording a half day', () => {
-  assert.match(html, /duration=i\\.value==='full'\\?'full':i\\.value==='half'\\?'half':''/);
+  assert.ok(html.includes("duration=i.value==='full'?'full':i.value==='half'?'half':''"));
   assert.match(html, /!\['half','full'\]\.includes\(seller\.duration\)/);
 });
 
