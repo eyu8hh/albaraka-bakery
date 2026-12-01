@@ -180,7 +180,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         <span class="sub" id="dateLbl"></span>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><input type="date" id="date" aria-label="تاريخ اليوم"><button id="signOutTop" type="button" style="min-height:48px;padding:0 10px;font-size:13px">تسجيل الخروج</button></div>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><input type="date" id="date" aria-label="تاريخ اليوم"><button id="installApp" type="button" style="min-height:48px;padding:0 10px;font-size:13px">تثبيت التطبيق</button><button id="shortcutHelp" type="button" style="min-height:48px;padding:0 10px;font-size:13px">إنشاء اختصار</button><button id="signOutTop" type="button" style="min-height:48px;padding:0 10px;font-size:13px">تسجيل الخروج</button></div>
   </header>
 
   <nav class="tabs" aria-label="التبويبات">
@@ -1342,5 +1342,35 @@ button:disabled{opacity:.56;cursor:not-allowed}
   initCloud();
 })();
 </script>
-</body>
+
+<script>
+(function(){
+  var installPrompt=null, installButton=document.getElementById('installApp');
+  var shortcutButton=document.getElementById('shortcutHelp');
+  function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true;}
+  if(isStandalone() && installButton){installButton.textContent='التطبيق مثبت';installButton.disabled=true;}
+  window.addEventListener('beforeinstallprompt',function(event){
+    event.preventDefault();installPrompt=event;
+    if(installButton){installButton.disabled=false;installButton.textContent='تثبيت التطبيق';}
+  });
+  window.addEventListener('appinstalled',function(){
+    installPrompt=null;if(installButton){installButton.textContent='تم تثبيت التطبيق';installButton.disabled=true;}
+  });
+  if(installButton) installButton.addEventListener('click',async function(){
+    if(isStandalone()){alert('مخبزة الكوثر مثبتة بالفعل على هذا الجهاز.');return;}
+    if(!installPrompt){alert('إذا لم يظهر التثبيت المباشر، افتح قائمة Chrome ⋮ ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».');return;}
+    installPrompt.prompt();
+    try{await installPrompt.userChoice;}catch(e){}
+    installPrompt=null;
+  });
+  if(shortcutButton) shortcutButton.addEventListener('click',function(){
+    alert('لإنشاء اختصار: افتح قائمة Chrome ⋮، ثم اختر «إضافة إلى الشاشة الرئيسية» أو «إنشاء اختصار» إذا ظهر هذا الخيار، ثم أكّد الإضافة.');
+  });
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('./sw.js').catch(function(error){console.warn('Service worker registration failed:',error);});
+    });
+  }
+})();
+</script>\n</body>
 </html>
