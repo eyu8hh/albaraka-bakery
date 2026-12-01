@@ -20,6 +20,18 @@ CREATE TABLE bakery_next.debt_entries (
   created_by uuid NOT NULL REFERENCES auth.users(id),
   created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE bakery_next.correction_entries (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  target_type text NOT NULL CHECK (target_type IN ('debt_entry','daily_operation','shop_delivery','shop_payment')),
+  target_id uuid NOT NULL,
+  business_date date NOT NULL,
+  amount_delta_riyal integer NOT NULL DEFAULT 0,
+  quantity_delta integer NOT NULL DEFAULT 0,
+  reason text NOT NULL CHECK (length(trim(reason))>=3),
+  created_by uuid NOT NULL REFERENCES auth.users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (amount_delta_riyal<>0 OR quantity_delta<>0)
+);
 CREATE TABLE bakery_next.settings (
   id smallint PRIMARY KEY DEFAULT 1 CHECK (id=1),
   direct_price integer NOT NULL CHECK (direct_price > 0)
@@ -158,13 +170,14 @@ GRANT EXECUTE ON FUNCTION bakery_next.accept_handover(uuid) TO authenticated;
 DO $$
 DECLARE t text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['debt_entries','shop_audit','attendance','shift_decisions','handover_requests','handover_acceptances'] LOOP
+  FOREACH t IN ARRAY ARRAY['debt_entries','shop_audit','attendance','shift_decisions','handover_requests','handover_acceptances','correction_entries'] LOOP
     EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON bakery_next.%I FOR EACH ROW EXECUTE FUNCTION bakery_next.reject_mutation()',t||'_immutable',t);
   END LOOP;
 END $$;
 
 ALTER TABLE bakery_next.today_operations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bakery_next.debt_entries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bakery_next.correction_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bakery_next.settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bakery_next.shops ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bakery_next.shop_audit ENABLE ROW LEVEL SECURITY;
@@ -179,6 +192,9 @@ CREATE POLICY owner_today_all ON bakery_next.today_operations FOR ALL TO authent
 USING ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner')
 WITH CHECK ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner');
 CREATE POLICY owner_debts_all ON bakery_next.debt_entries FOR ALL TO authenticated
+USING ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner')
+WITH CHECK ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner');
+CREATE POLICY owner_corrections_all ON bakery_next.correction_entries FOR ALL TO authenticated
 USING ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner')
 WITH CHECK ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner');
 CREATE POLICY owner_settings_all ON bakery_next.settings FOR ALL TO authenticated
@@ -286,6 +302,7 @@ WITH CHECK (
 -- Grant only the SQL operations that each role can legitimately attempt.
 GRANT SELECT, INSERT ON bakery_next.today_operations TO authenticated;
 GRANT SELECT, INSERT ON bakery_next.debt_entries TO authenticated;
+GRANT SELECT, INSERT ON bakery_next.correction_entries TO authenticated;
 GRANT SELECT ON bakery_next.settings, bakery_next.shops, bakery_next.shop_audit TO authenticated;
 GRANT INSERT, UPDATE ON bakery_next.shops TO authenticated;
 GRANT SELECT, INSERT ON bakery_next.attendance, bakery_next.shift_decisions,
@@ -322,8 +339,8 @@ BEGIN
 
   INSERT INTO bakery_next.today_operations(business_date,worker_id,note)
   VALUES(today,auth.uid(),'daily shift');
-  INSERT INTO bakery_next.debt_entries(customer_label,amount_riyal,entry_kind,created_by)
-  VALUES('Test customer',200,'debt',auth.uid());
+  INSERT INTO bakery_next.debt_entries(id,customer_label,amount_riyal,entry_kind,created_by)
+  VALUES('00000000-0000-4000-8000-000000000021','Test customer',200,'debt',auth.uid());
 
   INSERT INTO bakery_next.attendance(business_date,worker_id) VALUES(today,auth.uid());
   INSERT INTO bakery_next.shift_decisions(business_date,worker_id,decision,wage_riyal)
@@ -420,6 +437,23 @@ BEGIN
   SELECT count(*) INTO n FROM bakery_next.shop_audit
   WHERE before_data->>'name'='Shop Before' AND after_data->>'name'='Shop After';
   IF n<>1 THEN RAISE EXCEPTION 'Shop audit must retain before and after values'; END IF;
+
+  INSERT INTO bakery_next.correction_entries(target_type,target_id,business_date,amount_delta_riyal,reason,created_by)
+  VALUES('debt_entry','00000000-0000-4000-8000-000000000021',(now() AT TIME ZONE 'Africa/Casablanca')::date,-20,'تصحيح مبلغ مسجل بالخطأ',auth.uid());
+  SELECT count(*) INTO n FROM bakery_next.correction_entries;
+  IF n<>1 THEN RAISE EXCEPTION 'Owner correction entry was not recorded'; END IF;
+  SELECT amount_riyal INTO n FROM bakery_next.debt_entries WHERE id='00000000-0000-4000-8000-000000000021';
+  IF n<>200 THEN RAISE EXCEPTION 'Correction must not mutate original debt entry'; END IF;
+  BEGIN
+    UPDATE bakery_next.correction_entries SET reason='tampered';
+    RAISE EXCEPTION 'Correction entries must be immutable';
+  EXCEPTION WHEN insufficient_privilege OR SQLSTATE '55000' THEN NULL;
+  END;
+  BEGIN
+    DELETE FROM bakery_next.correction_entries;
+    RAISE EXCEPTION 'Correction entries must not be deleted';
+  EXCEPTION WHEN insufficient_privilege OR SQLSTATE '55000' THEN NULL;
+  END;
   BEGIN
     DELETE FROM bakery_next.shop_audit;
     RAISE EXCEPTION 'Owner DELETE must be denied';
