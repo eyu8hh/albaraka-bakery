@@ -50,4 +50,15 @@ It tests the intended next authorization boundary:
 - Shop updates create an owner-visible before/after audit event.
 - Financial and workflow records are append-only; authenticated users receive no UPDATE/DELETE/TRUNCATE privileges on those tables.
 
-These are database contract tests for a proposed model, not proof that the existing app or production schema already implements it. The schema is intentionally a prototype and still requires review for atomic state transitions, idempotency, full business-day lifecycle, correction/reversal entries, and reconciliation against the actual legacy JSON payload before any rollout.
+These are database contract tests for a proposed model, not proof that the existing app or production schema already implements it. The schema is intentionally a prototype and still requires review for full business-day lifecycle, correction/reversal entries, and reconciliation against the actual legacy JSON payload before any rollout. The active-shift transfer is atomic in this disposable contract prototype only; it has not been deployed to production.
+
+The `next-generation-backup-contracts.sql` test exports a version-2 operational snapshot covering today's operations, debts, settings, shops, shop deliveries/payments, shop audit, attendance, wage decisions, active shift, handover requests, acceptances, and additive correction entries. It verifies completeness, row counts, SHA-256 integrity, and tamper detection. This is backup-payload coverage only, not a complete restore implementation or restore drill; restoration of immutable records and a maintenance barrier remain open requirements.
+
+
+## Next-generation full restore rehearsal
+
+The `next-generation-restore-contracts.sql` test exports the v2 operational snapshot and restores it into a separate, initially empty staging schema. It validates the format/project boundary, checksum and per-table row counts, foreign-key consistency, shift/handover relationships, all operational tables, and a one-shot restore audit entry. It rejects a second restore into a non-empty target rather than deleting or overwriting append-only history.
+
+The restore test also adds a maintenance-gate contract to the disposable source schema. Every ordinary write path takes a shared lock on the gate row; enabling maintenance takes an exclusive row lock and blocks subsequent writes. The runner starts a real second PostgreSQL session, waits until its guarded write transaction is holding the shared lock, then verifies that maintenance activation blocks until that transaction commits.
+
+**Important boundary:** CI now verifies a complete logical import into a clean staging schema, the maintenance write barrier, owner-only staging RLS, row-count/checksum validation, and rejection of cross-project, tampered, and repeated restores. It does not yet prove atomic promotion/swap of staging tables into the live application schema, actual production project identity, backup download/upload UX, or a restore on a separate Supabase project. Those remain release gates; nothing in this test touches production.
