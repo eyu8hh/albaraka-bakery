@@ -1482,7 +1482,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     i.addEventListener('input', function(){ shiftEntry(i.dataset.who).who = i.value; commit(); });
   });
   $$('[data-seller-duration]').forEach(function(i){
-    i.addEventListener('change',function(){shiftEntry(i.dataset.sellerDuration).duration=i.value==='full'?'full':'half';commit();});
+    i.addEventListener('change',function(){shiftEntry(i.dataset.sellerDuration).duration=i.value==='full'?'full':i.value==='half'?'half':'';commit();});
   });
   $$('[data-bread]').forEach(function(i){
     i.addEventListener('input', function(){ shiftEntry(i.dataset.bread).bread = i.value; commit(); });
