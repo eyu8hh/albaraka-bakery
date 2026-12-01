@@ -188,7 +188,7 @@ test('service worker provides an offline app shell without caching cross-origin 
 
 test('a missing optional daily summary cell cannot abort a valid login', () => {
   assert.match(html, /var dueCell = \$\('#wd-' \+ id\);[\s\S]*?if \(dueCell\) dueCell\.innerHTML/);
-  assert.match(html, /try \{ refreshDay\(\); renderBadge\(\); \}[\s\S]*?catch\(renderError\)/);
+  assert.match(html, /try \{ window\.__bakeryLoginStage='render-daily-view'; refreshDay\(\); renderBadge\(\); \}[\s\S]*?catch\(renderError\)/);
   assert.match(html, /Post-login daily view rendering failed:/);
 });
 
