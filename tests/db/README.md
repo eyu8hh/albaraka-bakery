@@ -27,3 +27,10 @@ The separate backup-restore-prototype.sql file exercises a proposed same-project
 - rejection of checksum tampering, foreign-key failures, seller/anon access, and successful rollback/recovery.
 
 This is an executable design prototype, not a production migration or live feature. The real rollout still requires an actual restorable production backup, reviewed migration, API exposure/grants, a controlled restore drill, and a tested rollback plan.
+
+
+### Additional production gates
+
+The local fixture uses a placeholder source project reference ("ci-local"); a real production migration must embed the exact target project reference and reject snapshots from another project. Export enforces the same 20 MB and row limits as restore.
+
+The prototype is intentionally not deployable yet: its advisory lock serializes restore calls but does not prevent normal application writes from racing with a restore. A production rollout must add and test a maintenance barrier that blocks all ordinary writes while restoration is in progress, then release it atomically. The live application currently writes both the shared JSONB state and shop tables through separate paths, so this barrier must cover every path.
