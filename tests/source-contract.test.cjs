@@ -110,3 +110,16 @@ test('the visible application identity consistently uses مخبزة الكوثر
   assert.match(html, /مخبزة الكوثر/);
   assert.doesNotMatch(html, /مخبزة البركة/);
 });
+
+test('backup is explicitly labelled partial and excludes separate shop tables', () => {
+  assert.match(html, /نسخة جزئية من بيانات التشغيل/);
+  assert.match(html, /لا تشمل المحلات أو تسليمات الخبز أو دفعات المحلات/);
+  assert.match(html, /JSON\.stringify\(S\)/);
+});
+
+test('partial restore warns before replacing shared operating data and cloud sync', () => {
+  assert.match(html, /استرجاع النص يستبدل بيانات التشغيل المشتركة الحالية/);
+  assert.match(html, /تحذير: التأكيد سيستبدل بيانات التشغيل المشتركة الحالية/);
+  assert.match(html, /تأكيد الاستبدال/);
+  assert.match(html, /تم استرجاع بيانات التشغيل الجزئية/);
+});
