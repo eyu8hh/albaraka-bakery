@@ -144,7 +144,13 @@ details summary{cursor:pointer; color:var(--muted); font-size:14px; padding:6px 
 .bar small{opacity:.75; font-size:12px}
 .okbar{background:var(--ink); color:var(--bg); direction:rtl; text-align:right}
 fieldset{border:0; padding:0; margin:0; min-width:0}
-.seg.three{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
+.waste-reasons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;border:0;padding:0;margin:10px 0 8px;min-width:0}
+.waste-reasons legend{grid-column:1/-1;padding:0 0 5px;color:var(--muted);font-size:13px}
+.waste-reason{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:48px;padding:7px 5px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:13px;line-height:1.35;text-align:center;cursor:pointer}
+.waste-reason input{position:absolute;inline-size:1px;block-size:1px;opacity:0}
+.waste-reason:has(input:checked){border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+.waste-reason:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+@media(max-width:380px){.waste-reasons{grid-template-columns:1fr}.waste-reason{justify-content:flex-start;padding-inline:12px}}
 .seg button{font-size:13px; line-height:1.25; padding:4px}
 .seg button.on::before{content:"✓ "}
 .seg.bad{outline:2px solid var(--neg)}
@@ -292,7 +298,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
     <div class="card">
       <h2>الخبز الملغي</h2>
       <div id="wasteList"></div>
-      <div class="seg three" id="wReason" role="radiogroup" aria-label="سبب الإلغاء"></div>
+      <fieldset class="waste-reasons" id="wReason" aria-label="سبب إلغاء الخبز">
+        <legend>اختر سبب الإلغاء</legend>
+        <label class="waste-reason"><input type="radio" name="wasteReason" value="burnt"><span>محروق</span></label>
+        <label class="waste-reason"><input type="radio" name="wasteReason" value="dropped"><span>سقط عند الطهي</span></label>
+        <label class="waste-reason"><input type="radio" name="wasteReason" value="left"><span>بقي عند الإغلاق</span></label>
+      </fieldset>
       <div class="add2">
         <input id="wVal" type="text" inputmode="numeric" placeholder="عدد الخبز">
         <button class="primary" id="wAdd">إضافة</button>
@@ -1275,6 +1286,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
 
   function refreshDay(){
+    wreason=''; $('#wReason').querySelectorAll('input').forEach(function(input){input.checked=false;});
     fillInputs(); renderCharges(); renderWaste(); renderDList(); renderDPreview(); renderCalc();
   }
 
@@ -1542,18 +1554,15 @@ button:disabled{opacity:.56;cursor:not-allowed}
   });
 
   /* ---------- waste ---------- */
-  $('#wReason').innerHTML = REASONS.map(function(r){ return '<button type="button" role="radio" aria-checked="false" data-r="' + r[0] + '">' + r[1] + '</button>'; }).join('');
-  $('#wReason').addEventListener('click', function(e){
-    var b = e.target.closest('[data-r]'); if (!b) return;
-    wreason = b.dataset.r;
-    $$('#wReason button').forEach(function(x){ var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on ? 'true' : 'false'); });
+  $('#wReason').addEventListener('change',function(e){
+    if(e.target.matches('input[name="wasteReason"]')) wreason=e.target.value;
   });
   function addWaste(){
     var n = num($('#wVal').value);
     if (!wreason){ var g = $('#wReason'); g.classList.add('bad'); setTimeout(function(){ g.classList.remove('bad'); }, 1800); return; }
     if (n <= 0){ flag($('#wVal')); return; }
     D().waste.push({id:uid(), n:n, reason:wreason});
-    $('#wVal').value = ''; renderWaste(); commit();
+    $('#wVal').value = ''; wreason=''; $('#wReason').querySelectorAll('input').forEach(function(input){input.checked=false;}); renderWaste(); commit();
   }
   $('#wAdd').addEventListener('click', addWaste);
   $('#wVal').addEventListener('keydown', function(e){ if (e.key === 'Enter') addWaste(); });
