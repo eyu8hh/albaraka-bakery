@@ -194,6 +194,14 @@ test('operational and financial records expose no delete controls or deletion ca
   assert.doesNotMatch(html, /\.delete\(\)/);
 });
 
+test('owner receives a three-day backup export reminder scoped transparently to this device', () => {
+  assert.match(html, /id="backupReminder"/);
+  assert.match(html, /72\*60\*60\*1000/);
+  assert.match(html, /kawthar_last_export_at/);
+  assert.match(html, /updateBackupReminder\(\)/);
+  assert.match(html, /خاص بهذا الجهاز/);
+});
+
 test('all inline application scripts parse as valid JavaScript', () => {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1])
