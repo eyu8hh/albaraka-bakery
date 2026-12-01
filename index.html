@@ -1122,9 +1122,10 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var html = '<div class="card sum"><div class="lab">صافي آخر 7 أيام</div><div class="big">' + money(week) + '</div></div>';
     if (!rows.length) html += '<p class="empty">لا أيام مسجلة بعد.</p>';
     html += rows.map(function(k){
-      var sn = S.days[k].snap;
+      var sn = S.days[k].snap, h=S.days[k].handover;
+      var handoverLabel=h?(h.confirmed?'<small class="pos">تسليم موثق إلى '+esc(h.to)+' · '+m(h.cash)+' ريال · '+m(h.bread)+' خبزة</small>':'<small class="neg">تسليم المناوبة غير موثق</small>'):'';
       return '<div class="hrow"><button class="open" data-open="' + k + '"><span>' + esc(fmtDate(k)) +
-        '<small>' + m(sn.n) + ' خبزة' + (sn.diff !== null && sn.diff !== undefined && Math.abs(sn.diff) >= 0.005 ? ' · فرق ' + (sn.diff > 0 ? '+' : '−') + m(Math.abs(sn.diff)) : '') + (sn.closed ? ' · ✓ منتهٍ' : ' · مفتوح') + '</small></span>' +
+        '<small>' + m(sn.n) + ' خبزة' + (sn.diff !== null && sn.diff !== undefined && Math.abs(sn.diff) >= 0.005 ? ' · فرق ' + (sn.diff > 0 ? '+' : '−') + m(Math.abs(sn.diff)) : '') + (sn.closed ? ' · ✓ منتهٍ' : ' · مفتوح') + '</small>'+handoverLabel+'</span>' +
         '<b class="' + (sn.net < 0 ? 'neg' : '') + '">' + money(sn.net) + '</b></button>' +
         '<button class="x" style="width:auto; padding:0 10px; font-size:13px" data-del-day="' + k + '" aria-label="حذف اليوم">حذف</button></div>';
     }).join('');
