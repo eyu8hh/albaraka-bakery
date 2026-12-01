@@ -37,3 +37,13 @@ test('a failed cloud save is not reported as successfully synchronized', () => {
   assert.match(html, /تعذّر الحفظ السحابي/);
   assert.match(html, /if\(error\).*?تعذّر الحفظ السحابي/s);
 });
+
+test('mobile interactive controls keep accessible touch targets and clear disabled states', () => {
+  assert.match(html, /input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\),textarea\{min-height:48px\}/);
+  assert.match(html, /\.tabs button,\.seg button,\.chips button,\.stepper button,\.x,details summary\{min-height:48px\}/);
+  assert.match(html, /button:disabled\{opacity:\.56;cursor:not-allowed\}/);
+});
+
+test('reduced-motion preference is respected', () => {
+  assert.match(html, /@media\(prefers-reduced-motion:reduce\)/);
+});
