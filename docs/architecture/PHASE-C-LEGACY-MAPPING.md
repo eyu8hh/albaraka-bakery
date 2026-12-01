@@ -194,3 +194,14 @@ This is a point-in-time database observation only. It does not inspect browser-l
 - No localStorage or device backup was read.
 - No user identity was guessed or linked.
 - No new shift or handover record was fabricated.
+
+
+## 11. Numeric precision scan — current snapshot only
+
+A recursive, read-only scan of all JSONB leaves in the current singleton returned:
+- 7 JSON numeric leaves;
+- 0 fractional JSON numeric leaves;
+- 0 non-empty numeric-string leaves;
+- 0 fractional numeric-string leaves.
+
+This is only a statement about the current database snapshot, whose daily operating fields and movement arrays are empty. It does not prove that browser-local data, exported backups, or future records have whole-rial precision. Keep the legacy decimal exception path in the migration design.
