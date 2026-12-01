@@ -333,7 +333,7 @@ BEGIN
     RAISE EXCEPTION 'Sender must not accept own handover';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
-END $;
+END $$;
 
 -- Only seller A, the designated recipient, can accept the pending handover.
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000011","app_metadata":{"bakery_role":"seller"}}';
@@ -353,7 +353,7 @@ BEGIN
     RAISE EXCEPTION 'Duplicate handover acceptance must fail';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
-END $;
+END $$;
 
 -- Owner can manage shops; every change produces an audit event. No record deletion.
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000013","app_metadata":{"bakery_role":"owner"}}';
