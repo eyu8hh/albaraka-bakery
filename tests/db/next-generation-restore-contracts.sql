@@ -284,6 +284,23 @@ $test$;
 RESET ROLE;
 RESET request.jwt.claims;
 
+-- RLS must prevent a seller from restoring even if they can execute the RPC.
+SET ROLE authenticated;
+SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000011","app_metadata":{"bakery_role":"seller"}}';
+DO $seller_restore$
+DECLARE v_snapshot jsonb;
+BEGIN
+  v_snapshot:=bakery_next.export_operational_snapshot();
+  BEGIN
+    PERFORM bakery_next.restore_operational_snapshot_to_staging(v_snapshot);
+    RAISE EXCEPTION 'seller restore must be denied';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END;
+$seller_restore$;
+RESET ROLE;
+RESET request.jwt.claims;
+
 -- Maintenance barrier contract: in-flight writes take a shared lock on the gate row;
 -- enabling maintenance takes an exclusive row lock and waits for those writes to finish.
 CREATE TABLE bakery_next.maintenance_gate (
@@ -356,6 +373,23 @@ BEGIN
 END;
 $blocked$;
 SELECT bakery_next.set_maintenance_mode(false);
+RESET ROLE;
+RESET request.jwt.claims;
+
+-- Seller cannot enable maintenance; the owner-visible gate remains disabled.
+SET ROLE authenticated;
+SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000011","app_metadata":{"bakery_role":"seller"}}';
+SELECT bakery_next.set_maintenance_mode(true);
+RESET ROLE;
+SET ROLE authenticated;
+SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000013","app_metadata":{"bakery_role":"owner"}}';
+DO $gate_owner$
+DECLARE v_enabled boolean;
+BEGIN
+  SELECT maintenance_enabled INTO v_enabled FROM bakery_next.maintenance_gate WHERE singleton=true;
+  IF v_enabled IS DISTINCT FROM false THEN RAISE EXCEPTION 'seller must not enable maintenance'; END IF;
+END;
+$gate_owner$;
 RESET ROLE;
 RESET request.jwt.claims;
 ),
