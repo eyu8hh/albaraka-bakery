@@ -596,7 +596,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }
     window.__bakeryLoginStage='update-account-header';
     $('#accountInfo').textContent=(role==='owner'?'صاحب العمل — S.Youssef':'العامل — '+cloud.username)+' · متصل بالحساب المشترك';
-    $('#workerAdmin').hidden=role!=='owner'; if(role==='owner') loadWorkers();
+    $('#workerAdmin').hidden=role!=='owner'; await loadWorkers();
     showLogin(false);
     window.__bakeryLoginStage='select-home-tab';
     if(role==='owner') setTab('shops'); else setTab('day');
