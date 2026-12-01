@@ -83,7 +83,7 @@ FOR EACH ROW EXECUTE FUNCTION bakery_next.derive_shift_wage();
 
 -- A shop change produces an owner-visible audit event in the same transaction.
 CREATE FUNCTION bakery_next.audit_shop_change()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
 DECLARE actor uuid := auth.uid();
 BEGIN
   IF TG_OP='INSERT' THEN
