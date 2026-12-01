@@ -562,7 +562,14 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if(cloud.uid===user.id && cloud.ok && cloud.channel) { showLogin(false); return; }
     cloud.uid=user.id; cloud.role=role; cloud.ok=true;
     await loadShared();
-    refreshDay(); renderBadge();
+    // The daily view contains optional/dynamically rendered cells. A missing cell must
+    // never prevent an otherwise valid authenticated session from opening.
+    try { refreshDay(); renderBadge(); }
+    catch(renderError) {
+      console.error('Post-login daily view rendering failed:', renderError);
+      var loginError = $('#loginError');
+      if (loginError) loginError.textContent = 'تم تسجيل الدخول، لكن تعذّر عرض بعض عناصر الصفحة. يمكنك المتابعة؛ سنحاول إصلاح العرض دون التأثير على الحساب.';
+    }
     $('#accountInfo').textContent=(role==='owner'?'صاحب العمل — S.Youssef':'البائع — AYB&YSF')+' · متصل بالحساب المشترك';
     $('#ownerResetSeller').hidden=role!=='owner';
     showLogin(false);
@@ -917,7 +924,9 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if (eveningLabel) eveningLabel.textContent = m(c.nE) + ' خبزة';
     c.rows.forEach(function(r){
       var id = r.sk + '-' + r.rk;
-      $('#wd-' + id).innerHTML = r.owner ? '—' : money(r.due);
+      var dueCell = $('#wd-' + id);
+      if (dueCell) dueCell.innerHTML = r.owner ? '—' : money(r.due);
+      else console.warn('Optional shift due cell is missing:', 'wd-' + id);
       var pi = $('#wp-' + id), breadInput = $('#wb-' + id);
       if (pi) { pi.placeholder = r.owner ? '—' : m(r.due); pi.disabled = r.owner; }
       if (breadInput) breadInput.disabled = r.owner;
