@@ -132,6 +132,9 @@ BEGIN
   IF NOT FOUND OR v_request.to_worker_id IS DISTINCT FROM v_actor THEN
     RAISE EXCEPTION 'only the designated recipient may accept' USING ERRCODE='42501';
   END IF;
+  IF EXISTS (SELECT 1 FROM bakery_next.handover_acceptances a WHERE a.request_id=p_request_id) THEN
+    RAISE EXCEPTION 'handover already accepted' USING ERRCODE='23505';
+  END IF;
   SELECT * INTO v_active FROM bakery_next.active_shifts
     WHERE business_date=v_request.business_date FOR UPDATE;
   IF NOT FOUND OR v_active.current_worker_id IS DISTINCT FROM v_request.from_worker_id THEN
