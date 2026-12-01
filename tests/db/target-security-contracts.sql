@@ -113,14 +113,14 @@ FOR EACH ROW EXECUTE FUNCTION bakery_next.audit_shop_change();
 
 -- Append-only records reject UPDATE and DELETE even if a future grant is added by mistake.
 CREATE FUNCTION bakery_next.reject_mutation()
-RETURNS trigger LANGUAGE plpgsql SET search_path TO '' AS $
+RETURNS trigger LANGUAGE plpgsql SET search_path TO '' AS $body$
 BEGIN
   RAISE EXCEPTION 'posted bakery records are immutable; append a correction' USING ERRCODE='55000';
 END;
-$;
+$body$;
 
 CREATE FUNCTION bakery_next.accept_handover(p_request_id uuid)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $body$
 DECLARE
   v_request bakery_next.handover_requests%ROWTYPE;
   v_active bakery_next.active_shifts%ROWTYPE;
@@ -149,7 +149,7 @@ BEGIN
       AND current_worker_id=v_request.from_worker_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'active shift changed concurrently' USING ERRCODE='40001'; END IF;
 END;
-$;
+$body$;
 REVOKE ALL ON FUNCTION bakery_next.accept_handover(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION bakery_next.accept_handover(uuid) TO authenticated;
 DO $$
