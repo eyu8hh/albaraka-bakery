@@ -359,12 +359,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
       <p class="hint" id="authMsg"></p>
     </div>
     <div class="card">
-      <h2>نسخة احتياطية</h2>
-      <p class="hint" style="margin-top:0">هذه نسخة جزئية من بيانات التشغيل (الإعدادات والأيام وسجل الديون) فقط. لا تشمل المحلات أو تسليمات الخبز أو دفعات المحلات، ولذلك لا تُعد نسخة احتياطية كاملة.</p><p class="hint">تنبيه: استرجاع النص يستبدل بيانات التشغيل المشتركة الحالية، وقد يزامنها إلى الحساب السحابي بعد التأكيد. احتفظ بنسخة موثوقة قبل الاسترجاع ولا تستعمل ملفاً مجهول المصدر.</p>
-      <textarea id="backup" spellcheck="false" aria-label="نسخة احتياطية"></textarea>
+      <h2>النسخ الاحتياطي والاستعادة</h2>
+      <p class="hint" style="margin-top:0">النسخة الكاملة تشمل بيانات الأيام والإعدادات والديون، إضافة إلى المحلات وتسليمات الخبز ودفعاتها. تُنشأ من البيانات السحابية بعد التأكد من اكتمال المزامنة.</p>
+      <p class="hint">زر الاستيراد أدناه مخصص للنسخ الجزئية القديمة (الإعدادات والأيام والديون) فقط؛ لا يستعيد بيانات المحلات. لن تُحذف سجلات المحلات أو عملياتها عند الاستيراد.</p>
+      <textarea id="backup" spellcheck="false" aria-label="ملف النسخة الاحتياطية الجزئية القديمة"></textarea>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px">
-        <button id="bShow">إنشاء نسخة جزئية</button>
-        <button id="bLoad">استيراد نسخة جزئية</button>
+        <button id="bShow" class="primary">تنزيل نسخة كاملة</button>
+        <button id="bLoad">استيراد نسخة تشغيل قديمة</button>
       </div>
       <p class="hint" id="bMsg"></p>
     </div>
@@ -1260,9 +1261,46 @@ button:disabled{opacity:.56;cursor:not-allowed}
     i.addEventListener((key==='price'||key==='shopPrice')?'change':'input',persist);
   });
 
-  $('#bShow').addEventListener('click', function(){
-    var t = $('#backup'); t.value = JSON.stringify(S); t.focus(); t.select();
-    $('#bMsg').textContent = 'تم إنشاء نسخة جزئية من بيانات التشغيل. لا تشمل بيانات المحلات والتسليمات والمدفوعات.';
+  $('#bShow').addEventListener('click', async function(){
+    var btn=$('#bShow'), msg=$('#bMsg');
+    if(!cloud.ok){msg.textContent='سجّل الدخول أولاً لإنشاء نسخة كاملة من البيانات السحابية.';return;}
+    if(cloud.flushing){msg.textContent='انتظر انتهاء المزامنة ثم أعد المحاولة.';return;}
+    btn.disabled=true;btn.textContent='جارٍ تجهيز النسخة…';
+    try{
+      await flush();
+      if(cloud.flushing || cloud.syncedRevision!==cloud.revision) throw new Error('لم تكتمل مزامنة بيانات التشغيل. لم يتم إنشاء نسخة قد تكون ناقصة.');
+      const [state,shops,deliveries,payments]=await Promise.all([
+        sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).single(),
+        sb.from('bakery_shops').select('*').order('created_at',{ascending:true}),
+        sb.from('bakery_shop_deliveries').select('id,shop_id,quantity,unit_price_riyal,delivered_at,delivery_date,note,created_by,created_at').order('created_at',{ascending:true}),
+        sb.from('bakery_shop_payments').select('id,shop_id,amount_riyal,paid_at,payment_date,note,created_by,created_at').order('created_at',{ascending:true})
+      ]);
+      const failed=[state,shops,deliveries,payments].find(x=>x.error);
+      if(failed) throw failed.error;
+      if(!state.data || !state.data.payload) throw new Error('لم يتم العثور على سجل بيانات التشغيل السحابي.');
+      const backup={
+        format:'kawthar-bakery-backup',
+        schemaVersion:2,
+        exportedAt:new Date().toISOString(),
+        project:'مخبزة الكوثر',
+        appState:state.data.payload,
+        appStateUpdatedAt:state.data.updated_at,
+        shops:shops.data||[],
+        deliveries:deliveries.data||[],
+        payments:payments.data||[]
+      };
+      const json=JSON.stringify(backup,null,2);
+      $('#backup').value=json;
+      const blob=new Blob([json],{type:'application/json;charset=utf-8'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url;a.download='kawthar-bakery-backup-'+new Date().toISOString().slice(0,10)+'.json';
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(url);},1000);
+      msg.textContent='تم تنزيل نسخة كاملة: بيانات التشغيل '+Object.keys(backup.appState.days||{}).length+' أيام، و'+backup.shops.length+' محلات، و'+backup.deliveries.length+' تسليمات، و'+backup.payments.length+' دفعات.';
+    }catch(error){
+      msg.textContent=(error&&error.message)||'تعذّر إنشاء النسخة الكاملة. لم يتم تنزيل ملف.';
+    }finally{btn.disabled=false;btn.textContent='تنزيل نسخة كاملة';}
   });
   $('#bLoad').addEventListener('click', function(){
     var btn = $('#bLoad');
@@ -1273,7 +1311,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         if (!o || typeof o !== 'object' || !o.days || !Array.isArray(o.ledger)) throw new Error('bad');
         S = { settings:Object.assign({}, DEF.settings, o.settings), days:o.days, ledger:o.ledger };
         save(); refreshDay(); renderBadge(); renderSettings();
-        $('#bMsg').textContent = 'تم استرجاع بيانات التشغيل الجزئية؛ تحقق من المزامنة. بيانات المحلات مستقلة ولم يشملها هذا الملف.';
+        $('#bMsg').textContent = 'تم استرجاع بيانات التشغيل الجزئية القديمة؛ لم تُمس بيانات المحلات أو التسليمات أو الدفعات.';
       } catch(e){
         $('#bMsg').textContent = 'النص غير صالح. الصق النسخة الاحتياطية كاملة.';
       }
