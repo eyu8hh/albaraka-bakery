@@ -65,9 +65,10 @@ test('shop deliveries snapshot the configured shop price and payments remain sep
   assert.match(html, /amount_riyal:amount/);
 });
 
-test('direct and shop prices remain separately configurable pending the 36-riyal decision', () => {
+test('approved direct and shop prices remain 40 and 34 whole rials respectively', () => {
   assert.match(html, /settings:\{price:40, shopPrice:34/);
   assert.match(html, /key==='price'\|\|key==='shopPrice'/);
+  assert.match(html, /const price=Number\(S\.settings\.shopPrice\|\|0\)/);
 });
 
 test('no inline button style overrides the minimum mobile touch size', () => {
