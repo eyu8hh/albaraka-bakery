@@ -50,4 +50,4 @@ It tests the intended next authorization boundary:
 - Shop updates create an owner-visible before/after audit event.
 - Financial and workflow records are append-only; authenticated users receive no UPDATE/DELETE/TRUNCATE privileges on those tables.
 
-These are database contract tests for a proposed model, not proof that the existing app or production schema already implements it. The schema is intentionally a prototype and still requires review for atomic state transitions, idempotency, full business-day lifecycle, correction/reversal entries, and reconciliation against the actual legacy JSON payload before any rollout.
+These are database contract tests for a proposed model, not proof that the existing app or production schema already implements it. The schema is intentionally a prototype and still requires review for full business-day lifecycle, correction/reversal entries, and reconciliation against the actual legacy JSON payload before any rollout. The active-shift transfer is atomic in this disposable contract prototype only; it has not been deployed to production.
