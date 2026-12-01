@@ -718,6 +718,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function D(){
     if (!S.days[cur]){
       var b = blank(), prev = Object.keys(S.days).filter(function(k){ return k < cur; }).sort().pop();
+      b.price = Number(S.settings.price);
       b.float = prev && S.days[prev].float !== undefined ? num(S.days[prev].float) : num(S.settings.float);
       if (prev && S.days[prev].shifts) SHIFTS.forEach(function(sx){ ROLES.forEach(function(r){
         var e = S.days[prev].shifts[sx[0]] && S.days[prev].shifts[sx[0]][r[0]];
@@ -736,7 +737,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
 
   function calc(date){
     var d = S.days[date] || blank(), s = S.settings;
-    var nM = num(d.loavesM !== undefined ? d.loavesM : d.loaves), nE = num(d.loavesE), n = nM + nE, rev = n * s.price;
+    var dayPrice = Number(d.price || s.price);
+    var nM = num(d.loavesM !== undefined ? d.loavesM : d.loaves), nE = num(d.loavesE), n = nM + nE, rev = n * dayPrice;
     var ch = d.charges.reduce(function(a,c){ return a + c.amt; }, 0);
     var led = S.ledger.filter(function(e){ return e.date === date; });
     var debt = led.filter(function(e){ return e.type === 'debt'; }).reduce(function(a,e){ return a + e.amt; }, 0);
@@ -746,8 +748,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var started = (d.loavesM !== undefined ? d.loavesM !== '' : d.loaves !== '') || (d.loavesE !== undefined && d.loavesE !== '') || d.charges.length > 0 || led.length > 0 || extras.length > 0 || (d.charity !== undefined && d.charity !== '') || (d.waste && d.waste.length > 0);
     var wasteBy = {burnt:0, dropped:0, left:0}, wasteN = 0;
     (d.waste || []).forEach(function(w){ wasteBy[w.reason] = (wasteBy[w.reason] || 0) + w.n; wasteN += w.n; });
-    var wasteVal = wasteN * s.price;
-    var charity = num(d.charity), charityVal = charity * s.price;
+    var wasteVal = wasteN * dayPrice;
+    var charity = num(d.charity), charityVal = charity * dayPrice;
     var sh = d.shifts || blankShifts(), nShift = {M:nM, E:nE};
     var rows = [], persons = {}, cashPaid = 0, breadVal = 0, breadN = 0, shiftPaid = {M:0, E:0}, shiftTaken = {M:0, E:0}, shiftDue = {M:0, E:0};
     SHIFTS.forEach(function(sx){
@@ -757,8 +759,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
         var who = String(e.who || '').trim(), owner = (who === OWNER), due = 0, bn = 0, bv = 0, cash = 0;
         if (!owner){
           if (rk === 'seller') due = started ? s.seller / 2 : 0;
-          else due = nShift[sk] * s.price * (rk === 'dough' ? s.dough : s.cook) / 100;
-          bn = num(e.bread); bv = bn * s.price;
+          else due = nShift[sk] * dayPrice * (rk === 'dough' ? s.dough : s.cook) / 100;
+          bn = num(e.bread); bv = bn * dayPrice;
           cash = (e.paid === '' || e.paid === undefined) ? due : num(e.paid);
         }
         var taken = cash;
@@ -779,13 +781,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if (x.kind === 'house_bread') houseBread += num(x.loaves);
       if (x.kind === 'worker_internal') workerInternal += num(x.loaves);
     });
-    var ownerBreadVal = ownerBread * s.price, houseBreadVal = houseBread * s.price, workerInternalVal = workerInternal * s.price;
+    var ownerBreadVal = ownerBread * dayPrice, houseBreadVal = houseBread * dayPrice, workerInternalVal = workerInternal * dayPrice;
     var net = rev - debt - charityVal - wasteVal - breadVal + repay - ch - cashPaid + ownerCash - houseCash - ownerBreadVal - houseBreadVal - workerInternalVal;
     var carryFloat = num(d.float !== undefined ? d.float : s.float);
     var expected = carryFloat + net;
     var counted = (d.counted === undefined || !/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(String(d.counted))) ? null : num(d.counted);
     var diff = counted === null ? null : counted - expected;
-    return {started:!!started, rows:rows, persons:persons, shiftPaid:shiftPaid, shiftTaken:shiftTaken, shiftDue:shiftDue, cashPaid:cashPaid, breadVal:breadVal, breadN:breadN, charity:charity, charityVal:charityVal, wasteBy:wasteBy, wasteN:wasteN, wasteVal:wasteVal, ownerCash:ownerCash, ownerBread:ownerBread, ownerBreadVal:ownerBreadVal, houseCash:houseCash, houseBread:houseBread, houseBreadVal:houseBreadVal, workerInternal:workerInternal, workerInternalVal:workerInternalVal, n:n, nM:nM, nE:nE, rev:rev, ch:ch, debt:debt, debtN:debtN, repay:repay, net:net, float:carryFloat, expected:expected, counted:counted, diff:diff};
+    return {price:dayPrice, started:!!started, rows:rows, persons:persons, shiftPaid:shiftPaid, shiftTaken:shiftTaken, shiftDue:shiftDue, cashPaid:cashPaid, breadVal:breadVal, breadN:breadN, charity:charity, charityVal:charityVal, wasteBy:wasteBy, wasteN:wasteN, wasteVal:wasteVal, ownerCash:ownerCash, ownerBread:ownerBread, ownerBreadVal:ownerBreadVal, houseCash:houseCash, houseBread:houseBread, houseBreadVal:houseBreadVal, workerInternal:workerInternal, workerInternalVal:workerInternalVal, n:n, nM:nM, nE:nE, rev:rev, ch:ch, debt:debt, debtN:debtN, repay:repay, net:net, float:carryFloat, expected:expected, counted:counted, diff:diff};
   }
 
   function carryBefore(date, name){
@@ -882,7 +884,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         '<span class="n">' + m(w.n) + ' خبزة</span><button class="x" data-del-waste="' + w.id + '" aria-label="حذف">×</button></div>';
     }).join('');
     var tot = d.waste.reduce(function(a, w){ return a + w.n; }, 0);
-    $('#wasteLine').innerHTML = tot > 0 ? 'المجموع: ' + m(tot) + ' خبزة، قيمتها ' + money(tot * S.settings.price) + ' تُخصم من الصافي' : '';
+    $('#wasteLine').innerHTML = tot > 0 ? 'المجموع: ' + m(tot) + ' خبزة، قيمتها ' + money(tot * (d.price || S.settings.price)) + ' تُخصم من الصافي' : '';
   }
   function renderClosed(){
     var d = D(), closed = !!d.closed;
@@ -893,13 +895,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
   function renderDPreview(){
     var v = num($('#dVal').value);
-    if (dtype === 'debt') $('#dPrev').innerHTML = v > 0 ? 'قيمة الدين: ' + money(v * S.settings.price) : '';
+    if (dtype === 'debt') $('#dPrev').innerHTML = v > 0 ? 'قيمة الدين: ' + money(v * (D().price || S.settings.price)) : '';
     else $('#dPrev').textContent = '';
   }
 
   function renderCalc(){
     var s = S.settings, d = D(), c = calc(cur);
-    $('#revLine').innerHTML = c.n > 0 ? 'المجموع: ' + m(c.nM) + ' + ' + m(c.nE) + ' = ' + m(c.n) + ' خبزة × ' + m(s.price) + ' = ' + money(c.rev) : 'أدخل خبز الصباح وخبز المساء لحساب المبيعات';
+    $('#revLine').innerHTML = c.n > 0 ? 'المجموع: ' + m(c.nM) + ' + ' + m(c.nE) + ' = ' + m(c.n) + ' خبزة × ' + m(c.price) + ' = ' + money(c.rev) : 'أدخل خبز الصباح وخبز المساء لحساب المبيعات';
     $('#chargeTotal').innerHTML = money(c.ch);
     $('#charityLine').innerHTML = c.charity > 0 ? 'قيمتها ' + money(c.charityVal) + ' تُخصم من المبيعات' : '';
     $('#sl-M').textContent = m(c.nM) + ' خبزة';
@@ -926,7 +928,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     $('#wnames').innerHTML = [OWNER].concat(knownNames()).map(function(n){ return '<option value="' + esc(n) + '">'; }).join('');
 
     var rows = [];
-    rows.push(['+', 'مبيعات الخبز', '<small class="n">' + m(c.n) + ' × ' + m(s.price) + '</small>', c.rev, 'pos']);
+    rows.push(['+', 'مبيعات الخبز', '<small class="n">' + m(c.n) + ' × ' + m(c.price) + '</small>', c.rev, 'pos']);
     if (c.debt) rows.push(['−', 'خبز بالدين', '<small class="n">' + m(c.debtN) + ' خبزة</small>', c.debt, 'neg']);
     if (c.charity) rows.push(['−', 'خبز صدقة', '<small class="n">' + m(c.charity) + ' خبزة</small>', c.charityVal, 'neg']);
     if (c.breadN) rows.push(['−', 'خبز أخذه العمال معهم', '<small class="n">' + m(c.breadN) + ' خبزة</small>', c.breadVal, 'neg']);
@@ -1159,7 +1161,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var name = $('#dName').value.trim(), v = num($('#dVal').value);
     if (!name){ flag($('#dName')); return; }
     if (v <= 0){ flag($('#dVal')); return; }
-    if (dtype === 'debt') S.ledger.push({id:uid(), date:cur, name:name, type:'debt', loaves:v, amt:v * S.settings.price});
+    if (dtype === 'debt') S.ledger.push({id:uid(), date:cur, name:name, type:'debt', loaves:v, amt:v * (D().price || S.settings.price)});
     else S.ledger.push({id:uid(), date:cur, name:name, type:'pay', amt:v});
     $('#dName').value = ''; $('#dVal').value = '';
     renderDList(); renderDPreview(); commit();
@@ -1218,6 +1220,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
         i.value=S.settings[key];
         alert('يجب أن يكون السعر رقماً صحيحاً موجباً بالريال، دون كسور.');
         return;
+      }
+      if(key==='price' && value!==Number(S.settings.price)){
+        var previousPrice=Number(S.settings.price);
+        Object.keys(S.days).forEach(function(date){
+          var day=S.days[date];
+          if(day && (day.price===undefined || day.price===null || day.price==='')) day.price=previousPrice;
+        });
       }
       S.settings[key]=value;
       markDirty('settings'); save(); renderCalc();

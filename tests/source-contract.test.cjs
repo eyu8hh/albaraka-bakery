@@ -74,3 +74,33 @@ test('approved direct and shop prices remain 40 and 34 whole rials respectively'
 test('no inline button style overrides the minimum mobile touch size', () => {
   assert.doesNotMatch(html, /style="[^"]*min-height:(?:[0-3]?\d|4[0-7])px/);
 });
+
+test('new operating days snapshot the configured direct-sale bread price', () => {
+  assert.match(html, /b\.price = Number\(S\.settings\.price\)/);
+});
+
+test('all daily bread-value calculations use the day price snapshot', () => {
+  assert.match(html, /var dayPrice = Number\(d\.price \|\| s\.price\)/);
+  assert.match(html, /var wasteVal = wasteN \* dayPrice/);
+  assert.match(html, /var charity = num\(d\.charity\), charityVal = charity \* dayPrice/);
+  assert.match(html, /bv = bn \* dayPrice/);
+  assert.match(html, /ownerBreadVal = ownerBread \* dayPrice/);
+  assert.match(html, /return \{price:dayPrice,/);
+});
+
+test('changing the configured direct-sale price freezes legacy day prices before updating settings', () => {
+  assert.match(html, /if\(key==='price' && value!==Number\(S\.settings\.price\)\)\{/);
+  assert.match(html, /if\(day && \(day\.price===undefined \|\| day\.price===null \|\| day\.price===''\)\) day\.price=previousPrice/);
+  assert.match(html, /S\.settings\[key\]=value/);
+});
+
+test('daily debt and waste values use the selected day price', () => {
+  assert.match(html, /amt:v \* \(D\(\)\.price \|\| S\.settings\.price\)/);
+  assert.match(html, /money\(tot \* \(d\.price \|\| S\.settings\.price\)\)/);
+  assert.match(html, /money\(v \* \(D\(\)\.price \|\| S\.settings\.price\)\)/);
+});
+
+test('price settings explain that snapshots affect only new operating days and deliveries', () => {
+  assert.match(html, /يُثبَّت سعر البيع المباشر لكل يوم عند بدء تسجيله/);
+  assert.match(html, /يُثبَّت سعر المحل في كل عملية تسليم/);
+});
