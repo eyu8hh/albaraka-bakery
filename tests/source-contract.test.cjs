@@ -62,3 +62,8 @@ test('daily debt and waste values use the selected day price', () => {
   assert.match(html, /money\(tot \* \(d\.price \|\| S\.settings\.price\)\)/);
   assert.match(html, /money\(v \* \(D\(\)\.price \|\| S\.settings\.price\)\)/);
 });
+
+test('price settings explain that snapshots affect only new operating days and deliveries', () => {
+  assert.match(html, /يُثبَّت سعر البيع المباشر لكل يوم عند بدء تسجيله/);
+  assert.match(html, /يُثبَّت سعر المحل في كل عملية تسليم/);
+});
