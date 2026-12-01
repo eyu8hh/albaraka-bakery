@@ -1290,14 +1290,22 @@ button:disabled{opacity:.56;cursor:not-allowed}
     try{
       await flush();
       if(cloud.flushing || cloud.syncedRevision!==cloud.revision) throw new Error('لم تكتمل مزامنة بيانات التشغيل. لم يتم إنشاء نسخة قد تكون ناقصة.');
+      async function readAllRows(table,columns,orderColumn){
+        var all=[],offset=0,page=[];
+        do{
+          const result=await sb.from(table).select(columns).order(orderColumn,{ascending:true}).order('id',{ascending:true}).range(offset,offset+999);
+          if(result.error)throw result.error;
+          page=result.data||[];all=all.concat(page);offset+=page.length;
+        }while(page.length===1000);
+        return all;
+      }
       const [state,shops,deliveries,payments]=await Promise.all([
         sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).single(),
-        sb.from('bakery_shops').select('*').order('created_at',{ascending:true}),
-        sb.from('bakery_shop_deliveries').select('id,shop_id,quantity,unit_price_riyal,delivered_at,delivery_date,note,created_by,created_at').order('created_at',{ascending:true}),
-        sb.from('bakery_shop_payments').select('id,shop_id,amount_riyal,paid_at,payment_date,note,created_by,created_at').order('created_at',{ascending:true})
+        readAllRows('bakery_shops','*','created_at'),
+        readAllRows('bakery_shop_deliveries','id,shop_id,quantity,unit_price_riyal,delivered_at,delivery_date,note,created_by,created_at','created_at'),
+        readAllRows('bakery_shop_payments','id,shop_id,amount_riyal,paid_at,payment_date,note,created_by,created_at','created_at')
       ]);
-      const failed=[state,shops,deliveries,payments].find(x=>x.error);
-      if(failed) throw failed.error;
+      if(state.error)throw state.error;
       if(!state.data || !state.data.payload) throw new Error('لم يتم العثور على سجل بيانات التشغيل السحابي.');
       const backup={
         format:'kawthar-bakery-backup',
@@ -1306,9 +1314,9 @@ button:disabled{opacity:.56;cursor:not-allowed}
         project:'مخبزة الكوثر',
         appState:state.data.payload,
         appStateUpdatedAt:state.data.updated_at,
-        shops:shops.data||[],
-        deliveries:deliveries.data||[],
-        payments:payments.data||[]
+        shops:shops,
+        deliveries:deliveries,
+        payments:payments
       };
       const json=JSON.stringify(backup,null,2);
       $('#backup').value=json;
