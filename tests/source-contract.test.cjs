@@ -147,3 +147,12 @@ test('all inline application scripts parse as valid JavaScript', () => {
     assert.doesNotThrow(() => new vm.Script(source));
   }
 });
+
+test('Kawthar brand logo is included in the app header and browser tab', () => {
+  assert.ok(html.includes('<title>مخبزة الكوثر</title>'));
+  assert.ok(html.includes('rel="icon" type="image/svg+xml" href="assets/logo.svg"'));
+  assert.ok(html.includes('class="brand-logo" src="assets/logo.svg" alt="شعار مخبزة الكوثر"'));
+  const logo = fs.readFileSync(path.join(__dirname, '..', 'assets', 'logo.svg'), 'utf8');
+  assert.ok(logo.includes('مخبزة الكوثر'));
+  assert.ok(logo.includes('خبز طازج يومياً'));
+});
