@@ -245,6 +245,9 @@ button:disabled{opacity:.56;cursor:not-allowed}
   <!-- اليوم -->
   <section id="t-day">
     <div class="card" id="closedBanner" hidden><b class="pos">✓ اليوم منتهٍ ومحفوظ في السجل</b><div class="hint">للتعديل اضغط «إعادة فتح اليوم» أسفل الصفحة.</div></div>
+    <div class="card" id="saveCard">
+      <div class="add2"><button class="primary" id="saveChanges" type="button">حفظ التغييرات</button><span class="hint" id="saveMsg" role="status" aria-live="polite">تُحفظ التعديلات محلياً وتُزامن مع الحساب المشترك</span></div>
+    </div>
     <fieldset id="dayFs">
     <div class="card hero">
       <div class="two">
@@ -630,6 +633,20 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }
   }
   function showLogin(show){ $('#loginGate').style.display=show?'grid':'none'; $('#developerTag').hidden=show; }
+  function applyRoleAccess(){
+    var seller = cloud.role === 'seller';
+    $('[data-tab]').forEach(function(button){
+      button.hidden = seller && !['day','debts'].includes(button.dataset.tab);
+    });
+    $('#date').disabled = seller;
+    if(seller){
+      var today = new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca'}).format(new Date());
+      cur = today;
+      $('#date').value = today;
+      setTab('day');
+      refreshDay();
+    }
+  }
   async function establishSession(session){
     window.__bakeryLoginStage='validate-account';
     const user=session.user; const role=user.app_metadata && user.app_metadata.bakery_role; cloud.username=role==='owner'?'S.Youssef':(user.app_metadata?.bakery_username||'AYB'); cloud.workerName=role==='seller'?(user.app_metadata?.bakery_name||cloud.username):'';
@@ -637,6 +654,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     // Prevent duplicate initialization when signInWithPassword and SIGNED_IN both deliver the same session.
     if(cloud.uid===user.id && cloud.ok && cloud.channel) { showLogin(false); return; }
     cloud.uid=user.id; cloud.role=role; cloud.ok=true;
+    applyRoleAccess();
     window.__bakeryLoginStage='load-shared-state';
     await loadShared();
     // The daily view contains optional/dynamically rendered cells. A missing cell must
@@ -750,6 +768,20 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
   $('#signOut').addEventListener('click',signOutNow);
   $('#signOutTop').addEventListener('click',signOutNow);
+  $('#saveChanges').addEventListener('click',async function(){
+    var button=this, message=$('#saveMsg');
+    button.disabled=true; button.textContent='جارٍ تأكيد الحفظ…';
+    try{
+      if(!cloud.ok) throw new Error('لا يوجد اتصال بالحساب المشترك؛ التغييرات الموجودة على هذا الهاتف لم تُؤكّد سحابياً.');
+      await flushBeforeSignOut();
+      message.textContent='تم تأكيد حفظ جميع التغييرات في الحساب المشترك ✓';
+      setSync('محفوظ ومشترك ✓');
+    }catch(error){
+      message.textContent=(error&&error.message)||'تعذّر تأكيد الحفظ. لا تغلق الصفحة حتى تعود المزامنة.';
+    }finally{
+      button.disabled=false; button.textContent='حفظ التغييرات';
+    }
+  });
   $('#changePassword').addEventListener('click',async()=>{
     const password=$('#newPassword').value; if(password.length<8){$('#authMsg').textContent='استخدم 8 أحرف على الأقل.';return;}
     const {error}=await sb.auth.updateUser({password}); $('#authMsg').textContent=error?'تعذّر تغيير كلمة المرور.': 'تم تغيير كلمة المرور.'; if(!error) $('#newPassword').value='';
@@ -1272,7 +1304,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       return '<div class="hrow"><button class="open" data-open="' + k + '"><span>' + esc(fmtDate(k)) +
         '<small>' + m(sn.n) + ' خبزة' + (sn.diff !== null && sn.diff !== undefined && Math.abs(sn.diff) >= 0.005 ? ' · فرق ' + (sn.diff > 0 ? '+' : '−') + m(Math.abs(sn.diff)) : '') + (sn.closed ? ' · ✓ منتهٍ' : ' · مفتوح') + '</small>'+handoverLabel+'</span>' +
         '<b class="' + (sn.net < 0 ? 'neg' : '') + '">' + money(sn.net) + '</b></button>' +
-        '<button class="x" style="width:auto; padding:0 10px; font-size:13px" data-del-day="' + k + '" aria-label="حذف اليوم">حذف</button></div>';
+        '</div>';
     }).join('');
     $('#t-hist').innerHTML = html;
   }
@@ -1283,6 +1315,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
 
   /* ---------- tabs ---------- */
   function setTab(t){
+    if (cloud.role === 'seller' && !['day','debts'].includes(t)) t = 'day';
     tab = t;
     $$('.tabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === t); });
     ['day','debts','hist','shops','set'].forEach(function(k){ $('#t-' + k).hidden = (k !== t); });
@@ -1311,6 +1344,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
 
   $('#date').addEventListener('change', function(e){
     if (!e.target.value) return;
+    if (cloud.role === 'seller'){
+      e.target.value = new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca'}).format(new Date());
+      cur = e.target.value;
+      refreshDay();
+      return;
+    }
     cur = e.target.value; refreshDay();
     if (tab !== 'day') setTab('day');
   });
@@ -1395,15 +1434,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var o = e.target.closest('[data-open]');
     if (o){ cur = o.dataset.open; refreshDay(); setTab('day'); return; }
     var d = e.target.closest('[data-del-day]');
-    if (d){
-      armed(d, function(){
-        var k = d.dataset.delDay;
-        delete S.days[k];
-        S.ledger = S.ledger.filter(function(x){ return x.date !== k; });
-        save(); if (k === cur) refreshDay();
-        renderBadge(); renderHist();
-      });
-    }
+    if (d){ e.preventDefault(); setSync('حذف السجلات غير مسموح؛ تُحفظ التصحيحات كسجلات إضافية.'); }
   });
 
   $('[data-k]').forEach(function(i){
