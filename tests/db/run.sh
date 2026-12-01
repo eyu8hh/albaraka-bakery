@@ -26,3 +26,4 @@ docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres
 
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/backup-restore-prototype.sql
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/target-security-contracts.sql
+docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/next-generation-backup-contracts.sql
