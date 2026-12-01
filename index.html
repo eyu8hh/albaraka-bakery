@@ -688,11 +688,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if(created.length)alert('احتفظ بكلمات المرور المؤقتة وسلّم كل كلمة لصاحب الحساب فقط. لن تظهر مرة أخرى بعد إغلاق هذه الرسالة.\\n\\n'+created.map(x=>x.username+': '+x.temporaryPassword).join('\\n'));
   });
   $('#ownerResetSeller').addEventListener('click',async()=>{
-    const password=prompt('أدخل كلمة المرور الجديدة للبائع (8 أحرف على الأقل):');
+    const username=(prompt('اكتب اسم العامل الذي تريد إعادة تعيين كلمة مروره: AYB أو YSF أو BOT')||'').trim().toUpperCase();
+    if(!['AYB','YSF','BOT'].includes(username)){ $('#authMsg').textContent='اسم العامل غير صحيح أو أُلغي الإجراء.';return; }
+    const password=prompt('أدخل كلمة المرور الجديدة للعامل '+username+' (8 أحرف على الأقل):');
     if(!password || password.length<8){$('#authMsg').textContent='كلمة المرور قصيرة أو أُلغي الإجراء.';return;}
     const {data:{session}}=await sb.auth.getSession();
-    const {error}=await sb.functions.invoke('bakery-admin-password',{body:{action:'reset-password',username:'AYB',password},headers:{Authorization:'Bearer '+session.access_token}});
-    $('#authMsg').textContent=error?'تعذّر تغيير كلمة مرور البائع؛ تحقق من إعداد وظيفة الإدارة.':'تم تغيير كلمة مرور البائع.';
+    const {error}=await sb.functions.invoke('bakery-admin-password',{body:{action:'reset-password',username,password},headers:{Authorization:'Bearer '+session.access_token}});
+    $('#authMsg').textContent=error?'تعذّر تغيير كلمة مرور '+username+'.':'تم تغيير كلمة مرور '+username+'.';
   });
   async function loadShops(){
     const [shops,deliveries,payments]=await withTimeout(Promise.all([
