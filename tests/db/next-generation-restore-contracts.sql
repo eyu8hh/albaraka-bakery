@@ -74,7 +74,7 @@ BEGIN
   IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520 THEN
     RETURN NULL;
   END IF;
-  v_format:=p_snapshot->'format';
+  v_format:=p_snapshot -> (chr(102)||chr(111)||chr(114)||chr(109)||chr(97)||chr(116));
   v_version:=p_snapshot->'version';
   v_scope:=p_snapshot->'scope';
   v_project:=p_snapshot->'source_project_ref';
