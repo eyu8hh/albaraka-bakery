@@ -28,3 +28,25 @@ docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/target-security-contracts.sql
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/next-generation-backup-contracts.sql
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/next-generation-restore-contracts.sql
+
+# A transaction that has entered a guarded write path must finish before
+# maintenance mode can acquire the gate row exclusively.
+docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/maintenance-lock-holder.sql &
+holder_pid=$!
+sleep 0.25
+maintenance_start_ns="$(date +%s%N)"
+docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/maintenance-enable.sql
+maintenance_elapsed_ms="$((($(date +%s%N)-maintenance_start_ns)/1000000))"
+wait "$holder_pid"
+if [[ "$maintenance_elapsed_ms" -lt 1000 ]]; then
+  echo "Maintenance gate did not wait for the in-flight write transaction." >&2
+  exit 1
+fi
+docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
+SET ROLE authenticated;
+SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000013","app_metadata":{"bakery_role":"owner"}}';
+SELECT bakery_next.set_maintenance_mode(false);
+RESET ROLE;
+RESET request.jwt.claims;
+SQL
+
