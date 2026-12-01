@@ -34,3 +34,20 @@ This is an executable design prototype, not a production migration or live featu
 The local fixture uses a placeholder source project reference ("ci-local"); a real production migration must embed the exact target project reference and reject snapshots from another project. Export enforces the same 20 MB and row limits as restore.
 
 The prototype is intentionally not deployable yet: its advisory lock serializes restore calls but does not prevent normal application writes from racing with a restore. A production rollout must add and test a maintenance barrier that blocks all ordinary writes while restoration is in progress, then release it atomically. The live application currently writes both the shared JSONB state and shop tables through separate paths, so this barrier must cover every path.
+
+
+## Target worker/security workflow contracts
+
+The `target-security-contracts.sql` script builds an isolated prototype schema named `bakery_next` in the disposable PostgreSQL 17 container. It is deliberately separate from the production-shaped `public` fixture.
+
+It tests the intended next authorization boundary:
+- Seller can read/write only their own current-day operation and debt entries.
+- Seller cannot read shops, shop audit events, or owner settings.
+- Attendance identity must match the authenticated worker.
+- Full/half-day wage is derived by a database trigger (1000/500 rials), ignoring the client-supplied wage.
+- Only a worker whose recorded decision is half-day may create a handover request.
+- Only the authenticated designated recipient may accept; sender-side acceptance and duplicate acceptance are rejected.
+- Shop updates create an owner-visible before/after audit event.
+- Financial and workflow records are append-only; authenticated users receive no UPDATE/DELETE/TRUNCATE privileges on those tables.
+
+These are database contract tests for a proposed model, not proof that the existing app or production schema already implements it. The schema is intentionally a prototype and still requires review for atomic state transitions, idempotency, full business-day lifecycle, correction/reversal entries, and reconciliation against the actual legacy JSON payload before any rollout.
