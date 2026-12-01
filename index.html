@@ -1283,7 +1283,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   /* ---------- workers ---------- */
   $('#workers').innerHTML = SHIFTS.map(function(sx){
     return '<div class="shift"><div class="shh"><b>' + sx[1] + '</b><span class="hint" style="margin:0" id="sl-' + sx[0] + '"></span></div>' +
-      '<div class="wg wgh"><span>الاسم</span><span>خبز</span><span>أخذ (dh)</span><span>يستحق</span></div>' +
+      '<div class="wg wgh"><span>الاسم</span><span>خبز</span><span>أخذ (ريال)</span><span>يستحق</span></div>' +
       ROLES.map(function(r){
         var id = sx[0] + '-' + r[0];
         return '<div class="wrl">' + r[1] + '</div><div class="wg">' +
