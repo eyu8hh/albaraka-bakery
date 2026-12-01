@@ -1542,7 +1542,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if (!wreason){ var g = $('#wReason'); g.classList.add('bad'); setTimeout(function(){ g.classList.remove('bad'); }, 1800); return; }
     if (n <= 0){ flag($('#wVal')); return; }
     D().waste.push({id:uid(), n:n, reason:wreason});
-    $('#wVal').value = ''; wreason=''; $('#wReason button').forEach(function(x){x.classList.remove('on');x.setAttribute('aria-checked','false');}); renderWaste(); commit();
+    $('#wVal').value = ''; renderWaste(); commit();
   }
   $('#wAdd').addEventListener('click', addWaste);
   $('#wVal').addEventListener('keydown', function(e){ if (e.key === 'Enter') addWaste(); });
