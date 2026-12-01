@@ -1405,7 +1405,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if(from===to){$('#handoverStatus').textContent='يجب أن يكون البائع المستلِم مختلفاً عن البائع الذي يسلّم.';return;}
     if(cashRaw===''||!Number.isSafeInteger(cash)||cash<0){flag($('#handoverCash'));$('#handoverStatus').textContent='أدخل رصيد الخزنة المستلَم كاملاً بالريال.';return;}
     if(breadRaw===''||!Number.isSafeInteger(bread)||bread<0){flag($('#handoverBread'));$('#handoverStatus').textContent='أدخل عدد الخبز المتبقي المستلَم، ويمكن أن يكون صفراً.';return;}
-    h.from=from;h.to=to;h.cash=cash;h.bread=bread;h.confirmed=true;h.confirmedAt=new Date().toISOString();h.confirmedBy=cloud.role||'authenticated';
+    h.from=from;h.to=to;h.cash=cash;h.bread=bread;h.confirmed=true;h.confirmedAt=new Date().toISOString();h.confirmedBy=cloud.uid||null;
     commit();renderHandover();
   });
   $('#charity').addEventListener('input', function(e){ D().charity = e.target.value; commit(); });
