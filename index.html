@@ -315,7 +315,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       <h2>تسليم المناوبة للبائع الثاني</h2>
       <p class="hint">وثّق تسليم كامل رصيد الخزنة والخبز المتبقي إلى البائع الثاني. هذا سجل استلام فقط، ولا يضيف المبلغ أو الخبز مرة ثانية إلى حساب الصافي.</p>
       <div class="field"><label for="handoverFrom">البائع الذي يسلّم</label><input id="handoverFrom" type="text" placeholder="اسم بائع الصباح" autocomplete="off"></div>
-      <div class="field"><label for="handoverTo">البائع المستلِم</label><input id="handoverTo" type="text" placeholder="اسم البائع الثاني" autocomplete="off"></div>
+      <div class="field"><label for="handoverTo">البائع المستلِم</label><input id="handoverTo" type="text" list="workerNames" placeholder="اختر اسم دخول العامل المستلِم" autocomplete="off"><datalist id="workerNames"></datalist></div>
       <div class="two">
         <div><label for="handoverCash">رصيد الخزنة المستلَم (ريال)</label><input id="handoverCash" type="text" inputmode="numeric" placeholder="المبلغ كاملاً"></div>
         <div><label for="handoverBread">الخبز المتبقي المستلَم</label><input id="handoverBread" type="text" inputmode="numeric" placeholder="عدد الخبز"></div>
@@ -367,8 +367,15 @@ button:disabled{opacity:.56;cursor:not-allowed}
       <p class="hint" id="accountInfo">الحساب غير متصل</p>
       <div class="field"><label for="newPassword">كلمة مرور جديدة لحسابك</label><input id="newPassword" type="password" autocomplete="new-password" placeholder="8 أحرف على الأقل"></div>
       <button class="primary" id="changePassword">تغيير كلمة مروري</button>
-      <button id="ownerResetSeller" hidden style="width:100%;margin-top:8px">إعادة تعيين كلمة مرور العامل</button>
-      <button id="provisionWorkers" hidden style="width:100%;margin-top:8px">تهيئة حسابات AYB وYSF وBOT</button>
+      <div id="workerAdmin" hidden style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+        <h2>إدارة العمال</h2>
+        <p class="hint">أضف العامل باسمه واسم دخوله وكلمة مروره. جميع العمال لهم الصلاحيات نفسها. حذف الحساب يمنع صاحبه من الدخول ولا يحذف السجلات السابقة.</p>
+        <div class="field"><label for="workerName">اسم العامل الظاهر</label><input id="workerName" type="text" placeholder="الاسم الكامل أو الاسم الذي تعرفونه"></div>
+        <div class="field"><label for="workerUsername">اسم الدخول</label><input id="workerUsername" type="text" placeholder="مثال: YSF" autocomplete="off"></div>
+        <div class="field"><label for="workerPassword">كلمة المرور</label><input id="workerPassword" type="password" placeholder="8 أحرف على الأقل" autocomplete="new-password"></div>
+        <button class="primary" id="workerSave" type="button" style="width:100%">إضافة العامل</button>
+        <div id="workerList" style="margin-top:12px"></div>
+      </div>
       <button id="signOut" style="width:100%;margin-top:8px">تسجيل الخروج</button>
       <p class="hint" id="authMsg"></p>
     </div>
@@ -572,7 +579,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function showLogin(show){ $('#loginGate').style.display=show?'grid':'none'; }
   async function establishSession(session){
     window.__bakeryLoginStage='validate-account';
-    const user=session.user; const role=user.app_metadata && user.app_metadata.bakery_role; cloud.username=role==='owner'?'S.Youssef':(user.app_metadata?.bakery_username||'AYB');
+    const user=session.user; const role=user.app_metadata && user.app_metadata.bakery_role; cloud.username=role==='owner'?'S.Youssef':(user.app_metadata?.bakery_username||'AYB'); cloud.workerName=role==='seller'?(user.app_metadata?.bakery_name||cloud.username):'';
     if(!['owner','seller'].includes(role)){ await sb.auth.signOut(); throw new Error('هذا الحساب غير مفعّل في مخبزة الكوثر.'); }
     // Prevent duplicate initialization when signInWithPassword and SIGNED_IN both deliver the same session.
     if(cloud.uid===user.id && cloud.ok && cloud.channel) { showLogin(false); return; }
@@ -589,7 +596,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }
     window.__bakeryLoginStage='update-account-header';
     $('#accountInfo').textContent=(role==='owner'?'صاحب العمل — S.Youssef':'العامل — '+cloud.username)+' · متصل بالحساب المشترك';
-    $('#ownerResetSeller').hidden=role!=='owner'; $('#provisionWorkers').hidden=role!=='owner';
+    $('#workerAdmin').hidden=role!=='owner'; if(role==='owner') loadWorkers();
     showLogin(false);
     window.__bakeryLoginStage='select-home-tab';
     if(role==='owner') setTab('shops'); else setTab('day');
@@ -642,8 +649,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
     btn.disabled=true;btn.textContent='جارٍ التحقق…';
     $('#loginError').textContent='جارٍ التحقق من بيانات الدخول…';
     const username=$('#loginUser').value.trim().toLowerCase();
-    const email=username==='s.youssef'?'owner@albaraka-bakery.test':username==='ayb'?'seller@albaraka-bakery.test':username==='ysf'?'ysf@albaraka-bakery.test':username==='bot'?'bot@albaraka-bakery.test':'';
-    if(!email){$('#loginError').textContent='اسم المستخدم غير صحيح.';btn.disabled=false;btn.textContent='دخول';return;}
+    const email=username==='s.youssef'?'owner@albaraka-bakery.test':username==='ayb'?'seller@albaraka-bakery.test':/^[a-z0-9._-]{2,32}$/.test(username)?username+'@workers.albaraka-bakery.test':'';
+    if(!email){$('#loginError').textContent='اسم الدخول غير صالح.';btn.disabled=false;btn.textContent='دخول';return;}
     try{
       const result=await withTimeout(sb.auth.signInWithPassword({email,password:$('#loginPass').value}),15000,'لم يصل رد من خدمة تسجيل الدخول. تحقق من الإنترنت ثم حاول مجدداً.');
       if(result.error){$('#loginError').textContent='تعذّر تسجيل الدخول. تحقق من اسم المستخدم وكلمة المرور.';btn.disabled=false;btn.textContent='دخول';return;}
@@ -678,23 +685,57 @@ button:disabled{opacity:.56;cursor:not-allowed}
     const password=$('#newPassword').value; if(password.length<8){$('#authMsg').textContent='استخدم 8 أحرف على الأقل.';return;}
     const {error}=await sb.auth.updateUser({password}); $('#authMsg').textContent=error?'تعذّر تغيير كلمة المرور.': 'تم تغيير كلمة المرور.'; if(!error) $('#newPassword').value='';
   });
-  $('#provisionWorkers').addEventListener('click',async()=>{
-    if(!confirm('تهيئة حسابات AYB وYSF وBOT؟ سيتم الحفاظ على حساب AYB الحالي، وإنشاء الحسابين غير الموجودين.'))return;
-    const {data:{session}}=await sb.auth.getSession(); if(!session){$('#authMsg').textContent='انتهت الجلسة؛ سجّل الدخول مجدداً.';return;}
-    const {data,error}=await sb.functions.invoke('bakery-admin-password',{body:{action:'provision'},headers:{Authorization:'Bearer '+session.access_token}});
-    if(error||!data?.success){$('#authMsg').textContent='تعذّرت تهيئة الحسابات. '+(data?.error||error?.message||'');return;}
-    const created=(data.workers||[]).filter(x=>x.temporaryPassword);
-    $('#authMsg').textContent='تم تجهيز الحسابات. '+(created.length?created.map(x=>x.username+': كلمة المرور المؤقتة '+x.temporaryPassword).join(' | '):'الحسابات موجودة مسبقاً؛ لم تُغيّر كلمات المرور.');
-    if(created.length)alert('احتفظ بكلمات المرور المؤقتة وسلّم كل كلمة لصاحب الحساب فقط. لن تظهر مرة أخرى بعد إغلاق هذه الرسالة.\\n\\n'+created.map(x=>x.username+': '+x.temporaryPassword).join('\\n'));
-  });
-  $('#ownerResetSeller').addEventListener('click',async()=>{
-    const username=(prompt('اكتب اسم العامل الذي تريد إعادة تعيين كلمة مروره: AYB أو YSF أو BOT')||'').trim().toUpperCase();
-    if(!['AYB','YSF','BOT'].includes(username)){ $('#authMsg').textContent='اسم العامل غير صحيح أو أُلغي الإجراء.';return; }
-    const password=prompt('أدخل كلمة المرور الجديدة للعامل '+username+' (8 أحرف على الأقل):');
-    if(!password || password.length<8){$('#authMsg').textContent='كلمة المرور قصيرة أو أُلغي الإجراء.';return;}
+  async function workerAdminRequest(body){
     const {data:{session}}=await sb.auth.getSession();
-    const {error}=await sb.functions.invoke('bakery-admin-password',{body:{action:'reset-password',username,password},headers:{Authorization:'Bearer '+session.access_token}});
-    $('#authMsg').textContent=error?'تعذّر تغيير كلمة مرور '+username+'.':'تم تغيير كلمة مرور '+username+'.';
+    if(!session) throw new Error('انتهت الجلسة؛ سجّل الدخول مجدداً.');
+    const {data,error}=await sb.functions.invoke('bakery-admin-password',{body,headers:{Authorization:'Bearer '+session.access_token}});
+    if(error||!data?.success) throw new Error(data?.error||error?.message||'تعذّر تنفيذ العملية.');
+    return data;
+  }
+  async function loadWorkers(){
+    const list=$('#workerList'); if(!list)return;
+    list.innerHTML='<p class="hint">جارٍ تحميل قائمة العمال…</p>';
+    try{
+      const data=await workerAdminRequest({action:'list-workers'});
+      const workers=data.workers||[];
+      cloud.workers=workers;
+      list.innerHTML=workers.length?workers.map(w=>'<div class="line"><span><b>'+esc(w.name||w.username)+'</b><small>اسم الدخول: '+esc(w.username)+'</small></span><span style="display:flex;gap:5px"><button type="button" data-edit-worker="'+esc(w.username)+'">تعديل</button><button type="button" class="danger" data-remove-worker="'+esc(w.username)+'">إزالة</button></span></div>').join(''):'<p class="hint">لا يوجد عمال مضافون بعد.</p>';
+      const opts=workers.map(w=>'<option value="'+esc(w.username)+'">'+esc(w.name||w.username)+'</option>').join('');
+      const dl=$('#workerNames'); if(dl)dl.innerHTML=opts;
+    }catch(e){list.textContent=e.message||'تعذّر تحميل العمال.';}
+  }
+  $('#workerSave').addEventListener('click',async()=>{
+    const name=$('#workerName').value.trim(),username=$('#workerUsername').value.trim().toUpperCase(),password=$('#workerPassword').value;
+    if(!name){flag($('#workerName'));return;}
+    if(!/^[A-Z0-9._-]{2,32}$/.test(username)){flag($('#workerUsername'));$('#authMsg').textContent='اسم الدخول: من 2 إلى 32 حرفاً إنجليزياً أو رقماً أو . _ -';return;}
+    if(password.length<8){flag($('#workerPassword'));return;}
+    const btn=$('#workerSave');btn.disabled=true;
+    try{
+      await workerAdminRequest({action:'save-worker',name,username,password});
+      $('#workerName').value='';$('#workerUsername').value='';$('#workerPassword').value='';
+      $('#authMsg').textContent='تم حفظ حساب العامل بنجاح.';
+      await loadWorkers();
+    }catch(e){$('#authMsg').textContent=e.message||'تعذّرت إضافة العامل.';}
+    finally{btn.disabled=false;}
+  });
+  $('#workerList').addEventListener('click',async e=>{
+    const edit=e.target.closest('[data-edit-worker]');
+    const remove=e.target.closest('[data-remove-worker]');
+    if(edit){
+      const username=edit.dataset.editWorker,worker=(cloud.workers||[]).find(w=>w.username===username);if(!worker)return;
+      const name=prompt('الاسم الظاهر للعامل:',worker.name||username);if(name===null)return;
+      const password=prompt('كلمة مرور جديدة (اتركها فارغة للإبقاء على الحالية):');if(password===null)return;
+      if(password && password.length<8){alert('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');return;}
+      try{await workerAdminRequest({action:'save-worker',username,name:name.trim(),password:password||undefined});$('#authMsg').textContent='تم تحديث بيانات العامل.';await loadWorkers();}
+      catch(err){$('#authMsg').textContent=err.message||'تعذّر تحديث العامل.';}
+      return;
+    }
+    if(remove){
+      const username=remove.dataset.removeWorker;
+      if(!confirm('إزالة حساب '+username+'؟ لن يستطيع العامل تسجيل الدخول بعد ذلك. السجلات السابقة ستبقى محفوظة.'))return;
+      try{await workerAdminRequest({action:'remove-worker',username});$('#authMsg').textContent='تمت إزالة حساب '+username+'.';await loadWorkers();}
+      catch(err){$('#authMsg').textContent=err.message||'تعذّرت إزالة العامل.';}
+    }
   });
   async function loadShops(){
     const [shops,deliveries,payments]=await withTimeout(Promise.all([
@@ -1418,8 +1459,9 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }
     var to=$('#handoverTo').value.trim(),cashRaw=$('#handoverCash').value.trim(),breadRaw=$('#handoverBread').value.trim();
     var cash=num(cashRaw),bread=num(breadRaw);
-    if(!['AYB','YSF','BOT'].includes(me)){$('#handoverStatus').textContent='هذا الإجراء متاح لحسابات العمال فقط.';return;}
-    if(!['AYB','YSF','BOT'].includes(to)||to===me){$('#handoverStatus').textContent='اختر عاملاً آخر مسجلاً: AYB أو YSF أو BOT.';return;}
+    var activeWorkers=(cloud.workers||[]).map(function(w){return w.username;});
+    if(!activeWorkers.includes(me)){$('#handoverStatus').textContent='هذا الإجراء متاح لحسابات العمال النشطين فقط.';return;}
+    if(!activeWorkers.includes(to)||to===me){$('#handoverStatus').textContent='اختر عاملاً آخر من قائمة العمال النشطين.';return;}
     if(cashRaw===''||!Number.isSafeInteger(cash)||cash<0){flag($('#handoverCash'));$('#handoverStatus').textContent='أدخل رصيد الخزنة المستلَم كاملاً بالريال.';return;}
     if(breadRaw===''||!Number.isSafeInteger(bread)||bread<0){flag($('#handoverBread'));$('#handoverStatus').textContent='أدخل عدد الخبز المتبقي، ويمكن أن يكون صفراً.';return;}
     h.from=me;h.to=to;h.cash=cash;h.bread=bread;h.status='pending';h.confirmed=false;h.requestedAt=new Date().toISOString();h.requestedBy=cloud.uid||null;
