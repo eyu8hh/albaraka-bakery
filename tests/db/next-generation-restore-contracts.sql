@@ -281,6 +281,8 @@ BEGIN
   IF v_count<>1 THEN RAISE EXCEPTION 'restore audit entry missing or duplicated'; END IF;
 END;
 $test$;
+CREATE TEMP TABLE restore_snapshot_holder AS
+  SELECT bakery_next.export_operational_snapshot() AS snapshot;
 RESET ROLE;
 RESET request.jwt.claims;
 
@@ -290,7 +292,7 @@ SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000011","app_metad
 DO $seller_restore$
 DECLARE v_snapshot jsonb;
 BEGIN
-  v_snapshot:=bakery_next.export_operational_snapshot();
+  SELECT snapshot INTO v_snapshot FROM pg_temp.restore_snapshot_holder;
   BEGIN
     PERFORM bakery_next.restore_operational_snapshot_to_staging(v_snapshot);
     RAISE EXCEPTION 'seller restore must be denied';
