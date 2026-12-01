@@ -53,3 +53,12 @@ It tests the intended next authorization boundary:
 These are database contract tests for a proposed model, not proof that the existing app or production schema already implements it. The schema is intentionally a prototype and still requires review for full business-day lifecycle, correction/reversal entries, and reconciliation against the actual legacy JSON payload before any rollout. The active-shift transfer is atomic in this disposable contract prototype only; it has not been deployed to production.
 
 The `next-generation-backup-contracts.sql` test exports a version-2 operational snapshot covering today's operations, debts, settings, shops, shop deliveries/payments, shop audit, attendance, wage decisions, active shift, handover requests, acceptances, and additive correction entries. It verifies completeness, row counts, SHA-256 integrity, and tamper detection. This is backup-payload coverage only, not a complete restore implementation or restore drill; restoration of immutable records and a maintenance barrier remain open requirements.
+
+
+## Next-generation full restore rehearsal
+
+The `next-generation-restore-contracts.sql` test exports the v2 operational snapshot and restores it into a separate, initially empty staging schema. It validates the format/project boundary, checksum and per-table row counts, foreign-key consistency, shift/handover relationships, all operational tables, and a one-shot restore audit entry. It rejects a second restore into a non-empty target rather than deleting or overwriting append-only history.
+
+The same test adds a maintenance-gate contract to the disposable source schema. Every ordinary write path takes a shared lock on the gate row; enabling maintenance takes an exclusive row lock, waits for already-running writes, then blocks subsequent writes until maintenance is disabled.
+
+**Important boundary:** this proves a full logical import into a clean staging schema and the maintenance barrier behavior in CI. It does not yet prove atomic promotion/swap of staging tables into the live application schema, actual production project identity, backup download/upload UX, or a restore on a separate Supabase project. Those remain release gates; nothing in this test touches production.
