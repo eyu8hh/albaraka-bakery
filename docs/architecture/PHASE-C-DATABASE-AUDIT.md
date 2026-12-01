@@ -143,13 +143,18 @@ Before any production migration:
 The next safe implementation artifact should be a reviewed additive schema proposal plus executable database tests. It must not be applied to production until the exact schema, RLS behavior, Data API grants, backup/restore evidence, and rollback plan are verified.
 
 
-## 12. Runtime code cross-check (main branch)
+## 12. Runtime code cross-check (main branch, 2026-12-01)
 
-A read-only inspection of the current `main/index.html` confirmed these additional migration hazards:
+A read-only review of the current runtime and the approved follow-up changes confirms:
 
-- New shop deliveries calculate their price from the shared `S.settings.price` value. The UI therefore does not yet enforce the separately approved shop rate of 34 rials; it reuses the general bread price setting. This must be corrected in the price module before shop-delivery writes are migrated.
-- The shop interface currently exposes direct update and delete operations for delivery and payment rows. The target ledger must replace destructive edits with reversals/corrections, but only after the UI and database API are switched together.
-- The legacy day calculator derives direct bread revenue from the shared `settings.price`; historic day totals therefore need an explicit price-provenance rule during backfill.
-- The legacy UI keeps local/offline state and uses the optimistic JSONB RPC. These mechanisms must remain compatible until the new transactional modules are fully rolled out; do not disable the legacy save path prematurely.
+- The visible application identity is now **مخبزة الكوثر**. This is an interface label; the Supabase project metadata and repository name were intentionally not renamed.
+- Direct-sale bread price remains 40 rials by default. Each new operating day snapshots the configured direct-sale price. When the configured price is changed, existing day records without a snapshot are frozen at the previous setting before the new setting is saved. Daily revenue, waste, charity, worker bread values, owner/house bread values, and new bread-debt entries use the selected day's price.
+- Shop deliveries use the separate `S.settings.shopPrice` setting (default 34 rials) and store the applied `unit_price_riyal` on each delivery. Later setting changes do not recalculate already stored delivery totals.
+- The shop interface still exposes update/delete operations for posted deliveries and payments. The append-only correction model remains unimplemented; replace those controls only when correction records, transactional RPCs, audit, and RLS are ready.
+- The existing in-app JSON backup still serializes only the shared operating-state object (settings, days, and ledger). It excludes the separate shops, deliveries, and payments tables. The interface now labels it as a partial backup and warns that restore replaces shared operating state and may sync it to the cloud.
+- Whole-rial validation remains enforced by the UI, not fully by PostgreSQL. Delivery unit price and payment amount are still NUMERIC(12,2)/NUMERIC(14,2), so direct API writes can bypass the whole-rial rule.
+- The shared-state JSONB save path and optimistic concurrency RPC remain active. Do not remove or replace them until a tested transactional alternative is deployed.
 
-These are code-level observations, not claims that the production UI has been changed.
+A disposable PostgreSQL 17 CI fixture is being added from the verified live catalog. It is a test-only mirror with minimal Auth stubs, not a migration and not a Supabase branch. Its purpose is to exercise the current RLS, function, constraints, and generated totals without writing to production.
+
+These are code-level observations and test-fixture notes; they do not claim that the append-only model or complete cloud backup/restore has shipped.

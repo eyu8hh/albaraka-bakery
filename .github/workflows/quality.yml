@@ -24,3 +24,12 @@ jobs:
           node-version: 22
       - name: Run source contract tests
         run: node --test tests/*.test.cjs
+
+  postgres-contracts:
+    name: Isolated PostgreSQL contract tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Run disposable PostgreSQL tests
+        run: bash tests/db/run.sh
