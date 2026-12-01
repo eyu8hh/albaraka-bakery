@@ -55,12 +55,12 @@ RETURNS boolean
 LANGUAGE sql
 IMMUTABLE
 AS $validate$
-  SELECT p_snapshot IS NOT NULL
-    AND octet_length(p_snapshot::text)<=20971520
-    AND p_snapshot->>'format' = 'kawthar-operational-backup'
-    AND p_snapshot->>'version' = '2'
-    AND p_snapshot->>'scope' = 'same-project'
-    AND p_snapshot->>'source_project_ref' = 'ci-local';
+  SELECT $1 IS NOT NULL
+    AND octet_length($1::text)<=20971520
+    AND $1->>'format' = 'kawthar-operational-backup'
+    AND $1->>'version' = '2'
+    AND $1->>'scope' = 'same-project'
+    AND $1->>'source_project_ref' = 'ci-local';
 $validate$;
 
 CREATE FUNCTION bakery_next.operational_backup_integrity_valid(p_snapshot jsonb,p_counts jsonb,p_digest text)
@@ -68,9 +68,9 @@ RETURNS boolean
 LANGUAGE sql
 IMMUTABLE
 AS $integrity$
-  SELECT p_snapshot->'integrity'->>'algorithm' = 'sha256'
-    AND p_snapshot->'integrity'->'counts'=p_counts
-    AND p_snapshot->'integrity'->>'digest' = p_digest;
+  SELECT $1->'integrity'->>'algorithm' = 'sha256'
+    AND $1->'integrity'->'counts' = $2
+    AND $1->'integrity'->>'digest' = $3;
 $integrity$;
 
 CREATE FUNCTION bakery_next.restore_operational_snapshot_to_staging(p_snapshot jsonb)
