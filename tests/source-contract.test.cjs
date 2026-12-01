@@ -113,16 +113,17 @@ test('the visible application identity consistently uses مخبزة الكوثر
 });
 
 test('backup is explicitly labelled partial and excludes separate shop tables', () => {
-  assert.match(html, /نسخة جزئية من بيانات التشغيل/);
-  assert.match(html, /لا تشمل المحلات أو تسليمات الخبز أو دفعات المحلات/);
-  assert.match(html, /JSON\.stringify\(S\)/);
+  assert.match(html, /النسخة الكاملة تشمل بيانات الأيام والإعدادات والديون/);
+  assert.match(html, /إضافة إلى المحلات وتسليمات الخبز ودفعاتها/);
+  assert.match(html, /زر الاستيراد أدناه مخصص للنسخ الجزئية القديمة/);
+  assert.match(html, /لا يستعيد بيانات المحلات/);
+  assert.match(html, /JSON\.stringify\(backup,null,2\)/);
 });
 
 test('partial restore warns before replacing shared operating data and cloud sync', () => {
-  assert.match(html, /استرجاع النص يستبدل بيانات التشغيل المشتركة الحالية/);
   assert.match(html, /تحذير: التأكيد سيستبدل بيانات التشغيل المشتركة الحالية/);
-  assert.match(html, /تأكيد الاستبدال/);
-  assert.match(html, /تم استرجاع بيانات التشغيل الجزئية/);
+  assert.match(html, /armed\(btn, function\(\)[\s\S]*?تأكيد الاستبدال/);
+  assert.match(html, /تم استرجاع بيانات التشغيل الجزئية القديمة/);
 });
 
 test('save paths do not call the undefined markDirty helper', () => {
@@ -167,9 +168,9 @@ test('login initialization safely handles optional dynamic worker controls', () 
 test('PWA manifest is linked and configured for standalone Arabic installation', () => {
   assert.match(html, /rel="manifest" href="manifest\.webmanifest"/);
   assert.match(html, /navigator\.serviceWorker\.register\('\.\/sw\.js'\)/);
-  assert.match(html, /beforeinstallprompt/);
-  assert.match(html, /id="installApp"/);
-  assert.match(html, /id="shortcutHelp"/);
+  assert.doesNotMatch(html, /beforeinstallprompt/);
+  assert.doesNotMatch(html, /id="installApp"/);
+  assert.doesNotMatch(html, /id="shortcutHelp"/);
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.webmanifest'), 'utf8'));
   assert.equal(manifest.name, 'مخبزة الكوثر');
   assert.equal(manifest.lang, 'ar');
@@ -203,7 +204,7 @@ test('post-auth diagnostics identify the failing initialization stage and expose
 
 test('service worker version changes to invalidate previously cached application shell', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.match(sw, /kawthar-bakery-shell-v2/);
+  assert.match(sw, /kawthar-bakery-shell-v3/);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
 });
