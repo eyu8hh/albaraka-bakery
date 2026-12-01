@@ -362,6 +362,10 @@ BEGIN
   IF n<>0 THEN RAISE EXCEPTION 'Seller must not see settings'; END IF;
   SELECT count(*) INTO n FROM bakery_next.shops;
   IF n<>0 THEN RAISE EXCEPTION 'Seller must not see shops'; END IF;
+  SELECT count(*) INTO n FROM bakery_next.shop_deliveries;
+  IF n<>0 THEN RAISE EXCEPTION 'Seller must not see shop deliveries'; END IF;
+  SELECT count(*) INTO n FROM bakery_next.shop_payments;
+  IF n<>0 THEN RAISE EXCEPTION 'Seller must not see shop payments'; END IF;
   SELECT count(*) INTO n FROM bakery_next.shop_audit;
   IF n<>0 THEN RAISE EXCEPTION 'Seller must not see owner audit'; END IF;
 
