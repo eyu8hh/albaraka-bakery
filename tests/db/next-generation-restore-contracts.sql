@@ -3,6 +3,11 @@
 -- Imports into a clean staging schema; it never deletes or rewrites source history.
 \set ON_ERROR_STOP on
 
+CREATE TABLE bakery_next.restore_operators (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id)
+);
+INSERT INTO bakery_next.restore_operators(user_id) VALUES ('00000000-0000-4000-8000-000000000013');
+
 CREATE SCHEMA bakery_restore;
 GRANT USAGE ON SCHEMA bakery_restore TO authenticated;
 
@@ -53,7 +58,7 @@ CREATE TABLE bakery_restore.restore_events (
 CREATE FUNCTION bakery_next.restore_operational_snapshot_to_staging(p_snapshot jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path TO ''
 AS $restore$
 DECLARE
@@ -64,7 +69,7 @@ DECLARE
   v_key text;
   v_result jsonb;
 BEGIN
-  IF auth.uid() <> ('00000000-0000-4000-8000-000000000013'::uuid) THEN
+  IF NOT EXISTS (SELECT 1 FROM bakery_next.restore_operators WHERE user_id=auth.uid()) THEN
     RAISE EXCEPTION 'owner only' USING ERRCODE='42501';
   END IF;
   IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520
@@ -330,7 +335,7 @@ $triggers$;
 CREATE FUNCTION bakery_next.set_maintenance_mode(p_enabled boolean)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $mode$
 BEGIN
-  IF auth.uid() <> ('00000000-0000-4000-8000-000000000013'::uuid) THEN
+  IF NOT EXISTS (SELECT 1 FROM bakery_next.restore_operators WHERE user_id=auth.uid()) THEN
     RAISE EXCEPTION 'owner only' USING ERRCODE='42501';
   END IF;
   UPDATE bakery_next.maintenance_gate
