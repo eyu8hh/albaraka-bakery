@@ -831,7 +831,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   var SHIFTS = [['M','الصباح'],['E','المساء']];
   function blankShifts(){
     var o = {};
-    SHIFTS.forEach(function(sx){ o[sx[0]] = {}; ROLES.forEach(function(r){ o[sx[0]][r[0]] = {who:'', paid:'', bread:''}; }); });
+    SHIFTS.forEach(function(sx){ o[sx[0]] = {}; ROLES.forEach(function(r){ o[sx[0]][r[0]] = {who:'', paid:'', bread:''}; if(r[0]==='seller') o[sx[0]][r[0]].duration='half'; }); });
     return o;
   }
   function ensureShifts(d){
@@ -840,7 +840,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if (!d.shifts) d.shifts = b;
     SHIFTS.forEach(function(sx){
       if (!d.shifts[sx[0]]) d.shifts[sx[0]] = b[sx[0]];
-      ROLES.forEach(function(r){ if (!d.shifts[sx[0]][r[0]]) d.shifts[sx[0]][r[0]] = {who:'', paid:'', bread:''}; if (d.shifts[sx[0]][r[0]].bread === undefined) d.shifts[sx[0]][r[0]].bread = ''; if(r[0]==='seller' && !['half','full'].includes(d.shifts[sx[0]][r[0]].duration)) d.shifts[sx[0]][r[0]].duration='half'; });
+      ROLES.forEach(function(r){ if (!d.shifts[sx[0]][r[0]]) d.shifts[sx[0]][r[0]] = {who:'', paid:'', bread:''}; if (d.shifts[sx[0]][r[0]].bread === undefined) d.shifts[sx[0]][r[0]].bread = ''; });
     });
   }
   function blank(){ return {loavesM:'', loavesE:'', charity:'', waste:[], charges:[], counted:'', shifts:blankShifts(), extras:[], handover:{from:'',to:'',cash:'',bread:'',confirmed:false}}; }
@@ -887,23 +887,27 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var charity = num(d.charity), charityVal = charity * dayPrice;
     var sh = d.shifts || blankShifts(), nShift = {M:nM, E:nE};
     var sellerDueById = {}, sellerGroups = {};
-    SHIFTS.forEach(function(sx){
-      var seller = sh[sx[0]] && sh[sx[0]].seller || {}, sellerName = String(seller.who || '').trim();
-      if(sellerName && sellerName !== OWNER){
-        var group = sellerGroups[sellerName] || (sellerGroups[sellerName] = []);
-        group.push({id:sx[0]+'-seller',duration:seller.duration==='full'?'full':'half',shift:sx[0]});
-      }
+    var hasSellerDuration = SHIFTS.some(function(sx){
+      var seller=sh[sx[0]]&&sh[sx[0]].seller||{};
+      return seller.duration==='half'||seller.duration==='full';
     });
-    var hasNamedFullDay = Object.keys(sellerGroups).some(function(name){return sellerGroups[name].some(function(entry){return entry.duration==='full';});});
-    SHIFTS.forEach(function(sx){
-      var seller = sh[sx[0]] && sh[sx[0]].seller || {}, sellerName = String(seller.who || '').trim();
-      if(!sellerName || sellerName === OWNER) sellerDueById[sx[0]+'-seller'] = hasNamedFullDay ? 0 : s.seller/2;
-    });
-    Object.keys(sellerGroups).forEach(function(name){
-      var entries=sellerGroups[name], full=entries.find(function(x){return x.duration==='full';});
-      if(full) sellerDueById[full.id]=s.seller;
-      else entries.forEach(function(x){sellerDueById[x.id]=s.seller/2;});
-    });
+    if(hasSellerDuration){
+      SHIFTS.forEach(function(sx){
+        var seller=sh[sx[0]]&&sh[sx[0]].seller||{},sellerName=String(seller.who||'').trim();
+        if(sellerName&&sellerName!==OWNER){
+          var group=sellerGroups[sellerName]||(sellerGroups[sellerName]=[]);
+          group.push({id:sx[0]+'-seller',duration:seller.duration==='full'?'full':'half'});
+        }
+      });
+      Object.keys(sellerGroups).forEach(function(name){
+        var entries=sellerGroups[name],full=entries.find(function(entry){return entry.duration==='full';});
+        if(full)sellerDueById[full.id]=s.seller;
+        else entries.forEach(function(entry){sellerDueById[entry.id]=s.seller/2;});
+      });
+    }else{
+      // Legacy days keep their original per-shift half-day calculation.
+      SHIFTS.forEach(function(sx){sellerDueById[sx[0]+'-seller']=s.seller/2;});
+    }
     var rows = [], persons = {}, cashPaid = 0, breadVal = 0, breadN = 0, shiftPaid = {M:0, E:0}, shiftTaken = {M:0, E:0}, shiftDue = {M:0, E:0};
     SHIFTS.forEach(function(sx){
       var sk = sx[0];
