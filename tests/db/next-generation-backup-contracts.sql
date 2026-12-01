@@ -28,7 +28,8 @@ BEGIN
     'shift_decisions',COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.business_date,x.worker_id) FROM bakery_next.shift_decisions x),'[]'::jsonb),
     'active_shifts',COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.business_date) FROM bakery_next.active_shifts x),'[]'::jsonb),
     'handover_requests',COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.id) FROM bakery_next.handover_requests x),'[]'::jsonb),
-    'handover_acceptances',COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.id) FROM bakery_next.handover_acceptances x),'[]'::jsonb)
+    'handover_acceptances',COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.id) FROM bakery_next.handover_acceptances x),'[]'::jsonb),
+    'correction_entries',COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.id) FROM bakery_next.correction_entries x),'[]'::jsonb)
   ) INTO v_data;
 
   SELECT jsonb_object_agg(key,jsonb_array_length(value))
@@ -72,7 +73,7 @@ BEGIN
   v_data:=v_snapshot->'data';
   FOREACH v_key IN ARRAY ARRAY[
     'today_operations','debt_entries','settings','shops','shop_audit',
-    'attendance','shift_decisions','active_shifts','handover_requests','handover_acceptances'
+    'attendance','shift_decisions','active_shifts','handover_requests','handover_acceptances','correction_entries'
   ] LOOP
     IF jsonb_typeof(v_data->v_key) IS DISTINCT FROM 'array' THEN
       RAISE EXCEPTION 'operational backup missing array: %',v_key;
@@ -86,7 +87,8 @@ BEGIN
     OR jsonb_array_length(v_data->'active_shifts')<>1
     OR jsonb_array_length(v_data->'handover_requests')<>1
     OR jsonb_array_length(v_data->'handover_acceptances')<>1
-    OR jsonb_array_length(v_data->'shop_audit')<1 THEN
+    OR jsonb_array_length(v_data->'shop_audit')<1
+    OR jsonb_array_length(v_data->'correction_entries')<1 THEN
     RAISE EXCEPTION 'operational backup omitted populated workflow records';
   END IF;
 
