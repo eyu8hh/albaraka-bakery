@@ -1,0 +1,26 @@
+# Free source-contract checks before publishing the static application.
+name: Quality checks
+
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-contracts:
+    name: Source contract tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run source contract tests
+        run: node --test tests/*.test.cjs
