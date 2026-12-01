@@ -367,7 +367,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
       <p class="hint" id="accountInfo">الحساب غير متصل</p>
       <div class="field"><label for="newPassword">كلمة مرور جديدة لحسابك</label><input id="newPassword" type="password" autocomplete="new-password" placeholder="8 أحرف على الأقل"></div>
       <button class="primary" id="changePassword">تغيير كلمة مروري</button>
-      <button id="ownerResetSeller" hidden style="width:100%;margin-top:8px">إعادة تعيين كلمة مرور البائع</button>
+      <button id="ownerResetSeller" hidden style="width:100%;margin-top:8px">إعادة تعيين كلمة مرور العامل</button>
+      <button id="provisionWorkers" hidden style="width:100%;margin-top:8px">تهيئة حسابات AYB وYSF وBOT</button>
       <button id="signOut" style="width:100%;margin-top:8px">تسجيل الخروج</button>
       <p class="hint" id="authMsg"></p>
     </div>
@@ -571,7 +572,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function showLogin(show){ $('#loginGate').style.display=show?'grid':'none'; }
   async function establishSession(session){
     window.__bakeryLoginStage='validate-account';
-    const user=session.user; const role=user.app_metadata && user.app_metadata.bakery_role;
+    const user=session.user; const role=user.app_metadata && user.app_metadata.bakery_role; cloud.username=role==='owner'?'S.Youssef':(user.app_metadata?.bakery_username||'AYB');
     if(!['owner','seller'].includes(role)){ await sb.auth.signOut(); throw new Error('هذا الحساب غير مفعّل في مخبزة الكوثر.'); }
     // Prevent duplicate initialization when signInWithPassword and SIGNED_IN both deliver the same session.
     if(cloud.uid===user.id && cloud.ok && cloud.channel) { showLogin(false); return; }
@@ -587,8 +588,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if (loginError) loginError.textContent = 'تم تسجيل الدخول، لكن تعذّر عرض بعض عناصر الصفحة. يمكنك المتابعة؛ سنحاول إصلاح العرض دون التأثير على الحساب.';
     }
     window.__bakeryLoginStage='update-account-header';
-    $('#accountInfo').textContent=(role==='owner'?'صاحب العمل — S.Youssef':'البائع — AYB&YSF')+' · متصل بالحساب المشترك';
-    $('#ownerResetSeller').hidden=role!=='owner';
+    $('#accountInfo').textContent=(role==='owner'?'صاحب العمل — S.Youssef':'العامل — '+cloud.username)+' · متصل بالحساب المشترك';
+    $('#ownerResetSeller').hidden=role!=='owner'; $('#provisionWorkers').hidden=role!=='owner';
     showLogin(false);
     window.__bakeryLoginStage='select-home-tab';
     if(role==='owner') setTab('shops'); else setTab('day');
@@ -641,7 +642,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     btn.disabled=true;btn.textContent='جارٍ التحقق…';
     $('#loginError').textContent='جارٍ التحقق من بيانات الدخول…';
     const username=$('#loginUser').value.trim().toLowerCase();
-    const email=username==='s.youssef'?'owner@albaraka-bakery.test':username==='ayb&ysf'?'seller@albaraka-bakery.test':'';
+    const email=username==='s.youssef'?'owner@albaraka-bakery.test':username==='ayb'?'seller@albaraka-bakery.test':username==='ysf'?'ysf@albaraka-bakery.test':username==='bot'?'bot@albaraka-bakery.test':'';
     if(!email){$('#loginError').textContent='اسم المستخدم غير صحيح.';btn.disabled=false;btn.textContent='دخول';return;}
     try{
       const result=await withTimeout(sb.auth.signInWithPassword({email,password:$('#loginPass').value}),15000,'لم يصل رد من خدمة تسجيل الدخول. تحقق من الإنترنت ثم حاول مجدداً.');
@@ -676,6 +677,15 @@ button:disabled{opacity:.56;cursor:not-allowed}
   $('#changePassword').addEventListener('click',async()=>{
     const password=$('#newPassword').value; if(password.length<8){$('#authMsg').textContent='استخدم 8 أحرف على الأقل.';return;}
     const {error}=await sb.auth.updateUser({password}); $('#authMsg').textContent=error?'تعذّر تغيير كلمة المرور.': 'تم تغيير كلمة المرور.'; if(!error) $('#newPassword').value='';
+  });
+  $('#provisionWorkers').addEventListener('click',async()=>{
+    if(!confirm('تهيئة حسابات AYB وYSF وBOT؟ سيتم الحفاظ على حساب AYB الحالي، وإنشاء الحسابين غير الموجودين.'))return;
+    const {data:{session}}=await sb.auth.getSession(); if(!session){$('#authMsg').textContent='انتهت الجلسة؛ سجّل الدخول مجدداً.';return;}
+    const {data,error}=await sb.functions.invoke('bakery-admin-password',{body:{action:'provision'},headers:{Authorization:'Bearer '+session.access_token}});
+    if(error||!data?.success){$('#authMsg').textContent='تعذّرت تهيئة الحسابات. '+(data?.error||error?.message||'');return;}
+    const created=(data.workers||[]).filter(x=>x.temporaryPassword);
+    $('#authMsg').textContent='تم تجهيز الحسابات. '+(created.length?created.map(x=>x.username+': كلمة المرور المؤقتة '+x.temporaryPassword).join(' | '):'الحسابات موجودة مسبقاً؛ لم تُغيّر كلمات المرور.');
+    if(created.length)alert('احتفظ بكلمات المرور المؤقتة وسلّم كل كلمة لصاحب الحساب فقط. لن تظهر مرة أخرى بعد إغلاق هذه الرسالة.\\n\\n'+created.map(x=>x.username+': '+x.temporaryPassword).join('\\n'));
   });
   $('#ownerResetSeller').addEventListener('click',async()=>{
     const password=prompt('أدخل كلمة المرور الجديدة للبائع (8 أحرف على الأقل):');
@@ -1368,44 +1378,49 @@ button:disabled{opacity:.56;cursor:not-allowed}
     i.addEventListener('input', function(){ shiftEntry(i.dataset.bread).bread = i.value; commit(); });
   });
   function renderHandover(day){
-    var d=day||D(), h=ensureHandover(d);
-    var defaults={handoverFrom:h.from||((d.shifts.M&&d.shifts.M.seller&&d.shifts.M.seller.who)||''),handoverTo:h.to||((d.shifts.E&&d.shifts.E.seller&&d.shifts.E.seller.who)||'')};
+    var d=day||D(),h=ensureHandover(d),me=cloud.username||'';
+    var defaults={handoverFrom:h.from||me,handoverTo:h.to||''};
     Object.keys(defaults).forEach(function(id){var el=$('#'+id);if(document.activeElement!==el)el.value=defaults[id];});
     ['handoverCash','handoverBread'].forEach(function(id){var el=$('#'+id);if(document.activeElement!==el)el.value=h[id==='handoverCash'?'cash':'bread'];});
     var status=$('#handoverStatus'),btn=$('#handoverConfirm');
-    if(h.confirmed){
-      status.textContent='تم توثيق الاستلام من '+h.from+' إلى '+h.to+' · '+m(h.cash)+' ريال · '+m(h.bread)+' خبزة · '+new Date(h.confirmedAt).toLocaleString('ar-MA');
-      status.className='hint pos';
-      btn.textContent='إلغاء تأكيد الاستلام للتعديل';
+    if(h.status==='accepted'){
+      status.textContent='وافق '+h.to+' على استلام المناوبة من '+h.from+' · '+m(h.cash)+' ريال · '+m(h.bread)+' خبزة';
+      status.className='hint pos';btn.textContent='إلغاء سجل التسليم';
+    }else if(h.status==='pending'){
+      status.textContent='طلب تسليم من '+h.from+' إلى '+h.to+' بانتظار موافقة حساب '+h.to+'. يجب على المستلم تسجيل الدخول بنفسه والضغط على الموافقة.';
+      status.className='hint neg';btn.textContent=me===h.to?'أوافق على استلام المناوبة':'بانتظار موافقة '+h.to;
     }else{
-      status.textContent='لم يتم تأكيد استلام المناوبة بعد.';
-      status.className='hint neg';
-      btn.textContent='تأكيد استلام المناوبة';
+      status.textContent='لا يوجد تسليم متفق عليه. يطلب البائع المُسلِّم المناوبة أولاً، ثم يوافق المستلم من حسابه.';
+      status.className='hint';btn.textContent='إرسال طلب التسليم';
     }
-    btn.disabled=!!d.closed;
+    btn.disabled=!!d.closed||(h.status==='pending'&&me!==h.to)||(h.status==='accepted'&&me!==h.from&&me!==h.to);
   }
   ['handoverFrom','handoverTo','handoverCash','handoverBread'].forEach(function(id){
     $('#'+id).addEventListener('input',function(){
-      var h=ensureHandover(D()),key={handoverFrom:'from',handoverTo:'to',handoverCash:'cash',handoverBread:'bread'}[id];
-      h[key]=this.value;h.confirmed=false;delete h.confirmedAt;delete h.confirmedBy;
-      renderHandover();commit();
+      var h=ensureHandover(D());
+      if(h.status==='pending'||h.status==='accepted')return;
+      var key={handoverFrom:'from',handoverTo:'to',handoverCash:'cash',handoverBread:'bread'}[id];
+      h[key]=this.value;renderHandover();commit();
     });
   });
   $('#handoverConfirm').addEventListener('click',function(){
-    var h=ensureHandover(D());
-    if(h.confirmed){
-      if(!confirm('إلغاء تأكيد الاستلام والسماح بتعديل سجل المناوبة؟'))return;
-      h.confirmed=false;delete h.confirmedAt;delete h.confirmedBy;commit();renderHandover();return;
+    var h=ensureHandover(D()),me=cloud.username||'';
+    if(h.status==='pending'){
+      if(me!==h.to){$('#handoverStatus').textContent='يجب أن يسجل العامل المستلِم الدخول بحسابه للموافقة.';return;}
+      h.status='accepted';h.confirmed=true;h.confirmedAt=new Date().toISOString();h.confirmedBy=cloud.uid||null;h.acceptedBy=cloud.uid||null;
+      commit();renderHandover();return;
     }
-    var from=$('#handoverFrom').value.trim(),to=$('#handoverTo').value.trim();
-    var cashRaw=$('#handoverCash').value.trim(),breadRaw=$('#handoverBread').value.trim();
+    if(h.status==='accepted'){
+      if(!confirm('إلغاء سجل التسليم؟'))return;
+      h.status='';h.confirmed=false;delete h.confirmedAt;delete h.confirmedBy;delete h.acceptedBy;commit();renderHandover();return;
+    }
+    var to=$('#handoverTo').value.trim(),cashRaw=$('#handoverCash').value.trim(),breadRaw=$('#handoverBread').value.trim();
     var cash=num(cashRaw),bread=num(breadRaw);
-    if(!from){flag($('#handoverFrom'));$('#handoverStatus').textContent='اكتب اسم البائع الذي يسلّم.';return;}
-    if(!to){flag($('#handoverTo'));$('#handoverStatus').textContent='اكتب اسم البائع المستلِم.';return;}
-    if(from===to){$('#handoverStatus').textContent='يجب أن يكون البائع المستلِم مختلفاً عن البائع الذي يسلّم.';return;}
+    if(!['AYB','YSF','BOT'].includes(me)){status.textContent='هذا الإجراء متاح لحسابات العمال فقط.';return;}
+    if(!['AYB','YSF','BOT'].includes(to)||to===me){$('#handoverStatus').textContent='اختر عاملاً آخر مسجلاً: AYB أو YSF أو BOT.';return;}
     if(cashRaw===''||!Number.isSafeInteger(cash)||cash<0){flag($('#handoverCash'));$('#handoverStatus').textContent='أدخل رصيد الخزنة المستلَم كاملاً بالريال.';return;}
-    if(breadRaw===''||!Number.isSafeInteger(bread)||bread<0){flag($('#handoverBread'));$('#handoverStatus').textContent='أدخل عدد الخبز المتبقي المستلَم، ويمكن أن يكون صفراً.';return;}
-    h.from=from;h.to=to;h.cash=cash;h.bread=bread;h.confirmed=true;h.confirmedAt=new Date().toISOString();h.confirmedBy=cloud.uid||null;
+    if(breadRaw===''||!Number.isSafeInteger(bread)||bread<0){flag($('#handoverBread'));$('#handoverStatus').textContent='أدخل عدد الخبز المتبقي، ويمكن أن يكون صفراً.';return;}
+    h.from=me;h.to=to;h.cash=cash;h.bread=bread;h.status='pending';h.confirmed=false;h.requestedAt=new Date().toISOString();h.requestedBy=cloud.uid||null;
     commit();renderHandover();
   });
   $('#charity').addEventListener('input', function(e){ D().charity = e.target.value; commit(); });
@@ -1446,7 +1461,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var c = calc(cur), el;
     if (c.n <= 0){ msg.textContent = 'أدخل عدد الخبز أولا.'; el = $('#loavesM'); }
     else if (c.counted === null){ msg.textContent = 'أدخل المبلغ الموجود فعليا في الخزنة أولا.'; el = $('#counted'); }
-    else if (!ensureHandover(d).confirmed){ msg.textContent = 'وثّق تسليم رصيد الخزنة والخبز المتبقي إلى البائع الثاني قبل إنهاء اليوم.'; el = $('#handoverFrom'); }
+    else if (ensureHandover(d).status!=='accepted'){ msg.textContent = 'لا يمكن إنهاء اليوم قبل موافقة العامل المستلِم من حسابه على تسليم الخزنة والخبز.'; el = $('#handoverTo'); }
     if (el){ el.scrollIntoView({block:'center'}); flag(el); return; }
     armed(btn, function(){
       var done = cur;
