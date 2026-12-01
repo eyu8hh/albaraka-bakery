@@ -156,3 +156,32 @@ test('Kawthar brand logo is included in the app header and browser tab', () => {
   assert.ok(logo.includes('مخبزة الكوثر'));
   assert.ok(logo.includes('خبز طازج يومياً'));
 });
+
+test('login initialization safely handles optional dynamic worker controls', () => {
+  assert.match(html, /if \(whoInput\) whoInput\.value = e\.who/);
+  assert.match(html, /if \(payInput\) payInput\.value = e\.paid/);
+  assert.match(html, /if \(breadInput\) breadInput\.value = e\.bread/);
+  assert.match(html, /if \(pi\) \{ pi\.placeholder[\s\S]*?pi\.disabled = r\.owner; \}/);
+});
+
+test('PWA manifest is linked and configured for standalone Arabic installation', () => {
+  assert.match(html, /rel="manifest" href="manifest\.webmanifest"/);
+  assert.match(html, /navigator\.serviceWorker\.register\('\.\/sw\.js'\)/);
+  assert.match(html, /beforeinstallprompt/);
+  assert.match(html, /id="installApp"/);
+  assert.match(html, /id="shortcutHelp"/);
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.webmanifest'), 'utf8'));
+  assert.equal(manifest.name, 'مخبزة الكوثر');
+  assert.equal(manifest.lang, 'ar');
+  assert.equal(manifest.dir, 'rtl');
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(manifest.icons.some(icon => icon.sizes === 'any' && icon.type === 'image/svg+xml'));
+});
+
+test('service worker provides an offline app shell without caching cross-origin account data', () => {
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.match(sw, /caches\.open\(CACHE_NAME\)/);
+  assert.match(sw, /request\.mode === 'navigate'/);
+  assert.match(sw, /url\.origin !== self\.location\.origin/);
+  assert.match(sw, /request\.method !== 'GET'/);
+});

@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">\n<meta name="theme-color" content="#FFF9E9">\n<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFF9E9">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="manifest" href="manifest.webmanifest">
 <title>مخبزة الكوثر</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -180,7 +183,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         <span class="sub" id="dateLbl"></span>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><input type="date" id="date" aria-label="تاريخ اليوم"><button id="signOutTop" type="button" style="min-height:48px;padding:0 10px;font-size:13px">تسجيل الخروج</button></div>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><input type="date" id="date" aria-label="تاريخ اليوم"><button id="installApp" type="button" style="min-height:48px;padding:0 10px;font-size:13px">تثبيت التطبيق</button><button id="shortcutHelp" type="button" style="min-height:48px;padding:0 10px;font-size:13px">إنشاء اختصار</button><button id="signOutTop" type="button" style="min-height:48px;padding:0 10px;font-size:13px">تسجيل الخروج</button></div>
   </header>
 
   <nav class="tabs" aria-label="التبويبات">
@@ -850,7 +853,10 @@ button:disabled{opacity:.56;cursor:not-allowed}
     ensureShifts(d);
     SHIFTS.forEach(function(sx){ ROLES.forEach(function(r){
       var id = sx[0] + '-' + r[0], e = d.shifts[sx[0]][r[0]];
-      $('#wn-' + id).value = e.who; $('#wp-' + id).value = e.paid; $('#wb-' + id).value = e.bread;
+      var whoInput = $('#wn-' + id), payInput = $('#wp-' + id), breadInput = $('#wb-' + id);
+      if (whoInput) whoInput.value = e.who;
+      if (payInput) payInput.value = e.paid;
+      if (breadInput) breadInput.value = e.bread;
     }); });
     $('#charity').value = d.charity === undefined ? '' : d.charity;
     $('#loavesM').value = d.loavesM;
@@ -906,15 +912,15 @@ button:disabled{opacity:.56;cursor:not-allowed}
     $('#revLine').innerHTML = c.n > 0 ? 'المجموع: ' + m(c.nM) + ' + ' + m(c.nE) + ' = ' + m(c.n) + ' خبزة × ' + m(c.price) + ' = ' + money(c.rev) : 'أدخل خبز الصباح وخبز المساء لحساب المبيعات';
     $('#chargeTotal').innerHTML = money(c.ch);
     $('#charityLine').innerHTML = c.charity > 0 ? 'قيمتها ' + money(c.charityVal) + ' تُخصم من المبيعات' : '';
-    $('#sl-M').textContent = m(c.nM) + ' خبزة';
-    $('#sl-E').textContent = m(c.nE) + ' خبزة';
+    var morningLabel = $('#sl-M'), eveningLabel = $('#sl-E');
+    if (morningLabel) morningLabel.textContent = m(c.nM) + ' خبزة';
+    if (eveningLabel) eveningLabel.textContent = m(c.nE) + ' خبزة';
     c.rows.forEach(function(r){
       var id = r.sk + '-' + r.rk;
       $('#wd-' + id).innerHTML = r.owner ? '—' : money(r.due);
-      var pi = $('#wp-' + id);
-      pi.placeholder = r.owner ? '—' : m(r.due);
-      pi.disabled = r.owner;
-      $('#wb-' + id).disabled = r.owner;
+      var pi = $('#wp-' + id), breadInput = $('#wb-' + id);
+      if (pi) { pi.placeholder = r.owner ? '—' : m(r.due); pi.disabled = r.owner; }
+      if (breadInput) breadInput.disabled = r.owner;
     });
     var names = {};
     Object.keys(c.persons).forEach(function(n){ names[n] = 1; });
@@ -1342,5 +1348,35 @@ button:disabled{opacity:.56;cursor:not-allowed}
   initCloud();
 })();
 </script>
-</body>
+
+<script>
+(function(){
+  var installPrompt=null, installButton=document.getElementById('installApp');
+  var shortcutButton=document.getElementById('shortcutHelp');
+  function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true;}
+  if(isStandalone() && installButton){installButton.textContent='التطبيق مثبت';installButton.disabled=true;}
+  window.addEventListener('beforeinstallprompt',function(event){
+    event.preventDefault();installPrompt=event;
+    if(installButton){installButton.disabled=false;installButton.textContent='تثبيت التطبيق';}
+  });
+  window.addEventListener('appinstalled',function(){
+    installPrompt=null;if(installButton){installButton.textContent='تم تثبيت التطبيق';installButton.disabled=true;}
+  });
+  if(installButton) installButton.addEventListener('click',async function(){
+    if(isStandalone()){alert('مخبزة الكوثر مثبتة بالفعل على هذا الجهاز.');return;}
+    if(!installPrompt){alert('إذا لم يظهر التثبيت المباشر، افتح قائمة Chrome ⋮ ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».');return;}
+    installPrompt.prompt();
+    try{await installPrompt.userChoice;}catch(e){}
+    installPrompt=null;
+  });
+  if(shortcutButton) shortcutButton.addEventListener('click',function(){
+    alert('لإنشاء اختصار: افتح قائمة Chrome ⋮، ثم اختر «إضافة إلى الشاشة الرئيسية» أو «إنشاء اختصار» إذا ظهر هذا الخيار، ثم أكّد الإضافة.');
+  });
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('./sw.js').catch(function(error){console.warn('Service worker registration failed:',error);});
+    });
+  }
+})();
+</script>\n</body>
 </html>
