@@ -63,25 +63,25 @@ DECLARE
   v_actual_counts jsonb;
   v_key text;
   v_result jsonb;
-  v_format text;
-  v_version text;
-  v_scope text;
-  v_project text;
-  v_algorithm text;
+  v_format jsonb;
+  v_version jsonb;
+  v_scope jsonb;
+  v_project jsonb;
+  v_algorithm jsonb;
   v_meta_counts jsonb;
-  v_meta_digest text;
+  v_meta_digest jsonb;
 BEGIN
   IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520 THEN
     RETURN NULL;
   END IF;
-  v_format:=trim(both '"' from (p_snapshot->'format')::text);
-  v_version:=trim(both '"' from (p_snapshot->'version')::text);
-  v_scope:=trim(both '"' from (p_snapshot->'scope')::text);
-  v_project:=trim(both '"' from (p_snapshot->'source_project_ref')::text);
-  IF v_format <> 'kawthar-operational-backup'
-    OR v_version <> '2'
-    OR v_scope <> 'same-project'
-    OR v_project <> 'ci-local' THEN
+  v_format:=p_snapshot->'format';
+  v_version:=p_snapshot->'version';
+  v_scope:=p_snapshot->'scope';
+  v_project:=p_snapshot->'source_project_ref';
+  IF v_format IS DISTINCT FROM to_jsonb('kawthar-operational-backup'::text)
+    OR v_version IS DISTINCT FROM to_jsonb('2'::text)
+    OR v_scope IS DISTINCT FROM to_jsonb('same-project'::text)
+    OR v_project IS DISTINCT FROM to_jsonb('ci-local'::text) THEN
     RETURN NULL;
   END IF;
 
@@ -101,14 +101,14 @@ BEGIN
 
   SELECT jsonb_object_agg(key,jsonb_array_length(value))
     INTO v_counts FROM jsonb_each(v_data) WHERE jsonb_typeof(value)='array';
-  v_algorithm:=trim(both '"' from (p_snapshot->'integrity'->'algorithm')::text);
+  v_algorithm:=p_snapshot->'integrity'->'algorithm';
   v_meta_counts:=p_snapshot->'integrity'->'counts';
-  v_meta_digest:=trim(both '"' from (p_snapshot->'integrity'->'digest')::text);
-  IF v_algorithm <> 'sha256' OR v_meta_counts IS DISTINCT FROM v_counts THEN
+  v_meta_digest:=p_snapshot->'integrity'->'digest';
+  IF v_algorithm IS DISTINCT FROM to_jsonb('sha256'::text) OR v_meta_counts IS DISTINCT FROM v_counts THEN
     RETURN NULL;
   END IF;
   v_digest:=encode(extensions.digest(convert_to(v_data::text,'UTF8'),'sha256'),'hex');
-  IF v_meta_digest IS DISTINCT FROM v_digest THEN
+  IF v_meta_digest IS DISTINCT FROM to_jsonb(v_digest) THEN
     RETURN NULL;
   END IF;
 
