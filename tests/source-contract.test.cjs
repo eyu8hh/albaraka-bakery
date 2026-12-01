@@ -200,6 +200,7 @@ test('owner receives a three-day backup export reminder scoped transparently to 
   assert.match(html, /kawthar_last_export_at/);
   assert.match(html, /updateBackupReminder\(\)/);
   assert.match(html, /خاص بهذا الجهاز/);
+  assert.match(html, /لا يوفّر استعادة كاملة مجرّبة/);
 });
 
 test('all inline application scripts parse as valid JavaScript', () => {
