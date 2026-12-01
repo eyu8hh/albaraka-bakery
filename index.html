@@ -47,6 +47,7 @@ header{display:flex; align-items:center; justify-content:space-between; gap:12px
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .brand-logo{width:68px;height:68px;object-fit:contain;flex:0 0 auto;border-radius:50%;background:#FFF9E9}
 .brand-copy{min-width:0}
+.developer-tag{display:inline-flex;align-items:center;margin-top:3px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:11px;line-height:1.5;direction:ltr;unicode-bidi:isolate}
 header .sub{display:block; font-size:13px; color:var(--muted); margin-top:-2px}
 input,button,textarea{font:inherit; color:inherit}
 input[type=date],input[type=number],input[type=text],input:not([type]),textarea{
@@ -221,6 +222,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       <div class="brand-copy">
         <h1>مخبزة الكوثر</h1>
         <span class="sub" id="dateLbl"></span>
+        <span class="developer-tag" id="developerTag" hidden>المطوّر @_eyu8</span>
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><input type="date" id="date" aria-label="تاريخ اليوم"><button id="signOutTop" type="button" style="min-height:48px;padding:0 10px;font-size:13px">تسجيل الخروج</button></div>
@@ -616,7 +618,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if(created){cloud.version=created.updated_at;S=normalizeState(created.payload||S);cloud.base=cloneState(created.payload||S);storeCloudBase(cloud.base);cloud.syncedRevision=cloud.revision;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
     }
   }
-  function showLogin(show){ $('#loginGate').style.display=show?'grid':'none'; }
+  function showLogin(show){ $('#loginGate').style.display=show?'grid':'none'; $('#developerTag').hidden=show; }
   async function establishSession(session){
     window.__bakeryLoginStage='validate-account';
     const user=session.user; const role=user.app_metadata && user.app_metadata.bakery_role; cloud.username=role==='owner'?'S.Youssef':(user.app_metadata?.bakery_username||'AYB'); cloud.workerName=role==='seller'?(user.app_metadata?.bakery_name||cloud.username):'';
