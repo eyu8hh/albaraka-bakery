@@ -70,6 +70,11 @@ CREATE TABLE bakery_next.handover_acceptances (
   accepted_by uuid NOT NULL REFERENCES auth.users(id),
   accepted_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE bakery_next.active_shifts (
+  business_date date PRIMARY KEY,
+  current_worker_id uuid NOT NULL REFERENCES auth.users(id),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
 
 -- Server-derived wages: clients cannot choose a wage amount.
 CREATE FUNCTION bakery_next.derive_shift_wage()
@@ -108,11 +113,45 @@ FOR EACH ROW EXECUTE FUNCTION bakery_next.audit_shop_change();
 
 -- Append-only records reject UPDATE and DELETE even if a future grant is added by mistake.
 CREATE FUNCTION bakery_next.reject_mutation()
-RETURNS trigger LANGUAGE plpgsql SET search_path TO '' AS $$
+RETURNS trigger LANGUAGE plpgsql SET search_path TO '' AS $
 BEGIN
   RAISE EXCEPTION 'posted bakery records are immutable; append a correction' USING ERRCODE='55000';
 END;
-$$;
+$;
+
+CREATE FUNCTION bakery_next.accept_handover(p_request_id uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $
+DECLARE
+  v_request bakery_next.handover_requests%ROWTYPE;
+  v_active bakery_next.active_shifts%ROWTYPE;
+  v_actor uuid := auth.uid();
+BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'authentication required' USING ERRCODE='42501'; END IF;
+  SELECT * INTO v_request FROM bakery_next.handover_requests
+    WHERE id=p_request_id FOR UPDATE;
+  IF NOT FOUND OR v_request.to_worker_id IS DISTINCT FROM v_actor THEN
+    RAISE EXCEPTION 'only the designated recipient may accept' USING ERRCODE='42501';
+  END IF;
+  SELECT * INTO v_active FROM bakery_next.active_shifts
+    WHERE business_date=v_request.business_date FOR UPDATE;
+  IF NOT FOUND OR v_active.current_worker_id IS DISTINCT FROM v_request.from_worker_id THEN
+    RAISE EXCEPTION 'handover sender is not the active worker' USING ERRCODE='55000';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM bakery_next.shift_decisions d
+    WHERE d.business_date=v_request.business_date
+      AND d.worker_id=v_request.from_worker_id AND d.decision='half'
+  ) THEN RAISE EXCEPTION 'half-day decision required' USING ERRCODE='55000'; END IF;
+  INSERT INTO bakery_next.handover_acceptances(request_id,accepted_by)
+    VALUES (p_request_id,v_actor);
+  UPDATE bakery_next.active_shifts SET current_worker_id=v_actor,updated_at=now()
+    WHERE business_date=v_request.business_date
+      AND current_worker_id=v_request.from_worker_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'active shift changed concurrently' USING ERRCODE='40001'; END IF;
+END;
+$;
+REVOKE ALL ON FUNCTION bakery_next.accept_handover(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION bakery_next.accept_handover(uuid) TO authenticated;
 DO $$
 DECLARE t text;
 BEGIN
@@ -130,6 +169,7 @@ ALTER TABLE bakery_next.attendance ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bakery_next.shift_decisions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bakery_next.handover_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bakery_next.handover_acceptances ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bakery_next.active_shifts ENABLE ROW LEVEL SECURITY;
 
 -- Owner policies.
 CREATE POLICY owner_today_all ON bakery_next.today_operations FOR ALL TO authenticated
@@ -154,6 +194,10 @@ CREATE POLICY owner_handover_read ON bakery_next.handover_requests FOR SELECT TO
 USING ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner');
 CREATE POLICY owner_acceptance_read ON bakery_next.handover_acceptances FOR SELECT TO authenticated
 USING ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner');
+CREATE POLICY owner_active_shift_read ON bakery_next.active_shifts FOR SELECT TO authenticated
+USING ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner');
+CREATE POLICY seller_active_shift_read ON bakery_next.active_shifts FOR SELECT TO authenticated
+USING ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='seller' AND current_worker_id=auth.uid());
 
 -- Worker: today's own operation and debt ledger only.
 CREATE POLICY seller_today_read ON bakery_next.today_operations FOR SELECT TO authenticated
@@ -242,8 +286,11 @@ GRANT SELECT, INSERT ON bakery_next.debt_entries TO authenticated;
 GRANT SELECT ON bakery_next.settings, bakery_next.shops, bakery_next.shop_audit TO authenticated;
 GRANT INSERT, UPDATE ON bakery_next.shops TO authenticated;
 GRANT SELECT, INSERT ON bakery_next.attendance, bakery_next.shift_decisions,
-  bakery_next.handover_requests, bakery_next.handover_acceptances TO authenticated;
+  bakery_next.handover_requests TO authenticated;
+GRANT SELECT ON bakery_next.handover_acceptances, bakery_next.active_shifts TO authenticated;
 REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON ALL TABLES IN SCHEMA bakery_next FROM authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON bakery_next.handover_acceptances FROM authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON bakery_next.active_shifts FROM authenticated;
 GRANT UPDATE ON bakery_next.shops TO authenticated;
 
 INSERT INTO auth.users(id) VALUES
@@ -251,6 +298,8 @@ INSERT INTO auth.users(id) VALUES
  ('00000000-0000-4000-8000-000000000012'),
  ('00000000-0000-4000-8000-000000000013');
 INSERT INTO bakery_next.settings(id,direct_price) VALUES (1,40);
+INSERT INTO bakery_next.active_shifts(business_date,current_worker_id)
+VALUES ((now() AT TIME ZONE 'Africa/Casablanca')::date,'00000000-0000-4000-8000-000000000012');
 ALTER TABLE bakery_next.shops DISABLE TRIGGER shop_audit_after_insert;
 INSERT INTO bakery_next.shops(id,name) VALUES ('00000000-0000-4000-8000-000000000099','Shop Before');
 ALTER TABLE bakery_next.shops ENABLE TRIGGER shop_audit_after_insert;
@@ -328,8 +377,7 @@ BEGIN
   VALUES(today,auth.uid(),'00000000-0000-4000-8000-000000000011',500,30)
   RETURNING id INTO request_id;
   BEGIN
-    INSERT INTO bakery_next.handover_acceptances(request_id,accepted_by)
-    VALUES(request_id,auth.uid());
+    PERFORM bakery_next.accept_handover(request_id);
     RAISE EXCEPTION 'Sender must not accept own handover';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
@@ -343,13 +391,16 @@ BEGIN
   SELECT id INTO request_id FROM bakery_next.handover_requests
   WHERE to_worker_id=auth.uid();
   IF request_id IS NULL THEN RAISE EXCEPTION 'Recipient cannot see addressed handover'; END IF;
-  INSERT INTO bakery_next.handover_acceptances(request_id,accepted_by)
-  VALUES(request_id,auth.uid());
+  PERFORM bakery_next.accept_handover(request_id);
   SELECT count(*) INTO n FROM bakery_next.handover_acceptances WHERE accepted_by=auth.uid();
   IF n<>1 THEN RAISE EXCEPTION 'Recipient acceptance was not recorded'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM bakery_next.active_shifts
+    WHERE business_date=(now() AT TIME ZONE 'Africa/Casablanca')::date
+      AND current_worker_id=auth.uid()) THEN
+    RAISE EXCEPTION 'Active shift was not transferred to recipient';
+  END IF;
   BEGIN
-    INSERT INTO bakery_next.handover_acceptances(request_id,accepted_by)
-    VALUES(request_id,auth.uid());
+    PERFORM bakery_next.accept_handover(request_id);
     RAISE EXCEPTION 'Duplicate handover acceptance must fail';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
