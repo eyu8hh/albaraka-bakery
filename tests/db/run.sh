@@ -33,7 +33,16 @@ docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres
 # maintenance mode can acquire the gate row exclusively.
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/maintenance-lock-holder.sql &
 holder_pid=$!
-sleep 0.25
+holder_ready=0
+for _ in $(seq 1 30); do
+  active_holder="$(docker exec "$container_name" psql -At -U postgres -d postgres -c "SELECT count(*) FROM pg_stat_activity WHERE datname='postgres' AND state='active' AND query LIKE 'SELECT pg_sleep(2)%';" | tr -d '[:space:]')"
+  if [[ "${active_holder:-0}" -ge 1 ]]; then holder_ready=1; break; fi
+  sleep 0.1
+done
+if [[ "$holder_ready" -ne 1 ]]; then
+  echo "The guarded write transaction did not reach its hold point." >&2
+  exit 1
+fi
 maintenance_start_ns="$(date +%s%N)"
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/maintenance-enable.sql
 maintenance_elapsed_ms="$((($(date +%s%N)-maintenance_start_ns)/1000000))"
