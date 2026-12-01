@@ -47,3 +47,25 @@ test('mobile interactive controls keep accessible touch targets and clear disabl
 test('reduced-motion preference is respected', () => {
   assert.match(html, /@media\(prefers-reduced-motion:reduce\)/);
 });
+
+test('owner and seller retain distinct home tabs with shared role acceptance', () => {
+  assert.match(html, /if\(!\['owner','seller'\]\.includes\(role\)\)/);
+  assert.match(html, /if\(role==='owner'\) setTab\('shops'\); else setTab\('day'\);/);
+});
+
+test('daily close still requires bread activity and a physical cash count', () => {
+  assert.match(html, /if \(c\.n <= 0\)/);
+  assert.match(html, /else if \(c\.counted === null\)/);
+  assert.match(html, /d\.closed = true; d\.closedAt = Date\.now\(\); commit\(\);/);
+});
+
+test('shop deliveries snapshot the configured shop price and payments remain separate records', () => {
+  assert.match(html, /const price=Number\(S\.settings\.shopPrice\|\|0\)/);
+  assert.match(html, /unit_price_riyal:price/);
+  assert.match(html, /amount_riyal:amount/);
+});
+
+test('direct and shop prices remain separately configurable pending the 36-riyal decision', () => {
+  assert.match(html, /settings:\{price:40, shopPrice:34/);
+  assert.match(html, /key==='price'\|\|key==='shopPrice'/);
+});
