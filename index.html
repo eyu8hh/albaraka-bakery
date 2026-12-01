@@ -720,15 +720,31 @@ button:disabled{opacity:.56;cursor:not-allowed}
       btn.disabled=false;btn.textContent='دخول';
     }
   });
+  async function flushBeforeSignOut(){
+    var deadline=Date.now()+20000;
+    function wait(ms){return new Promise(function(resolve){setTimeout(resolve,ms);});}
+    while(cloud.flushing && Date.now()<deadline) await wait(50);
+    if(cloud.flushing) throw new Error('انتهت مهلة انتظار الحفظ الجاري.');
+    clearTimeout(cloud.timer);
+    while(cloud.syncedRevision!==cloud.revision && Date.now()<deadline){
+      var previousSynced=cloud.syncedRevision;
+      await flush();
+      while(cloud.flushing && Date.now()<deadline) await wait(50);
+      if(cloud.syncedRevision===cloud.revision) break;
+      if(cloud.syncedRevision===previousSynced) throw new Error('تعذّرت مزامنة آخر التعديلات؛ بقيت مسجّلاً لحماية البيانات. تحقق من الاتصال وحاول مجدداً.');
+      clearTimeout(cloud.timer);
+    }
+    if(cloud.flushing || cloud.syncedRevision!==cloud.revision) throw new Error('لم تكتمل مزامنة آخر التعديلات؛ بقيت مسجّلاً لحماية البيانات.');
+  }
   async function signOutNow(){
     const buttons=[$('#signOut'),$('#signOutTop')].filter(Boolean);
-    buttons.forEach(b=>{b.disabled=true;b.textContent='جارٍ الخروج…';});
+    buttons.forEach(b=>{b.disabled=true;b.textContent='جارٍ الحفظ…';});
     try{
-      if(cloud.ok){clearTimeout(cloud.timer);await flush();}
+      if(cloud.ok) await flushBeforeSignOut();
       const {error}=await sb.auth.signOut();
       if(error) throw error;
     }catch(e){
-      $('#authMsg').textContent='تعذّر تسجيل الخروج. تحقق من الاتصال ثم حاول مجدداً.';
+      $('#authMsg').textContent=(e&&e.message)||'تعذّر تسجيل الخروج. تحقق من الاتصال ثم حاول مجدداً.';
       buttons.forEach(b=>{b.disabled=false;b.textContent='تسجيل الخروج';});
     }
   }
