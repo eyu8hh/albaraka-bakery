@@ -324,7 +324,8 @@ textarea{min-height:110px; font-size:12px; direction:ltr; text-align:left}
   <section id="t-set" hidden>
     <div class="card">
       <h2>الأسعار والنسب</h2>
-      <div class="field"><label for="s-price">ثمن الخبزة (بالريال المغربي)</label><input id="s-price" data-k="price" type="text" inputmode="decimal"></div>
+      <div class="field"><label for="s-price">ثمن الخبزة للبيع المباشر (بالريال المغربي)</label><input id="s-price" data-k="price" type="text" inputmode="decimal"></div>
+      <div class="field"><label for="s-shop-price">ثمن الخبزة للمحلات (بالريال المغربي)</label><input id="s-shop-price" data-k="shopPrice" type="text" inputmode="decimal"></div>
       <div class="field"><label for="s-dough">نسبة عامل العجين (%)</label><input id="s-dough" data-k="dough" type="text" inputmode="decimal"></div>
       <div class="field"><label for="s-cook">نسبة الطاهي (%)</label><input id="s-cook" data-k="cook" type="text" inputmode="decimal"></div>
       <div class="field"><label for="s-seller">أجر البائع في اليوم الكامل (بالريال المغربي)</label><input id="s-seller" data-k="seller" type="text" inputmode="decimal"></div>
@@ -361,7 +362,7 @@ textarea{min-height:110px; font-size:12px; direction:ltr; text-align:left}
 (function(){
   var KEY = 'bakery_v1';
   var BASE_KEY = KEY + '_cloud_base';
-  var DEF = { settings:{price:40, dough:10, cook:10, seller:1000, float:7000}, days:{}, ledger:[] };
+  var DEF = { settings:{price:40, shopPrice:34, dough:10, cook:10, seller:1000, float:7000}, days:{}, ledger:[] };
   function asList(value){
     if(Array.isArray(value)) return value;
     if(value && typeof value==='object'){
@@ -674,7 +675,7 @@ textarea{min-height:110px; font-size:12px; direction:ltr; text-align:left}
     const ep=e.target.closest('[data-edit-delivery]');if(ep){const x=cloud.deliveries.find(v=>v.id===ep.dataset.editDelivery);if(!x)return;const qtyRaw=prompt('الكمية الصحيحة بالخبز:',String(x.quantity));if(qtyRaw===null)return;const qty=Number(qtyRaw);if(!Number.isInteger(qty)||qty<1)return alert('أدخل كمية صحيحة.');const priceRaw=prompt('ثمن الخبزة بالريال:',String(x.unit_price_riyal));if(priceRaw===null)return;const price=Number(priceRaw);if(!(price>0))return alert('أدخل ثمناً صحيحاً.');const {error}=await sb.from('bakery_shop_deliveries').update({quantity:qty,unit_price_riyal:price}).eq('id',x.id);if(error)alert('تعذّر تعديل التسليم.');else await loadShops();return;}
     const dp=e.target.closest('[data-del-payment]');if(dp){if(!confirm('هل تريد حذف هذه الدفعة؟'))return;const {error}=await sb.from('bakery_shop_payments').delete().eq('id',dp.dataset.delPayment);if(error)alert('تعذّر حذف الدفعة.');else await loadShops();return;}
     const xp=e.target.closest('[data-edit-payment]');if(xp){const x=cloud.payments.find(v=>v.id===xp.dataset.editPayment);if(!x)return;const amountRaw=prompt('المبلغ الصحيح بالريال:',String(x.amount_riyal));if(amountRaw===null)return;const amount=Number(amountRaw);if(!(amount>0))return alert('أدخل مبلغاً صحيحاً.');const {error}=await sb.from('bakery_shop_payments').update({amount_riyal:amount}).eq('id',x.id);if(error)alert('تعذّر تعديل الدفعة.');else await loadShops();return;}
-    const d=e.target.closest('[data-delivery]');if(d){const id=d.dataset.delivery,qty=Number($('[data-delivery-qty="'+id+'"]').value);if(!Number.isInteger(qty)||qty<1){alert('أدخل كمية خبز صحيحة.');return;}const price=Number(S.settings.price||0);if(!(price>0)){alert('حدد ثمن الخبزة أولاً من الإعدادات.');return;}const {error}=await sb.from('bakery_shop_deliveries').insert({shop_id:id,quantity:qty,unit_price_riyal:price,created_by:cloud.uid});if(error)alert('تعذّر تسجيل التسليم.');else await loadShops();return;}
+    const d=e.target.closest('[data-delivery]');if(d){const id=d.dataset.delivery,qty=Number($('[data-delivery-qty="'+id+'"]').value);if(!Number.isInteger(qty)||qty<1){alert('أدخل كمية خبز صحيحة.');return;}const price=Number(S.settings.shopPrice||0);if(!(price>0)){alert('حدد ثمن الخبزة أولاً من الإعدادات.');return;}const {error}=await sb.from('bakery_shop_deliveries').insert({shop_id:id,quantity:qty,unit_price_riyal:price,created_by:cloud.uid});if(error)alert('تعذّر تسجيل التسليم.');else await loadShops();return;}
     const p=e.target.closest('[data-payment]');if(p){const id=p.dataset.payment,amount=Number($('[data-payment-amount="'+id+'"]').value);if(!(amount>0)){alert('أدخل مبلغاً صحيحاً.');return;}const {error}=await sb.from('bakery_shop_payments').insert({shop_id:id,amount_riyal:amount,created_by:cloud.uid});if(error)alert('تعذّر تسجيل الدفعة.');else await loadShops();}
   });
 
