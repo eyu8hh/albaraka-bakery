@@ -141,3 +141,15 @@ Before any production migration:
 ## 11. Gate before first schema migration
 
 The next safe implementation artifact should be a reviewed additive schema proposal plus executable database tests. It must not be applied to production until the exact schema, RLS behavior, Data API grants, backup/restore evidence, and rollback plan are verified.
+
+
+## 12. Runtime code cross-check (main branch)
+
+A read-only inspection of the current `main/index.html` confirmed these additional migration hazards:
+
+- New shop deliveries calculate their price from the shared `S.settings.price` value. The UI therefore does not yet enforce the separately approved shop rate of 34 rials; it reuses the general bread price setting. This must be corrected in the price module before shop-delivery writes are migrated.
+- The shop interface currently exposes direct update and delete operations for delivery and payment rows. The target ledger must replace destructive edits with reversals/corrections, but only after the UI and database API are switched together.
+- The legacy day calculator derives direct bread revenue from the shared `settings.price`; historic day totals therefore need an explicit price-provenance rule during backfill.
+- The legacy UI keeps local/offline state and uses the optimistic JSONB RPC. These mechanisms must remain compatible until the new transactional modules are fully rolled out; do not disable the legacy save path prematurely.
+
+These are code-level observations, not claims that the production UI has been changed.
