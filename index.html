@@ -556,26 +556,32 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
   function showLogin(show){ $('#loginGate').style.display=show?'grid':'none'; }
   async function establishSession(session){
+    window.__bakeryLoginStage='validate-account';
     const user=session.user; const role=user.app_metadata && user.app_metadata.bakery_role;
     if(!['owner','seller'].includes(role)){ await sb.auth.signOut(); throw new Error('هذا الحساب غير مفعّل في مخبزة الكوثر.'); }
     // Prevent duplicate initialization when signInWithPassword and SIGNED_IN both deliver the same session.
     if(cloud.uid===user.id && cloud.ok && cloud.channel) { showLogin(false); return; }
     cloud.uid=user.id; cloud.role=role; cloud.ok=true;
+    window.__bakeryLoginStage='load-shared-state';
     await loadShared();
     // The daily view contains optional/dynamically rendered cells. A missing cell must
     // never prevent an otherwise valid authenticated session from opening.
-    try { refreshDay(); renderBadge(); }
+    try { window.__bakeryLoginStage='render-daily-view'; refreshDay(); renderBadge(); }
     catch(renderError) {
       console.error('Post-login daily view rendering failed:', renderError);
       var loginError = $('#loginError');
       if (loginError) loginError.textContent = 'تم تسجيل الدخول، لكن تعذّر عرض بعض عناصر الصفحة. يمكنك المتابعة؛ سنحاول إصلاح العرض دون التأثير على الحساب.';
     }
+    window.__bakeryLoginStage='update-account-header';
     $('#accountInfo').textContent=(role==='owner'?'صاحب العمل — S.Youssef':'البائع — AYB&YSF')+' · متصل بالحساب المشترك';
     $('#ownerResetSeller').hidden=role!=='owner';
     showLogin(false);
+    window.__bakeryLoginStage='select-home-tab';
     if(role==='owner') setTab('shops'); else setTab('day');
     setSync('متصل بالحساب المشترك ✓');
+    window.__bakeryLoginStage='load-shop-data';
     await loadShops();
+    window.__bakeryLoginStage='subscribe-realtime';
     if(cloud.channel){ await sb.removeChannel(cloud.channel); cloud.channel=null; }
     cloud.channel=sb.channel('bakery-shared-state').on('postgres_changes',{event:'*',schema:'public',table:'bakery_app_state'},async()=>{
       const {data}=await sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).maybeSingle();
@@ -608,7 +614,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       const session=result.data && result.data.session;
       if(session){await withTimeout(establishSession(session),25000,'تم التحقق من الحساب لكن تعذّر تحميل البيانات. تحقق من اتصال الإنترنت وحاول مجدداً.');}
       else showLogin(true);
-    }catch(e){$('#loginError').textContent=e.message||'تعذّر الاتصال بخدمة تسجيل الدخول.';showLogin(true);}
+    }catch(e){var detail=(e&&e.stack?String(e.stack).split('\\n').slice(0,3).join(' | '):'');$('#loginError').textContent=(e.message||'تعذّر الاتصال بخدمة تسجيل الدخول.')+' [مرحلة: '+(window.__bakeryLoginStage||'startup')+'] '+detail;showLogin(true);}
     sb.auth.onAuthStateChange((event)=>{
       if(event==='SIGNED_OUT'){
         cloud.ok=false;cloud.uid=null;if(cloud.channel){sb.removeChannel(cloud.channel);cloud.channel=null;}showLogin(true);
@@ -632,7 +638,10 @@ button:disabled{opacity:.56;cursor:not-allowed}
       await withTimeout(establishSession(session),45000,'تم التحقق من الحساب، لكن انتهت مهلة تحميل بيانات المخبزة. أعد المحاولة بعد التأكد من الإنترنت.');
       btn.disabled=false;btn.textContent='دخول';
     }catch(err){
-      $('#loginError').textContent=err.message||'حدث خطأ أثناء تسجيل الدخول. حاول مجدداً.';
+      var detail=(err && err.stack ? String(err.stack).split('\\n').slice(0,3).join(' | ') : '');
+      var stage=window.__bakeryLoginStage||'unknown';
+      $('#loginError').textContent=(err.message||'حدث خطأ أثناء تسجيل الدخول. حاول مجدداً.')+' [مرحلة: '+stage+'] '+detail;
+      showLogin(true);
       btn.disabled=false;btn.textContent='دخول';
     }
   });

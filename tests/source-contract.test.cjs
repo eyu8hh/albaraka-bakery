@@ -188,6 +188,22 @@ test('service worker provides an offline app shell without caching cross-origin 
 
 test('a missing optional daily summary cell cannot abort a valid login', () => {
   assert.match(html, /var dueCell = \$\('#wd-' \+ id\);[\s\S]*?if \(dueCell\) dueCell\.innerHTML/);
-  assert.match(html, /try \{ refreshDay\(\); renderBadge\(\); \}[\s\S]*?catch\(renderError\)/);
+  assert.match(html, /try \{ window\.__bakeryLoginStage='render-daily-view'; refreshDay\(\); renderBadge\(\); \}[\s\S]*?catch\(renderError\)/);
   assert.match(html, /Post-login daily view rendering failed:/);
+});
+
+test('post-auth diagnostics identify the failing initialization stage and expose a short stack', () => {
+  assert.match(html, /window\.__bakeryLoginStage='load-shared-state'/);
+  assert.match(html, /window\.__bakeryLoginStage='render-daily-view'/);
+  assert.match(html, /window\.__bakeryLoginStage='select-home-tab'/);
+  assert.match(html, /window\.__bakeryLoginStage='load-shop-data'/);
+  assert.match(html, /\[مرحلة: '\+stage\+']/);
+  assert.match(html, /showLogin\(true\);/);
+});
+
+test('service worker version changes to invalidate previously cached application shell', () => {
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.match(sw, /kawthar-bakery-shell-v2/);
+  assert.match(sw, /self\.skipWaiting\(\)/);
+  assert.match(sw, /self\.clients\.claim\(\)/);
 });
