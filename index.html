@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light dark">\n<meta name="theme-color" content="#FFF9E9">\n<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <title>مخبزة الكوثر</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
 <style>
 :root{
-  --bg:#EDF0EF; --paper:#FFFFFF; --ink:#1B2733; --muted:#5B6975; --line:#D6DCE0; --field:#F6F8F7;
-  --accent:#8F5600; --on-accent:#FFFFFF; --accent-soft:#F4E8D2;
+  --bg:#FFF9E9; --paper:#FFFFFF; --ink:#4B260D; --muted:#765B43; --line:#E8D9B8; --field:#FFFDF7;
+  --accent:#8B4A0B; --on-accent:#FFFFFF; --accent-soft:#F8E8C5;
   --pos:#17694A; --neg:#B0322A;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -19,14 +19,14 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#10171D; --paper:#192329; --ink:#E8EDF0; --muted:#9AA8B3; --line:#2C3944; --field:#131C22;
-    --accent:#E3A640; --on-accent:#1B1200; --accent-soft:#2C2412;
+    --bg:#21180F; --paper:#302317; --ink:#FFF4DF; --muted:#D1B995; --line:#59432D; --field:#281D13;
+    --accent:#E3A62C; --on-accent:#321B08; --accent-soft:#49351C;
     --pos:#52C890; --neg:#F28B82;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#10171D; --paper:#192329; --ink:#E8EDF0; --muted:#9AA8B3; --line:#2C3944; --field:#131C22;
-  --accent:#E3A640; --on-accent:#1B1200; --accent-soft:#2C2412;
+  --bg:#21180F; --paper:#302317; --ink:#FFF4DF; --muted:#D1B995; --line:#59432D; --field:#281D13;
+  --accent:#E3A62C; --on-accent:#321B08; --accent-soft:#49351C;
   --pos:#52C890; --neg:#F28B82;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -40,7 +40,7 @@ body{
 .n{direction:ltr; unicode-bidi:isolate; display:inline-block; font-variant-numeric:tabular-nums; white-space:nowrap}
 h1{font-size:22px; margin:0; font-weight:700; letter-spacing:0}
 h2{font-size:15px; margin:0 0 10px; font-weight:600; color:var(--muted)}
-header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px}
+header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px}\n.brand{display:flex;align-items:center;gap:10px;min-width:0}\n.brand-logo{width:68px;height:68px;object-fit:contain;flex:0 0 auto;border-radius:50%;background:#FFF9E9}\n.brand-copy{min-width:0}
 header .sub{display:block; font-size:13px; color:var(--muted); margin-top:-2px}
 input,button,textarea{font:inherit; color:inherit}
 input[type=date],input[type=number],input[type=text],input:not([type]),textarea{
