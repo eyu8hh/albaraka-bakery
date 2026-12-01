@@ -117,14 +117,17 @@ test('the visible application identity consistently uses مخبزة الكوثر
   assert.doesNotMatch(html, /مخبزة البركة/);
 });
 
-test('backup is explicitly labelled partial and excludes separate shop tables', () => {
-  assert.match(html, /النسخة الكاملة تشمل بيانات الأيام والإعدادات والديون/);
-  assert.match(html, /إضافة إلى المحلات وتسليمات الخبز ودفعاتها/);
+test('full data export includes all current datasets and clearly warns about non-atomic export and unsupported full restore', () => {
+  assert.match(html, /تصدير البيانات يجمع بيانات التشغيل والأيام والديون/);
+  assert.match(html, /تُقرأ مجموعات البيانات بطلبات منفصلة/);
+  assert.match(html, /لا تتوفر بعد خاصية استيراد هذه النسخة كاملة/);
   assert.match(html, /زر الاستيراد أدناه مخصص للنسخ الجزئية القديمة/);
-  assert.match(html, /لا يستعيد بيانات المحلات/);
+  assert.ok(html.includes("readAllRows('bakery_shops'"));
+  assert.ok(html.includes("readAllRows('bakery_shop_deliveries'"));
+  assert.ok(html.includes("readAllRows('bakery_shop_payments'"));
+  assert.match(html, /format:'kawthar-bakery-backup'/);
   assert.match(html, /JSON\.stringify\(backup,null,2\)/);
 });
-
 test('partial restore warns before replacing shared operating data and cloud sync', () => {
   assert.match(html, /تحذير: التأكيد سيستبدل بيانات التشغيل المشتركة الحالية/);
   assert.match(html, /armed\(btn, function\(\)[\s\S]*?تأكيد الاستبدال/);

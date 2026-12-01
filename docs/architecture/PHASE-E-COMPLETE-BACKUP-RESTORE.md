@@ -4,7 +4,19 @@
 
 This document is an implementation specification only. It does not change the production database, application runtime, authentication configuration, or user data.
 
-The current application export serializes the in-memory application state (settings, days, and ledger). It does not include the separately stored shop, shop-delivery, or shop-payment tables. The current import path restores only that serialized state. Therefore the existing text export is a partial backup and must not be presented as a complete recovery copy.
+The current application export has advanced beyond the original partial state-only export: it now includes the singleton app state (settings, days, and ledger), shops, deliveries, and payments in a versioned JSON envelope. It reads these datasets through separate client requests, however, so it is not a transactionally consistent point-in-time snapshot. The envelope currently has no canonical integrity digest, and the generated delivery total is not exported (it can be recomputed from quantity and stored unit price). The import path still accepts only the legacy state-only format and does not restore the complete JSON envelope. Therefore the current feature is a full-dataset export, not yet a verified complete backup-and-restore solution.
+
+## Current implementation baseline
+
+- Export format label: `kawthar-bakery-backup`.
+- Current envelope version: `schemaVersion: 2`.
+- Included datasets: `appState`, `shops`, `deliveries`, and `payments`.
+- The export first flushes the local app-state queue, then reads the four data groups through separate requests.
+- The app-state update timestamp is included; the relational datasets do not share a database snapshot token.
+- The legacy import handler accepts only `settings`, `days`, and `ledger`, and explicitly does not restore the relational shop datasets.
+- UI warning: the export may not represent one atomic point in time and full restore is not available.
+
+The current feature must be labelled a full-dataset export, not a proven recovery backup. Do not enable restore for this format until the consistency, integrity, validation, authorization, transaction, and rollback gates below are met.
 
 ## Recovery objectives
 
@@ -22,7 +34,7 @@ The backup contract must explicitly account for:
 
 - bakery_app_state: the singleton payload, including settings, days, and ledger; preserve its application-level structure.
 - bakery_shops: shop IDs, names, active status, and original timestamps.
-- bakery_shop_deliveries: IDs, shop references, quantity, historical unit price, delivery timestamp/date, notes, creator and creation timestamp. Export the generated total for integrity checking, but do not insert it during restore because PostgreSQL computes this generated column from quantity and unit price.
+- bakery_shop_deliveries: IDs, shop references, quantity, historical unit price, delivery timestamp/date, notes, creator and creation timestamp. The current exporter omits the generated total; a future version should include it as a comparison value but never insert it during restore because PostgreSQL computes this generated column from quantity and unit price.
 - bakery_shop_payments: IDs, shop references, amount, payment timestamp/date, notes, creator and creation timestamp.
 - A schema/format version and export metadata.
 

@@ -423,11 +423,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
     </div>
     <div class="card">
       <h2>النسخ الاحتياطي والاستعادة</h2>
-      <p class="hint" style="margin-top:0">النسخة الكاملة تشمل بيانات الأيام والإعدادات والديون، إضافة إلى المحلات وتسليمات الخبز ودفعاتها. تُنشأ من البيانات السحابية بعد التأكد من اكتمال المزامنة.</p>
+      <p class="hint" style="margin-top:0">تصدير البيانات يجمع بيانات التشغيل والأيام والديون، إضافة إلى المحلات وتسليمات الخبز ودفعاتها من السحابة بعد اكتمال مزامنة بيانات التشغيل.</p><p class="hint" style="margin-top:0">تنبيه: تُقرأ مجموعات البيانات بطلبات منفصلة، لذلك قد لا تمثل لحظة واحدة متزامنة إذا جرى تعديل البيانات أثناء التنزيل. هذا ملف تصدير شامل للأقسام الحالية، وليس استعادة كاملة مجرّبة؛ لا تتوفر بعد خاصية استيراد هذه النسخة كاملة.</p>
       <p class="hint">زر الاستيراد أدناه مخصص للنسخ الجزئية القديمة (الإعدادات والأيام والديون) فقط؛ لا يستعيد بيانات المحلات. لن تُحذف سجلات المحلات أو عملياتها عند الاستيراد.</p>
       <textarea id="backup" spellcheck="false" aria-label="ملف النسخة الاحتياطية الجزئية القديمة"></textarea>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px">
-        <button id="bShow" class="primary">تنزيل نسخة كاملة</button>
+        <button id="bShow" class="primary">تنزيل تصدير البيانات</button>
         <button id="bLoad">استيراد نسخة تشغيل قديمة</button>
       </div>
       <p class="hint" id="bMsg"></p>
@@ -1444,10 +1444,10 @@ button:disabled{opacity:.56;cursor:not-allowed}
       a.href=url;a.download='kawthar-bakery-backup-'+new Date().toISOString().slice(0,10)+'.json';
       document.body.appendChild(a);a.click();a.remove();
       setTimeout(function(){URL.revokeObjectURL(url);},1000);
-      msg.textContent='تم تنزيل نسخة كاملة: بيانات التشغيل '+Object.keys(backup.appState.days||{}).length+' أيام، و'+backup.shops.length+' محلات، و'+backup.deliveries.length+' تسليمات، و'+backup.payments.length+' دفعات.';
+      msg.textContent='تم تنزيل تصدير البيانات: بيانات التشغيل '+Object.keys(backup.appState.days||{}).length+' أيام، و'+backup.shops.length+' محلات، و'+backup.deliveries.length+' تسليمات، و'+backup.payments.length+' دفعات.';
     }catch(error){
       msg.textContent=(error&&error.message)||'تعذّر إنشاء النسخة الكاملة. لم يتم تنزيل ملف.';
-    }finally{btn.disabled=false;btn.textContent='تنزيل نسخة كاملة';}
+    }finally{btn.disabled=false;btn.textContent='تنزيل تصدير البيانات';}
   });
   $('#bLoad').addEventListener('click', function(){
     var btn = $('#bLoad');
