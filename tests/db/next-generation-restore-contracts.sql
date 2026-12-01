@@ -243,13 +243,13 @@ BEGIN
 
   v_bad:=jsonb_set(v_snapshot,'{source_project_ref}',to_jsonb('different-project'::text),true);
   v_result:=bakery_next.restore_operational_snapshot_to_staging(v_bad);
-  IF v_result IS NOT NULL THEN
+  IF v_result->>'restored' IS DISTINCT FROM 'false' OR v_result->>'code' IS DISTINCT FROM '2' THEN
     RAISE EXCEPTION 'cross-project restore should fail closed';
   END IF;
 
   v_bad:=jsonb_set(v_snapshot,'{integrity,digest}',to_jsonb(repeat('0',64)),true);
   v_result:=bakery_next.restore_operational_snapshot_to_staging(v_bad);
-  IF v_result IS NOT NULL THEN
+  IF v_result->>'restored' IS DISTINCT FROM 'false' OR v_result->>'code' IS DISTINCT FROM '6' THEN
     RAISE EXCEPTION 'tampered snapshot should fail closed';
   END IF;
 
@@ -326,7 +326,7 @@ BEGIN
 
   -- A staging target is one-shot. Re-running the same restore cannot silently replace it.
   v_result:=bakery_next.restore_operational_snapshot_to_staging(v_snapshot);
-  IF v_result IS NOT NULL THEN
+  IF v_result->>'restored' IS DISTINCT FROM 'false' OR v_result->>'code' IS DISTINCT FROM '7' THEN
     RAISE EXCEPTION 'restore into a non-empty staging target should fail closed';
   END IF;
 
