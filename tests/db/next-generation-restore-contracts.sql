@@ -63,12 +63,15 @@ DECLARE
   v_actual_counts jsonb;
   v_key text;
   v_result jsonb;
+  v_invalid boolean;
 BEGIN
-  IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520
+  SELECT p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520
     OR p_snapshot->>'format' IS DISTINCT FROM 'kawthar-operational-backup'
     OR p_snapshot->>'version' IS DISTINCT FROM '2'
     OR p_snapshot->>'scope' IS DISTINCT FROM 'same-project'
-    OR p_snapshot->>'source_project_ref' IS DISTINCT FROM 'ci-local' THEN
+    OR p_snapshot->>'source_project_ref' IS DISTINCT FROM 'ci-local'
+    INTO v_invalid;
+  IF v_invalid THEN
     RAISE EXCEPTION 'unsupported, cross-project, or oversized operational backup' USING ERRCODE='22023';
   END IF;
 
