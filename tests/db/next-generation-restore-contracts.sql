@@ -59,6 +59,7 @@ CREATE TABLE bakery_next.restore_contract_config (
 );
 INSERT INTO bakery_next.restore_contract_config
 VALUES ('"kawthar-operational-backup"'::jsonb,'"2"'::jsonb,'"same-project"'::jsonb,'"ci-local"'::jsonb,'"sha256"'::jsonb);
+GRANT SELECT ON bakery_next.restore_contract_config TO authenticated;
 
 CREATE FUNCTION bakery_next.restore_operational_snapshot_to_staging(p_snapshot jsonb)
 RETURNS jsonb
