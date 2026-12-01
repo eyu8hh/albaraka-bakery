@@ -167,11 +167,31 @@ test('save paths do not call the undefined markDirty helper', () => {
   assert.match(html, /save_bakery_app_state.*p_payload:sent/s);
 });
 
-test('daily edits, settings, deletion, and partial restore reach the shared save path', () => {
+test('daily edits, settings, and partial restore reach the shared save path without deleting records', () => {
   assert.match(html, /function commit\(\)[\s\S]*?save\(\);/);
   assert.match(html, /S\.settings\[key\]=value;\s*save\(\);/);
-  assert.match(html, /delete S\.days\[k\];[\s\S]*?save\(\);/);
+  assert.doesNotMatch(html, /delete S\.days\[/);
+  assert.doesNotMatch(html, /\.delete\(\)/);
   assert.match(html, /S = \{ settings:Object\.assign\([\s\S]*?save\(\); refreshDay\(\)/);
+});
+
+test('seller navigation is limited to Today and Debts and seller date navigation is locked to Morocco today', () => {
+  assert.match(html, /cloud\.role === 'seller' && !\['day','debts'\]\.includes\(t\)/);
+  assert.match(html, /button\.hidden = seller && !\['day','debts'\]\.includes\(button\.dataset\.tab\)/);
+  assert.match(html, /\$\('#date'\)\.disabled = seller/);
+  assert.match(html, /timeZone:'Africa\/Casablanca'/);
+});
+
+test('an explicit Save changes button confirms cloud synchronization before reporting success', () => {
+  assert.match(html, /id="saveChanges"/);
+  assert.match(html, /await flushBeforeSignOut\(\)/);
+  assert.match(html, /تم تأكيد حفظ جميع التغييرات في الحساب المشترك/);
+  assert.match(html, /لا يوجد اتصال بالحساب المشترك/);
+});
+
+test('operational and financial records expose no delete controls or deletion calls', () => {
+  assert.doesNotMatch(html, /data-del-(?:charge|led|waste|extra|day|delivery|payment)=/);
+  assert.doesNotMatch(html, /\.delete\(\)/);
 });
 
 test('all inline application scripts parse as valid JavaScript', () => {
