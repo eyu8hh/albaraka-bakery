@@ -42,8 +42,8 @@ The current code does not retain a settings version or applied percentage/wage s
 
 | Legacy field | Type/meaning | Target handling |
 |---|---|---|
-| `loavesM` | morning production/sales count | bread movement, period = morning |
-| `loavesE` | evening production/sales count | bread movement, period = evening |
+| `loavesM` | morning bread count used directly as the morning revenue basis by the calculator; the code does not distinguish produced from sold quantity | preserve as a legacy morning revenue-basis count; do not call it production or inventory sold until business semantics are independently confirmed |
+| `loavesE` | evening bread count used directly as the evening revenue basis by the calculator; the code does not distinguish produced from sold quantity | preserve as a legacy evening revenue-basis count; do not call it production or inventory sold until business semantics are independently confirmed |
 | `loaves` | older compatibility field used only if `loavesM` is absent | legacy fallback; preserve source field and do not double count with `loavesM` |
 | `charity` | number of loaves given as charity | bread outflow with purpose = charity |
 | `float` | cash float carried into the day | opening cash balance snapshot |
@@ -59,12 +59,12 @@ The current code does not retain a settings version or applied percentage/wage s
 ### 4.1 Charge objects
 
 Current code creates:
-- `id`: client-generated entry ID
+- `id`: client-generated entry ID (the current `uid()` helper generates a non-UUID string from `Math.random()` and the current timestamp)
 - `label`: expense description
 - `amt`: expense amount in rials
 
 Target:
-- preserve `id` as legacy source ID;
+- preserve `id` as a text legacy source ID; do not cast it to UUID because the current client ID generator produces non-UUID strings;
 - create cash outflow with reason/description;
 - retain exact source amount and precision;
 - do not assume a missing actor can be recovered from the object.
@@ -94,7 +94,7 @@ Each role record contains:
 
 Important semantic rules from the existing calculator:
 - A worker labelled `أنا` is treated as the owner, and the calculator excludes that role record from normal employee due/cash/bread calculations.
-- The dough and cook due amounts are calculated as a percentage of the corresponding morning/evening production value.
+- The dough and cook due amounts are calculated as a percentage of the corresponding morning/evening revenue-basis bread count multiplied by the configured general bread price; the underlying count is not explicitly distinguished as production versus sold units.
 - Seller due is half the configured daily seller wage for each period when the day is considered started.
 - The worker bread field is valued at the general configured bread price.
 - The code carries worker names forward from the previous day as a convenience; this does not prove that the person actually worked the next day.
