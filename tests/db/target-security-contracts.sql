@@ -314,7 +314,7 @@ END $$;
 
 -- Seller B works half-day (500 rials) and creates a handover to A.
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000012","app_metadata":{"bakery_role":"seller"}}';
-DO $
+DO $$
 DECLARE request_id uuid; n integer; today date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
 BEGIN
   INSERT INTO bakery_next.attendance(business_date,worker_id) VALUES(today,auth.uid());
@@ -337,7 +337,7 @@ END $;
 
 -- Only seller A, the designated recipient, can accept the pending handover.
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000011","app_metadata":{"bakery_role":"seller"}}';
-DO $
+DO $$
 DECLARE request_id uuid; n integer;
 BEGIN
   SELECT id INTO request_id FROM bakery_next.handover_requests
