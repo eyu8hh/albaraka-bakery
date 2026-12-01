@@ -69,7 +69,8 @@ DECLARE
   v_key text;
   v_result jsonb;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM bakery_next.restore_operators WHERE user_id=auth.uid()) THEN
+  PERFORM 1 FROM bakery_next.restore_operators WHERE user_id=auth.uid();
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'owner only' USING ERRCODE='42501';
   END IF;
   IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520
@@ -335,7 +336,8 @@ $triggers$;
 CREATE FUNCTION bakery_next.set_maintenance_mode(p_enabled boolean)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $mode$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM bakery_next.restore_operators WHERE user_id=auth.uid()) THEN
+  PERFORM 1 FROM bakery_next.restore_operators WHERE user_id=auth.uid();
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'owner only' USING ERRCODE='42501';
   END IF;
   UPDATE bakery_next.maintenance_gate
