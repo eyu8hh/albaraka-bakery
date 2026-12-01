@@ -69,3 +69,7 @@ test('direct and shop prices remain separately configurable pending the 36-riyal
   assert.match(html, /settings:\{price:40, shopPrice:34/);
   assert.match(html, /key==='price'\|\|key==='shopPrice'/);
 });
+
+test('no inline button style overrides the minimum mobile touch size', () => {
+  assert.doesNotMatch(html, /style="[^"]*min-height:(?:[0-3]?\d|4[0-7])px/);
+});
