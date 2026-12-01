@@ -661,7 +661,7 @@ textarea{min-height:110px; font-size:12px; direction:ltr; text-align:left}
       const disabled=x.is_active?'':' disabled';
       return '<div class="card"><div class="line"><b>'+esc(x.name)+'</b><span class="hint">'+(x.is_active?'نشط':'متوقف')+'</span></div>'+
         '<div class="add2"><input data-delivery-qty="'+x.id+'" type="number" min="1" placeholder="عدد الخبز"'+disabled+'><button class="primary" data-delivery="'+x.id+'"'+disabled+'>تسجيل تسليم</button></div>'+
-        '<div class="field" style="margin-top:8px"><label>دفعة بالريال</label><div class="add2"><input data-payment-amount="'+x.id+'" type="number" min="0.01" step="0.01" placeholder="المبلغ"'+disabled+'><button data-payment="'+x.id+'"'+disabled+'>تسجيل دفعة</button></div></div>'+
+        '<div class="field" style="margin-top:8px"><label>دفعة بالريال</label><div class="add2"><input data-payment-amount="'+x.id+'" type="number" min="1" step="1" placeholder="المبلغ بالريال"'+disabled+'><button data-payment="'+x.id+'"'+disabled+'>تسجيل دفعة</button></div></div>'+
         '<div class="hint">إجمالي التسليمات: '+money(due)+' · المدفوع: '+money(paid)+' · المتبقي: <b class="'+(due-paid>0?'neg':'pos')+'">'+money(due-paid)+'</b></div>'+
         '<div class="chips"><button data-shop-edit="'+x.id+'">تعديل الاسم</button><button data-shop-toggle="'+x.id+'">'+(x.is_active?'إيقاف المحل':'إعادة تفعيل')+'</button></div>'+
         '<details><summary>سجل العمليات ('+(ds.length+ps.length)+')</summary>'+shopHistory(x)+'</details></div>';
@@ -672,11 +672,11 @@ textarea{min-height:110px; font-size:12px; direction:ltr; text-align:left}
     const edit=e.target.closest('[data-shop-edit]'); if(edit){const x=cloud.shops.find(v=>v.id===edit.dataset.shopEdit);const name=prompt('الاسم الجديد للمحل:',x.name);if(name===null)return;if(!name.trim())return alert('اكتب اسماً صحيحاً.');const {error}=await sb.from('bakery_shops').update({name:name.trim()}).eq('id',x.id);if(error)alert('تعذّر تعديل الاسم.');else await loadShops();return;}
     const t=e.target.closest('[data-shop-toggle]'); if(t){const x=cloud.shops.find(v=>v.id===t.dataset.shopToggle);const {error}=await sb.from('bakery_shops').update({is_active:!x.is_active}).eq('id',x.id);if(error)alert('تعذّر تحديث حالة المحل.');else await loadShops();return;}
     const de=e.target.closest('[data-del-delivery]');if(de){if(!confirm('هل تريد حذف عملية التسليم هذه؟'))return;const {error}=await sb.from('bakery_shop_deliveries').delete().eq('id',de.dataset.delDelivery);if(error)alert('تعذّر حذف التسليم.');else await loadShops();return;}
-    const ep=e.target.closest('[data-edit-delivery]');if(ep){const x=cloud.deliveries.find(v=>v.id===ep.dataset.editDelivery);if(!x)return;const qtyRaw=prompt('الكمية الصحيحة بالخبز:',String(x.quantity));if(qtyRaw===null)return;const qty=Number(qtyRaw);if(!Number.isInteger(qty)||qty<1)return alert('أدخل كمية صحيحة.');const priceRaw=prompt('ثمن الخبزة بالريال:',String(x.unit_price_riyal));if(priceRaw===null)return;const price=Number(priceRaw);if(!(price>0))return alert('أدخل ثمناً صحيحاً.');const {error}=await sb.from('bakery_shop_deliveries').update({quantity:qty,unit_price_riyal:price}).eq('id',x.id);if(error)alert('تعذّر تعديل التسليم.');else await loadShops();return;}
+    const ep=e.target.closest('[data-edit-delivery]');if(ep){const x=cloud.deliveries.find(v=>v.id===ep.dataset.editDelivery);if(!x)return;const qtyRaw=prompt('الكمية الصحيحة بالخبز:',String(x.quantity));if(qtyRaw===null)return;const qty=Number(qtyRaw);if(!Number.isInteger(qty)||qty<1)return alert('أدخل كمية صحيحة.');const priceRaw=prompt('ثمن الخبزة بالريال:',String(x.unit_price_riyal));if(priceRaw===null)return;const price=Number(priceRaw);if(!Number.isSafeInteger(price)||price<1)return alert('أدخل ثمناً صحيحاً بالريال الكامل.');const {error}=await sb.from('bakery_shop_deliveries').update({quantity:qty,unit_price_riyal:price}).eq('id',x.id);if(error)alert('تعذّر تعديل التسليم.');else await loadShops();return;}
     const dp=e.target.closest('[data-del-payment]');if(dp){if(!confirm('هل تريد حذف هذه الدفعة؟'))return;const {error}=await sb.from('bakery_shop_payments').delete().eq('id',dp.dataset.delPayment);if(error)alert('تعذّر حذف الدفعة.');else await loadShops();return;}
-    const xp=e.target.closest('[data-edit-payment]');if(xp){const x=cloud.payments.find(v=>v.id===xp.dataset.editPayment);if(!x)return;const amountRaw=prompt('المبلغ الصحيح بالريال:',String(x.amount_riyal));if(amountRaw===null)return;const amount=Number(amountRaw);if(!(amount>0))return alert('أدخل مبلغاً صحيحاً.');const {error}=await sb.from('bakery_shop_payments').update({amount_riyal:amount}).eq('id',x.id);if(error)alert('تعذّر تعديل الدفعة.');else await loadShops();return;}
-    const d=e.target.closest('[data-delivery]');if(d){const id=d.dataset.delivery,qty=Number($('[data-delivery-qty="'+id+'"]').value);if(!Number.isInteger(qty)||qty<1){alert('أدخل كمية خبز صحيحة.');return;}const price=Number(S.settings.shopPrice||0);if(!(price>0)){alert('حدد ثمن الخبزة أولاً من الإعدادات.');return;}const {error}=await sb.from('bakery_shop_deliveries').insert({shop_id:id,quantity:qty,unit_price_riyal:price,created_by:cloud.uid});if(error)alert('تعذّر تسجيل التسليم.');else await loadShops();return;}
-    const p=e.target.closest('[data-payment]');if(p){const id=p.dataset.payment,amount=Number($('[data-payment-amount="'+id+'"]').value);if(!(amount>0)){alert('أدخل مبلغاً صحيحاً.');return;}const {error}=await sb.from('bakery_shop_payments').insert({shop_id:id,amount_riyal:amount,created_by:cloud.uid});if(error)alert('تعذّر تسجيل الدفعة.');else await loadShops();}
+    const xp=e.target.closest('[data-edit-payment]');if(xp){const x=cloud.payments.find(v=>v.id===xp.dataset.editPayment);if(!x)return;const amountRaw=prompt('المبلغ الصحيح بالريال:',String(x.amount_riyal));if(amountRaw===null)return;const amount=Number(amountRaw);if(!Number.isSafeInteger(amount)||amount<1)return alert('أدخل مبلغاً صحيحاً بالريال الكامل.');const {error}=await sb.from('bakery_shop_payments').update({amount_riyal:amount}).eq('id',x.id);if(error)alert('تعذّر تعديل الدفعة.');else await loadShops();return;}
+    const d=e.target.closest('[data-delivery]');if(d){const id=d.dataset.delivery,qty=Number($('[data-delivery-qty="'+id+'"]').value);if(!Number.isInteger(qty)||qty<1){alert('أدخل كمية خبز صحيحة.');return;}const price=Number(S.settings.shopPrice||0);if(!Number.isSafeInteger(price)||price<1){alert('حدد ثمناً صحيحاً بالريال الكامل من الإعدادات.');return;}const {error}=await sb.from('bakery_shop_deliveries').insert({shop_id:id,quantity:qty,unit_price_riyal:price,created_by:cloud.uid});if(error)alert('تعذّر تسجيل التسليم.');else await loadShops();return;}
+    const p=e.target.closest('[data-payment]');if(p){const id=p.dataset.payment,amount=Number($('[data-payment-amount="'+id+'"]').value);if(!Number.isSafeInteger(amount)||amount<1){alert('أدخل مبلغاً صحيحاً بالريال الكامل.');return;}const {error}=await sb.from('bakery_shop_payments').insert({shop_id:id,amount_riyal:amount,created_by:cloud.uid});if(error)alert('تعذّر تسجيل الدفعة.');else await loadShops();}
   });
 
   var cur = iso(new Date());
@@ -1198,11 +1198,19 @@ textarea{min-height:110px; font-size:12px; direction:ltr; text-align:left}
     }
   });
 
-  $$('[data-k]').forEach(function(i){
-    i.addEventListener('input', function(){
-      S.settings[i.dataset.k] = num(i.value);
+  $('[data-k]').forEach(function(i){
+    var key=i.dataset.k;
+    var persist=function(){
+      var value=num(i.value);
+      if((key==='price'||key==='shopPrice')&&(!Number.isSafeInteger(value)||value<1)){
+        i.value=S.settings[key];
+        alert('يجب أن يكون السعر رقماً صحيحاً موجباً بالريال، دون كسور.');
+        return;
+      }
+      S.settings[key]=value;
       markDirty('settings'); save(); renderCalc();
-    });
+    };
+    i.addEventListener((key==='price'||key==='shopPrice')?'change':'input',persist);
   });
 
   $('#bShow').addEventListener('click', function(){
