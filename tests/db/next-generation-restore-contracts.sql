@@ -48,7 +48,28 @@ ALTER TABLE bakery_restore.handover_acceptances
 
 CREATE TABLE bakery_restore.restore_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  digest text NOT NULL CHECK(digest ~ '^[0-9a-f]{64}
+  digest text NOT NULL CHECK(length(digest)=64 AND digest !~ '[^0-9a-f]'),
+  actor_id uuid NOT NULL REFERENCES auth.users(id),
+  restored_at timestamptz NOT NULL DEFAULT now(),
+  counts jsonb NOT NULL
+);
+GRANT SELECT,INSERT ON ALL TABLES IN SCHEMA bakery_restore TO authenticated;
+DO $policies$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'today_operations','debt_entries','correction_entries','settings','shops',
+    'shop_deliveries','shop_payments','shop_audit','attendance','shift_decisions',
+    'handover_requests','handover_acceptances','active_shifts','restore_events'
+  ] LOOP
+    EXECUTE format('ALTER TABLE bakery_restore.%I ENABLE ROW LEVEL SECURITY',t);
+    EXECUTE format(
+      'CREATE POLICY owner_restore_access ON bakery_restore.%I FOR ALL TO authenticated USING ((SELECT auth.jwt())->''app_metadata''->>''bakery_role''=''owner'') WITH CHECK ((SELECT auth.jwt())->''app_metadata''->>''bakery_role''=''owner'')',
+      t
+    );
+  END LOOP;
+END;
+$policies$;
 
 CREATE TABLE bakery_next.restore_contract_config (
   backup_format text NOT NULL,
