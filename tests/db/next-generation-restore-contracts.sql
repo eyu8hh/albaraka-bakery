@@ -72,7 +72,7 @@ DECLARE
   v_meta_digest text;
 BEGIN
   IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520 THEN
-    RAISE EXCEPTION 'missing or oversized operational backup' USING ERRCODE='22023';
+    RETURN jsonb_build_object('restored',false,'reason','missing_or_oversized');
   END IF;
   v_format:=p_snapshot->>'format';
   v_version:=p_snapshot->>'version';
@@ -82,12 +82,12 @@ BEGIN
     OR v_version <> '2'
     OR v_scope <> 'same-project'
     OR v_project <> 'ci-local' THEN
-    RAISE EXCEPTION 'unsupported or cross-project operational backup' USING ERRCODE='22023';
+    RETURN jsonb_build_object('restored',false,'reason','unsupported_or_cross_project');
   END IF;
 
   v_data:=p_snapshot->'data';
   IF jsonb_typeof(v_data) IS DISTINCT FROM 'object' THEN
-    RAISE EXCEPTION 'invalid operational backup data object' USING ERRCODE='22023';
+    RETURN jsonb_build_object('restored',false,'reason','invalid_data_object');
   END IF;
   FOREACH v_key IN ARRAY ARRAY[
     'today_operations','debt_entries','settings','shops','shop_deliveries','shop_payments',
@@ -95,7 +95,7 @@ BEGIN
     'handover_acceptances','correction_entries'
   ] LOOP
     IF jsonb_typeof(v_data->v_key) IS DISTINCT FROM 'array' THEN
-      RAISE EXCEPTION 'missing or invalid backup array: %',v_key USING ERRCODE='22023';
+      RETURN jsonb_build_object('restored',false,'reason','missing_or_invalid_array','array',v_key);
     END IF;
   END LOOP;
 
@@ -105,11 +105,11 @@ BEGIN
   v_meta_counts:=p_snapshot->'integrity'->'counts';
   v_meta_digest:=p_snapshot->'integrity'->>'digest';
   IF v_algorithm <> 'sha256' OR v_meta_counts IS DISTINCT FROM v_counts THEN
-    RAISE EXCEPTION 'backup count metadata mismatch' USING ERRCODE='22023';
+    RETURN jsonb_build_object('restored',false,'reason','count_metadata_mismatch');
   END IF;
   v_digest:=encode(extensions.digest(convert_to(v_data::text,'UTF8'),'sha256'),'hex');
   IF v_meta_digest IS DISTINCT FROM v_digest THEN
-    RAISE EXCEPTION 'backup checksum mismatch' USING ERRCODE='22023';
+    RETURN jsonb_build_object('restored',false,'reason','checksum_mismatch');
   END IF;
 
   -- A staging restore is deliberately one-shot: never overwrite existing history.
@@ -126,7 +126,7 @@ BEGIN
     OR EXISTS (SELECT 1 FROM bakery_restore.active_shifts)
     OR EXISTS (SELECT 1 FROM bakery_restore.handover_requests)
     OR EXISTS (SELECT 1 FROM bakery_restore.handover_acceptances) THEN
-    RAISE EXCEPTION 'staging target is not empty' USING ERRCODE='55000';
+    RETURN jsonb_build_object('restored',false,'reason','staging_not_empty');
   END IF;
 
   -- Parent rows first; child rows only after referenced rows exist.
@@ -174,7 +174,7 @@ BEGIN
     'correction_entries',(SELECT count(*) FROM bakery_restore.correction_entries)
   ) INTO v_actual_counts;
   IF v_actual_counts IS DISTINCT FROM v_counts THEN
-    RAISE EXCEPTION 'restored row counts differ from backup metadata' USING ERRCODE='22023';
+    RETURN jsonb_build_object('restored',false,'reason','restored_counts_mismatch');
   END IF;
 
   INSERT INTO bakery_restore.restore_events(digest,actor_id,counts)
