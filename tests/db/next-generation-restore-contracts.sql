@@ -55,7 +55,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY INVOKER
 SET search_path TO ''
-AS $
+AS $restore_fn$
 DECLARE
   v_data jsonb;
   v_digest text;
@@ -170,7 +170,7 @@ BEGIN
   v_result:=jsonb_build_object('restored',true,'digest',v_digest,'counts',v_actual_counts);
   RETURN v_result;
 END;
-$;
+$restore_fn$;
 
 REVOKE ALL ON FUNCTION bakery_next.restore_operational_snapshot_to_staging(jsonb) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION bakery_next.restore_operational_snapshot_to_staging(jsonb) TO authenticated;
