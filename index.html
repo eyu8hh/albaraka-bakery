@@ -183,7 +183,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         <span class="sub" id="dateLbl"></span>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><input type="date" id="date" aria-label="تاريخ اليوم"><button id="installApp" type="button" style="min-height:48px;padding:0 10px;font-size:13px">تثبيت التطبيق</button><button id="shortcutHelp" type="button" style="min-height:48px;padding:0 10px;font-size:13px">إنشاء اختصار</button><button id="signOutTop" type="button" style="min-height:48px;padding:0 10px;font-size:13px">تسجيل الخروج</button></div>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><input type="date" id="date" aria-label="تاريخ اليوم"><button id="signOutTop" type="button" style="min-height:48px;padding:0 10px;font-size:13px">تسجيل الخروج</button></div>
   </header>
 
   <nav class="tabs" aria-label="التبويبات">
@@ -220,7 +220,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
 
     <div class="card">
       <h2>أجور العمال</h2>
-      <div id="workers"></div>
+      <div id="workers"><div class="shift"><div class="shh"><b>الصباح</b><span class="hint" style="margin:0" id="sl-M"></span></div><div class="wg wgh"><span>الاسم</span><span>خبز</span><span>أخذ (ريال)</span><span>يستحق</span></div><div class="wrl">العجّان</div><div class="wg"><input id="wn-M-dough" data-who="M-dough" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="العجّان الصباح"><input id="wb-M-dough" data-bread="M-dough" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-M-dough" data-pay="M-dough" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-M-dough"></div></div><div class="wrl">الطاهي</div><div class="wg"><input id="wn-M-cook" data-who="M-cook" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="الطاهي الصباح"><input id="wb-M-cook" data-bread="M-cook" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-M-cook" data-pay="M-cook" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-M-cook"></div></div><div class="wrl">البائع</div><div class="wg"><input id="wn-M-seller" data-who="M-seller" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="البائع الصباح"><input id="wb-M-seller" data-bread="M-seller" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-M-seller" data-pay="M-seller" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-M-seller"></div></div></div><div class="shift"><div class="shh"><b>المساء</b><span class="hint" style="margin:0" id="sl-E"></span></div><div class="wg wgh"><span>الاسم</span><span>خبز</span><span>أخذ (ريال)</span><span>يستحق</span></div><div class="wrl">العجّان</div><div class="wg"><input id="wn-E-dough" data-who="E-dough" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="العجّان المساء"><input id="wb-E-dough" data-bread="E-dough" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-E-dough" data-pay="E-dough" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-E-dough"></div></div><div class="wrl">الطاهي</div><div class="wg"><input id="wn-E-cook" data-who="E-cook" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="الطاهي المساء"><input id="wb-E-cook" data-bread="E-cook" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-E-cook" data-pay="E-cook" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-E-cook"></div></div><div class="wrl">البائع</div><div class="wg"><input id="wn-E-seller" data-who="E-seller" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="البائع المساء"><input id="wb-E-seller" data-bread="E-seller" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-E-seller" data-pay="E-seller" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-E-seller"></div></div></div><datalist id="wnames"></datalist><div id="people"></div></div>
       <p class="hint">لكل فترة اكتب اسم العامل وما أخذه. اتركه فارغا إذا أخذ مستحقه كاملا. خانة «خبز» لعدد الخبز الذي أخذه معه: لا يُخصم من مستحقه، لكن ثمنه يُخصم من الصافي لأنه لم يُبَع. إذا كتبتَ «أنا» (صاحب المخبزة) فلا أجر لتلك الخانة. ما بقي للعامل أو أخذه زيادة يُرحَّل لليوم التالي.</p>
     </div>
 
@@ -1369,27 +1369,6 @@ button:disabled{opacity:.56;cursor:not-allowed}
 
 <script>
 (function(){
-  var installPrompt=null, installButton=document.getElementById('installApp');
-  var shortcutButton=document.getElementById('shortcutHelp');
-  function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true;}
-  if(isStandalone() && installButton){installButton.textContent='التطبيق مثبت';installButton.disabled=true;}
-  window.addEventListener('beforeinstallprompt',function(event){
-    event.preventDefault();installPrompt=event;
-    if(installButton){installButton.disabled=false;installButton.textContent='تثبيت التطبيق';}
-  });
-  window.addEventListener('appinstalled',function(){
-    installPrompt=null;if(installButton){installButton.textContent='تم تثبيت التطبيق';installButton.disabled=true;}
-  });
-  if(installButton) installButton.addEventListener('click',async function(){
-    if(isStandalone()){alert('مخبزة الكوثر مثبتة بالفعل على هذا الجهاز.');return;}
-    if(!installPrompt){alert('إذا لم يظهر التثبيت المباشر، افتح قائمة Chrome ⋮ ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».');return;}
-    installPrompt.prompt();
-    try{await installPrompt.userChoice;}catch(e){}
-    installPrompt=null;
-  });
-  if(shortcutButton) shortcutButton.addEventListener('click',function(){
-    alert('لإنشاء اختصار: افتح قائمة Chrome ⋮، ثم اختر «إضافة إلى الشاشة الرئيسية» أو «إنشاء اختصار» إذا ظهر هذا الخيار، ثم أكّد الإضافة.');
-  });
   if('serviceWorker' in navigator){
     window.addEventListener('load',function(){
       navigator.serviceWorker.register('./sw.js').catch(function(error){console.warn('Service worker registration failed:',error);});
