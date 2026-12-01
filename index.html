@@ -691,7 +691,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     const password=prompt('أدخل كلمة المرور الجديدة للبائع (8 أحرف على الأقل):');
     if(!password || password.length<8){$('#authMsg').textContent='كلمة المرور قصيرة أو أُلغي الإجراء.';return;}
     const {data:{session}}=await sb.auth.getSession();
-    const {error}=await sb.functions.invoke('bakery-admin-password',{body:{username:'seller',password},headers:{Authorization:'Bearer '+session.access_token}});
+    const {error}=await sb.functions.invoke('bakery-admin-password',{body:{action:'reset-password',username:'AYB',password},headers:{Authorization:'Bearer '+session.access_token}});
     $('#authMsg').textContent=error?'تعذّر تغيير كلمة مرور البائع؛ تحقق من إعداد وظيفة الإدارة.':'تم تغيير كلمة مرور البائع.';
   });
   async function loadShops(){
@@ -1416,7 +1416,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }
     var to=$('#handoverTo').value.trim(),cashRaw=$('#handoverCash').value.trim(),breadRaw=$('#handoverBread').value.trim();
     var cash=num(cashRaw),bread=num(breadRaw);
-    if(!['AYB','YSF','BOT'].includes(me)){status.textContent='هذا الإجراء متاح لحسابات العمال فقط.';return;}
+    if(!['AYB','YSF','BOT'].includes(me)){$('#handoverStatus').textContent='هذا الإجراء متاح لحسابات العمال فقط.';return;}
     if(!['AYB','YSF','BOT'].includes(to)||to===me){$('#handoverStatus').textContent='اختر عاملاً آخر مسجلاً: AYB أو YSF أو BOT.';return;}
     if(cashRaw===''||!Number.isSafeInteger(cash)||cash<0){flag($('#handoverCash'));$('#handoverStatus').textContent='أدخل رصيد الخزنة المستلَم كاملاً بالريال.';return;}
     if(breadRaw===''||!Number.isSafeInteger(bread)||bread<0){flag($('#handoverBread'));$('#handoverStatus').textContent='أدخل عدد الخبز المتبقي، ويمكن أن يكون صفراً.';return;}
