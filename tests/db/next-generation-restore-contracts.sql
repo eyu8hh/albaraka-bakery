@@ -65,14 +65,14 @@ DECLARE
   v_result jsonb;
 BEGIN
   IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520
-    OR (p_snapshot ->> 'format') IS DISTINCT FROM 'kawthar-operational-backup'
-    OR (p_snapshot ->> 'version') IS DISTINCT FROM '2'
-    OR (p_snapshot ->> 'scope') IS DISTINCT FROM 'same-project'
-    OR (p_snapshot ->> 'source_project_ref') IS DISTINCT FROM 'ci-local' THEN
+    OR jsonb_extract_path_text(p_snapshot,'format') IS DISTINCT FROM 'kawthar-operational-backup'
+    OR jsonb_extract_path_text(p_snapshot,'version') IS DISTINCT FROM '2'
+    OR jsonb_extract_path_text(p_snapshot,'scope') IS DISTINCT FROM 'same-project'
+    OR jsonb_extract_path_text(p_snapshot,'source_project_ref') IS DISTINCT FROM 'ci-local' THEN
     RAISE EXCEPTION 'unsupported, cross-project, or oversized operational backup' USING ERRCODE='22023';
   END IF;
 
-  v_data:=(p_snapshot -> 'data');
+  v_data:=jsonb_extract_path(p_snapshot,'data');
   IF jsonb_typeof(v_data) IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION 'invalid operational backup data object' USING ERRCODE='22023';
   END IF;
@@ -88,12 +88,12 @@ BEGIN
 
   SELECT jsonb_object_agg(key,jsonb_array_length(value))
     INTO v_counts FROM jsonb_each(v_data) WHERE jsonb_typeof(value)='array';
-  IF ((p_snapshot -> 'integrity') ->> 'algorithm') IS DISTINCT FROM 'sha256'
-    OR ((p_snapshot -> 'integrity') -> 'counts') IS DISTINCT FROM v_counts THEN
+  IF jsonb_extract_path_text(p_snapshot,'integrity','algorithm') IS DISTINCT FROM 'sha256'
+    OR jsonb_extract_path(p_snapshot,'integrity','counts') IS DISTINCT FROM v_counts THEN
     RAISE EXCEPTION 'backup count metadata mismatch' USING ERRCODE='22023';
   END IF;
   v_digest:=encode(extensions.digest(convert_to(v_data::text,'UTF8'),'sha256'),'hex');
-  IF ((p_snapshot -> 'integrity') ->> 'digest') IS DISTINCT FROM v_digest THEN
+  IF jsonb_extract_path_text(p_snapshot,'integrity','digest') IS DISTINCT FROM v_digest THEN
     RAISE EXCEPTION 'backup checksum mismatch' USING ERRCODE='22023';
   END IF;
 
@@ -419,14 +419,14 @@ BEGIN
     RAISE EXCEPTION 'owner only' USING ERRCODE='42501';
   END IF;
   IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520
-    OR (p_snapshot ->> 'format') IS DISTINCT FROM 'kawthar-operational-backup'
-    OR (p_snapshot ->> 'version') IS DISTINCT FROM '2'
-    OR (p_snapshot ->> 'scope') IS DISTINCT FROM 'same-project'
-    OR (p_snapshot ->> 'source_project_ref') IS DISTINCT FROM 'ci-local' THEN
+    OR jsonb_extract_path_text(p_snapshot,'format') IS DISTINCT FROM 'kawthar-operational-backup'
+    OR jsonb_extract_path_text(p_snapshot,'version') IS DISTINCT FROM '2'
+    OR jsonb_extract_path_text(p_snapshot,'scope') IS DISTINCT FROM 'same-project'
+    OR jsonb_extract_path_text(p_snapshot,'source_project_ref') IS DISTINCT FROM 'ci-local' THEN
     RAISE EXCEPTION 'unsupported, cross-project, or oversized operational backup' USING ERRCODE='22023';
   END IF;
 
-  v_data:=(p_snapshot -> 'data');
+  v_data:=jsonb_extract_path(p_snapshot,'data');
   IF jsonb_typeof(v_data) IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION 'invalid operational backup data object' USING ERRCODE='22023';
   END IF;
@@ -442,12 +442,12 @@ BEGIN
 
   SELECT jsonb_object_agg(key,jsonb_array_length(value))
     INTO v_counts FROM jsonb_each(v_data) WHERE jsonb_typeof(value)='array';
-  IF ((p_snapshot -> 'integrity') ->> 'algorithm') IS DISTINCT FROM 'sha256'
-    OR ((p_snapshot -> 'integrity') -> 'counts') IS DISTINCT FROM v_counts THEN
+  IF jsonb_extract_path_text(p_snapshot,'integrity','algorithm') IS DISTINCT FROM 'sha256'
+    OR jsonb_extract_path(p_snapshot,'integrity','counts') IS DISTINCT FROM v_counts THEN
     RAISE EXCEPTION 'backup count metadata mismatch' USING ERRCODE='22023';
   END IF;
   v_digest:=encode(extensions.digest(convert_to(v_data::text,'UTF8'),'sha256'),'hex');
-  IF ((p_snapshot -> 'integrity') ->> 'digest') IS DISTINCT FROM v_digest THEN
+  IF jsonb_extract_path_text(p_snapshot,'integrity','digest') IS DISTINCT FROM v_digest THEN
     RAISE EXCEPTION 'backup checksum mismatch' USING ERRCODE='22023';
   END IF;
 
