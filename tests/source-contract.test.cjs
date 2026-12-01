@@ -181,7 +181,10 @@ test('PWA manifest is linked and configured for standalone Arabic installation',
   assert.equal(manifest.lang, 'ar');
   assert.equal(manifest.dir, 'rtl');
   assert.equal(manifest.display, 'standalone');
-  assert.ok(manifest.icons.some(icon => icon.sizes === 'any' && icon.type === 'image/svg+xml'));
+  assert.ok(manifest.icons.some(icon => icon.sizes === 'any' && icon.type === 'image/svg+xml' && icon.purpose === 'any'));
+  assert.ok(manifest.icons.every(icon => icon.purpose !== 'maskable'), 'do not declare the circular logo maskable without a dedicated safe-zone asset');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.match(sw, /kawthar-bakery-shell-v4/);
 });
 
 test('service worker provides an offline app shell without caching cross-origin account data', () => {
