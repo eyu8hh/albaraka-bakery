@@ -15,3 +15,15 @@ The fixture stubs only the Auth surface needed by current policies (JWT claims, 
 The tests intentionally preserve a known database gap: shop prices and payment amounts use NUMERIC with two decimal places and no whole-rial constraint. Fractional values can still reach the database if a caller bypasses the UI. Frontend whole-rial validation exists, but database enforcement remains future work.
 
 No production rows, policies, functions, grants, migrations, or Auth accounts are changed by this test suite.
+
+
+## Full backup/restore prototype
+
+The separate backup-restore-prototype.sql file exercises a proposed same-project snapshot envelope in the disposable database only:
+- owner-only export and restore RPCs using SECURITY INVOKER and an empty search_path;
+- all four current data stores, ordered JSONB arrays, row counts, and SHA-256 integrity via the already-installed pgcrypto extension;
+- validation before destructive work, a serialized restore lock, and a single transactional replacement;
+- a private append-only restore audit table;
+- rejection of checksum tampering, foreign-key failures, seller/anon access, and successful rollback/recovery.
+
+This is an executable design prototype, not a production migration or live feature. The real rollout still requires an actual restorable production backup, reviewed migration, API exposure/grants, a controlled restore drill, and a tested rollback plan.
