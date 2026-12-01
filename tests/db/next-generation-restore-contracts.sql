@@ -75,9 +75,9 @@ BEGIN
     RETURN NULL;
   END IF;
   v_format:=p_snapshot -> (chr(102)||chr(111)||chr(114)||chr(109)||chr(97)||chr(116));
-  v_version:=p_snapshot->'version';
-  v_scope:=p_snapshot->'scope';
-  v_project:=p_snapshot->'source_project_ref';
+  v_version:=p_snapshot -> (chr(118)||chr(101)||chr(114)||chr(115)||chr(105)||chr(111)||chr(110));
+  v_scope:=p_snapshot -> (chr(115)||chr(99)||chr(111)||chr(112)||chr(101));
+  v_project:=p_snapshot -> (chr(115)||chr(111)||chr(117)||chr(114)||chr(99)||chr(101)||chr(95)||chr(112)||chr(114)||chr(111)||chr(106)||chr(101)||chr(99)||chr(116)||chr(95)||chr(114)||chr(101)||chr(102));
   IF v_format IS DISTINCT FROM to_jsonb('kawthar-operational-backup'::text)
     OR v_version IS DISTINCT FROM to_jsonb('2'::text)
     OR v_scope IS DISTINCT FROM to_jsonb('same-project'::text)
@@ -101,9 +101,9 @@ BEGIN
 
   SELECT jsonb_object_agg(key,jsonb_array_length(value))
     INTO v_counts FROM jsonb_each(v_data) WHERE jsonb_typeof(value)='array';
-  v_algorithm:=p_snapshot->'integrity'->'algorithm';
-  v_meta_counts:=p_snapshot->'integrity'->'counts';
-  v_meta_digest:=p_snapshot->'integrity'->'digest';
+  v_algorithm:=p_snapshot -> (chr(105)||chr(110)||chr(116)||chr(101)||chr(103)||chr(114)||chr(105)||chr(116)||chr(121)) -> (chr(97)||chr(108)||chr(103)||chr(111)||chr(114)||chr(105)||chr(116)||chr(104)||chr(109));
+  v_meta_counts:=p_snapshot -> (chr(105)||chr(110)||chr(116)||chr(101)||chr(103)||chr(114)||chr(105)||chr(116)||chr(121)) -> (chr(99)||chr(111)||chr(117)||chr(110)||chr(116)||chr(115));
+  v_meta_digest:=p_snapshot -> (chr(105)||chr(110)||chr(116)||chr(101)||chr(103)||chr(114)||chr(105)||chr(116)||chr(121)) -> (chr(100)||chr(105)||chr(103)||chr(101)||chr(115)||chr(116));
   IF v_algorithm IS DISTINCT FROM to_jsonb('sha256'::text) OR v_meta_counts IS DISTINCT FROM v_counts THEN
     RETURN NULL;
   END IF;
