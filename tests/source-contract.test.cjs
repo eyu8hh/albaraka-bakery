@@ -139,7 +139,7 @@ test('daily edits, settings, deletion, and partial restore reach the shared save
 });
 
 test('all inline application scripts parse as valid JavaScript', () => {
-  const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+  const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1])
     .filter(source => source.trim().length > 0);
   assert.ok(scripts.length > 0, 'expected at least one inline application script');
