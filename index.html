@@ -1008,7 +1008,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if (whoInput) whoInput.value = e.who;
       if (payInput) payInput.value = e.paid;
       if (breadInput) breadInput.value = e.bread;
-      if(r[0]==='seller'){var duration=$('#seller-duration-'+sx[0]);if(duration)duration.value=e.duration==='full'?'full':'half';}
+      if(r[0]==='seller'){var duration=$('#seller-duration-'+sx[0]);if(duration)duration.value=e.duration==='full'?'full':e.duration==='half'?'half':'';}
     }); });
     $('#charity').value = d.charity === undefined ? '' : d.charity;
     $('#loavesM').value = d.loavesM;
@@ -1474,7 +1474,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
           '<input id="wb-' + id + '" data-bread="' + id + '" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه">' +
           '<input id="wp-' + id + '" data-pay="' + id + '" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه">' +
           '<div class="due" id="wd-' + id + '"></div></div>' +
-          (r[0] === 'seller' ? '<div class="seller-duration"><label for="seller-duration-' + sx[0] + '">مدة عمل البائع</label><select id="seller-duration-' + sx[0] + '" data-seller-duration="' + id + '" aria-label="مدة عمل البائع ' + sx[1] + '"><option value="half">نصف يوم</option><option value="full">يوم كامل</option></select></div>' : '');
+          (r[0] === 'seller' ? '<div class="seller-duration"><label for="seller-duration-' + sx[0] + '">مدة عمل البائع</label><select id="seller-duration-' + sx[0] + '" data-seller-duration="' + id + '" aria-label="مدة عمل البائع ' + sx[1] + '"><option value="">اختر مدة العمل</option><option value="half">نصف يوم</option><option value="full">يوم كامل</option></select></div>' : '');
       }).join('') + '</div>';
   }).join('') + '<datalist id="wnames"></datalist><div id="people"></div>';
   function shiftEntry(id){ var a = id.split('-'); var d = D(); return d.shifts[a[0]][a[1]]; }
@@ -1570,8 +1570,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var d = D(), btn = this, msg = $('#closeMsg'); msg.textContent = '';
     if (d.closed){ d.closed = false; delete d.closedAt; commit(); return; }
     var c = calc(cur), el;
+    var missingSellerDuration = SHIFTS.find(function(sx){
+      var seller=d.shifts[sx[0]]&&d.shifts[sx[0]].seller||{},name=String(seller.who||'').trim();
+      return name && name!==OWNER && !['half','full'].includes(seller.duration);
+    });
     if (c.n <= 0){ msg.textContent = 'أدخل عدد الخبز أولا.'; el = $('#loavesM'); }
     else if (c.counted === null){ msg.textContent = 'أدخل المبلغ الموجود فعليا في الخزنة أولا.'; el = $('#counted'); }
+    else if (missingSellerDuration){ msg.textContent = 'حدد هل عمل البائع '+missingSellerDuration[1]+' نصف يوم أم يوماً كاملاً.'; el = $('#seller-duration-'+missingSellerDuration[0]); }
     else if (ensureHandover(d).status!=='accepted'){ msg.textContent = 'لا يمكن إنهاء اليوم قبل موافقة العامل المستلِم من حسابه على تسليم الخزنة والخبز.'; el = $('#handoverTo'); }
     if (el){ el.scrollIntoView({block:'center'}); flag(el); return; }
     armed(btn, function(){
