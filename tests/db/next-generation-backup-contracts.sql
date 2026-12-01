@@ -23,6 +23,8 @@ BEGIN
     'debt_entries',COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.id) FROM bakery_next.debt_entries x),'[]'::jsonb),
     'settings',COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.id) FROM bakery_next.settings x),'[]'::jsonb),
     'shops',COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.id) FROM bakery_next.shops x),'[]'::jsonb),
+    'shop_deliveries',COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.id) FROM bakery_next.shop_deliveries x),'[]'::jsonb),
+    'shop_payments',COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.id) FROM bakery_next.shop_payments x),'[]'::jsonb),
     'shop_audit',COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.id) FROM bakery_next.shop_audit x),'[]'::jsonb),
     'attendance',COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.business_date,x.worker_id) FROM bakery_next.attendance x),'[]'::jsonb),
     'shift_decisions',COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.business_date,x.worker_id) FROM bakery_next.shift_decisions x),'[]'::jsonb),
@@ -72,7 +74,7 @@ BEGIN
 
   v_data:=v_snapshot->'data';
   FOREACH v_key IN ARRAY ARRAY[
-    'today_operations','debt_entries','settings','shops','shop_audit',
+    'today_operations','debt_entries','settings','shops','shop_deliveries','shop_payments','shop_audit',
     'attendance','shift_decisions','active_shifts','handover_requests','handover_acceptances','correction_entries'
   ] LOOP
     IF jsonb_typeof(v_data->v_key) IS DISTINCT FROM 'array' THEN
@@ -87,6 +89,8 @@ BEGIN
     OR jsonb_array_length(v_data->'active_shifts')<>1
     OR jsonb_array_length(v_data->'handover_requests')<>1
     OR jsonb_array_length(v_data->'handover_acceptances')<>1
+    OR jsonb_array_length(v_data->'shop_deliveries')<1
+    OR jsonb_array_length(v_data->'shop_payments')<1
     OR jsonb_array_length(v_data->'shop_audit')<1
     OR jsonb_array_length(v_data->'correction_entries')<1 THEN
     RAISE EXCEPTION 'operational backup omitted populated workflow records';
