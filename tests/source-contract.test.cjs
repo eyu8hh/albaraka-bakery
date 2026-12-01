@@ -172,7 +172,7 @@ test('login initialization safely handles optional dynamic worker controls', () 
 
 test('developer tag is visible only after authentication and uses the requested handle', () => {
   assert.match(html, /id="developerTag" hidden>المطوّر @_eyu8<\/span>/);
-  assert.match(html, /function showLogin\(show\)[\\s\\S]*?\$\('#developerTag'\)\.hidden=show/);
+  assert.ok(html.includes("function showLogin(show){ $('#loginGate').style.display=show?'grid':'none'; $('#developerTag').hidden=show; }"));
 });
 
 test('PWA manifest is linked and configured for standalone Arabic installation', () => {
