@@ -731,11 +731,8 @@ END;
 $triggers$;
 
 CREATE FUNCTION bakery_next.set_maintenance_mode(p_enabled boolean)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $mode$
+RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path TO '' AS $mode$
 BEGIN
-  IF auth.uid() <> ('00000000-0000-4000-8000-000000000013'::uuid) THEN
-    RAISE EXCEPTION 'owner only' USING ERRCODE='42501';
-  END IF;
   UPDATE bakery_next.maintenance_gate
     SET maintenance_enabled=p_enabled,changed_at=now(),changed_by=auth.uid()
     WHERE singleton=true;
