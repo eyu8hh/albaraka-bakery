@@ -54,7 +54,6 @@ CREATE FUNCTION bakery_next.operational_backup_envelope_valid(p_snapshot jsonb)
 RETURNS boolean
 LANGUAGE sql
 IMMUTABLE
-SET search_path TO ''
 AS $validate$
   SELECT p_snapshot IS NOT NULL
     AND octet_length(p_snapshot::text)<=20971520
@@ -68,7 +67,6 @@ CREATE FUNCTION bakery_next.operational_backup_integrity_valid(p_snapshot jsonb,
 RETURNS boolean
 LANGUAGE sql
 IMMUTABLE
-SET search_path TO ''
 AS $integrity$
   SELECT p_snapshot->'integrity'->>'algorithm'='sha256'
     AND p_snapshot->'integrity'->'counts'=p_counts
