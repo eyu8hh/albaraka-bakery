@@ -40,16 +40,19 @@ CREATE TABLE bakery_next.shop_audit (
   occurred_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE bakery_next.attendance (
-  business_date date PRIMARY KEY,
+  business_date date NOT NULL,
   worker_id uuid NOT NULL REFERENCES auth.users(id),
-  attended_at timestamptz NOT NULL DEFAULT now()
+  attended_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (business_date, worker_id)
 );
 CREATE TABLE bakery_next.shift_decisions (
-  business_date date PRIMARY KEY REFERENCES bakery_next.attendance(business_date),
+  business_date date NOT NULL,
   worker_id uuid NOT NULL REFERENCES auth.users(id),
   decision text NOT NULL CHECK (decision IN ('full','half')),
   wage_riyal integer NOT NULL,
-  decided_at timestamptz NOT NULL DEFAULT now()
+  decided_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (business_date, worker_id),
+  FOREIGN KEY (business_date, worker_id) REFERENCES bakery_next.attendance(business_date, worker_id)
 );
 CREATE TABLE bakery_next.handover_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -211,6 +214,11 @@ WITH CHECK (
   (SELECT auth.jwt())->'app_metadata'->>'bakery_role'='seller'
   AND from_worker_id=auth.uid()
   AND to_worker_id<>auth.uid()
+  AND EXISTS (
+    SELECT 1 FROM bakery_next.shift_decisions d
+    WHERE d.business_date=handover_requests.business_date
+      AND d.worker_id=auth.uid() AND d.decision='half'
+  )
 );
 CREATE POLICY seller_acceptance_read ON bakery_next.handover_acceptances FOR SELECT TO authenticated
 USING (
@@ -249,7 +257,7 @@ INSERT INTO bakery_next.shops(id,name) VALUES ('00000000-0000-4000-8000-00000000
 SET ROLE authenticated;
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000011","app_metadata":{"bakery_role":"seller"}}';
 DO $$
-DECLARE n integer; today date := (now() AT TIME ZONE 'Africa/Casablanca')::date; request_id uuid;
+DECLARE n integer; today date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
 BEGIN
   SELECT count(*) INTO n FROM bakery_next.settings;
   IF n<>0 THEN RAISE EXCEPTION 'Seller must not see settings'; END IF;
@@ -269,14 +277,10 @@ BEGIN
   SELECT wage_riyal INTO n FROM bakery_next.shift_decisions WHERE business_date=today;
   IF n<>1000 THEN RAISE EXCEPTION 'Full-day wage must be server-derived as 1000'; END IF;
 
-  INSERT INTO bakery_next.handover_requests(business_date,from_worker_id,to_worker_id,cash_riyal,bread_quantity)
-  VALUES(today,auth.uid(),'00000000-0000-4000-8000-000000000012',500,30)
-  RETURNING id INTO request_id;
-
   BEGIN
-    INSERT INTO bakery_next.handover_acceptances(request_id,accepted_by)
-    VALUES(request_id,auth.uid());
-    RAISE EXCEPTION 'Sender must not accept own handover';
+    INSERT INTO bakery_next.handover_requests(business_date,from_worker_id,to_worker_id,cash_riyal,bread_quantity)
+    VALUES(today,auth.uid(),'00000000-0000-4000-8000-000000000012',500,30);
+    RAISE EXCEPTION 'Full-day worker must not be required or allowed to hand over';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
@@ -306,9 +310,32 @@ BEGIN
   END;
 END $$;
 
--- Seller B can accept only the request addressed to their authenticated identity.
+-- Seller B works half-day (500 rials) and creates a handover to A.
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000012","app_metadata":{"bakery_role":"seller"}}';
-DO $$
+DO $
+DECLARE request_id uuid; n integer; today date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
+BEGIN
+  INSERT INTO bakery_next.attendance(business_date,worker_id) VALUES(today,auth.uid());
+  INSERT INTO bakery_next.shift_decisions(business_date,worker_id,decision,wage_riyal)
+  VALUES(today,auth.uid(),'half',9999);
+  SELECT wage_riyal INTO n FROM bakery_next.shift_decisions
+  WHERE business_date=today AND worker_id=auth.uid();
+  IF n<>500 THEN RAISE EXCEPTION 'Half-day wage must be server-derived as 500'; END IF;
+
+  INSERT INTO bakery_next.handover_requests(business_date,from_worker_id,to_worker_id,cash_riyal,bread_quantity)
+  VALUES(today,auth.uid(),'00000000-0000-4000-8000-000000000011',500,30)
+  RETURNING id INTO request_id;
+  BEGIN
+    INSERT INTO bakery_next.handover_acceptances(request_id,accepted_by)
+    VALUES(request_id,auth.uid());
+    RAISE EXCEPTION 'Sender must not accept own handover';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END $;
+
+-- Only seller A, the designated recipient, can accept the pending handover.
+SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000011","app_metadata":{"bakery_role":"seller"}}';
+DO $
 DECLARE request_id uuid; n integer;
 BEGIN
   SELECT id INTO request_id FROM bakery_next.handover_requests
@@ -324,7 +351,7 @@ BEGIN
     RAISE EXCEPTION 'Duplicate handover acceptance must fail';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
-END $$;
+END $;
 
 -- Owner can manage shops; every change produces an audit event. No record deletion.
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000013","app_metadata":{"bakery_role":"owner"}}';
