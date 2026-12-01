@@ -50,6 +50,31 @@ CREATE TABLE bakery_restore.restore_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   digest text NOT NULL CHECK(digest ~ '^[0-9a-f]{64}
 
+CREATE FUNCTION bakery_next.operational_backup_envelope_valid(p_snapshot jsonb)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+SET search_path TO ''
+AS $validate$
+  SELECT p_snapshot IS NOT NULL
+    AND octet_length(p_snapshot::text)<=20971520
+    AND p_snapshot->>'format'='kawthar-operational-backup'
+    AND p_snapshot->>'version'='2'
+    AND p_snapshot->>'scope'='same-project'
+    AND p_snapshot->>'source_project_ref'='ci-local';
+$validate$;
+
+CREATE FUNCTION bakery_next.operational_backup_integrity_valid(p_snapshot jsonb,p_counts jsonb,p_digest text)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+SET search_path TO ''
+AS $integrity$
+  SELECT p_snapshot->'integrity'->>'algorithm'='sha256'
+    AND p_snapshot->'integrity'->'counts'=p_counts
+    AND p_snapshot->'integrity'->>'digest'=p_digest;
+$integrity$;
+
 CREATE FUNCTION bakery_next.restore_operational_snapshot_to_staging(p_snapshot jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -65,12 +90,7 @@ DECLARE
   v_result jsonb;
   v_invalid boolean;
 BEGIN
-  SELECT p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520
-    OR p_snapshot->>'format' IS DISTINCT FROM 'kawthar-operational-backup'
-    OR p_snapshot->>'version' IS DISTINCT FROM '2'
-    OR p_snapshot->>'scope' IS DISTINCT FROM 'same-project'
-    OR p_snapshot->>'source_project_ref' IS DISTINCT FROM 'ci-local'
-    INTO v_invalid;
+  v_invalid:=NOT bakery_next.operational_backup_envelope_valid(p_snapshot);
   IF v_invalid THEN
     RAISE EXCEPTION 'unsupported, cross-project, or oversized operational backup' USING ERRCODE='22023';
   END IF;
@@ -91,13 +111,9 @@ BEGIN
 
   SELECT jsonb_object_agg(key,jsonb_array_length(value))
     INTO v_counts FROM jsonb_each(v_data) WHERE jsonb_typeof(value)='array';
-  IF p_snapshot->'integrity'->>'algorithm' IS DISTINCT FROM 'sha256'
-    OR p_snapshot->'integrity'->'counts' IS DISTINCT FROM v_counts THEN
-    RAISE EXCEPTION 'backup count metadata mismatch' USING ERRCODE='22023';
-  END IF;
   v_digest:=encode(extensions.digest(convert_to(v_data::text,'UTF8'),'sha256'),'hex');
-  IF jsonb_extract_path_text(p_snapshot,'integrity','digest') IS DISTINCT FROM v_digest THEN
-    RAISE EXCEPTION 'backup checksum mismatch' USING ERRCODE='22023';
+  IF NOT bakery_next.operational_backup_integrity_valid(p_snapshot,v_counts,v_digest) THEN
+    RAISE EXCEPTION 'backup count metadata or checksum mismatch' USING ERRCODE='22023';
   END IF;
 
   -- A staging restore is deliberately one-shot: never overwrite existing history.
