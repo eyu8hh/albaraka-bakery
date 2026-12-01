@@ -200,6 +200,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   .seller-duration{gap:6px;padding:7px}
   .seller-duration label{font-size:12px}
 }
+.tabs button{display:flex;align-items:center;justify-content:center;gap:5px}.tab-icon{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.tabs button.on .tab-icon{stroke-width:2}
 </style>
 </head>
 <body>
@@ -226,11 +227,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
   </header>
 
   <nav class="tabs" aria-label="التبويبات">
-    <button data-tab="day" class="on">اليوم</button>
-    <button data-tab="debts">الديون<span class="badge" id="badge" hidden></span></button>
-    <button data-tab="hist">السجل</button>
-    <button data-tab="shops">المحلات</button>
-    <button data-tab="set">الإعدادات</button>
+    <button data-tab="day" class="on"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42"/><circle cx="12" cy="12" r="5"/></svg><span>اليوم</span></button>
+    <button data-tab="debts"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-13 5h4"/></svg><span>الديون</span><span class="badge" id="badge" hidden></span></button>
+    <button data-tab="hist"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>السجل</span></button>
+    <button data-tab="shops"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-2-6H5l-2 6Zm2 0v10h14V10M9 20v-6h6v6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg><span>المحلات</span></button>
+    <button data-tab="set"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>الإعدادات</span></button>
   </nav>
 
   <!-- اليوم -->
