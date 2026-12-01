@@ -42,6 +42,24 @@ CREATE TABLE bakery_next.shops (
   is_active boolean NOT NULL DEFAULT true,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE bakery_next.shop_deliveries (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  shop_id uuid NOT NULL REFERENCES bakery_next.shops(id),
+  quantity integer NOT NULL CHECK (quantity>0),
+  unit_price_riyal integer NOT NULL CHECK (unit_price_riyal>0),
+  total_riyal integer GENERATED ALWAYS AS (quantity*unit_price_riyal) STORED,
+  delivery_date date NOT NULL,
+  created_by uuid NOT NULL REFERENCES auth.users(id),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE bakery_next.shop_payments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  shop_id uuid NOT NULL REFERENCES bakery_next.shops(id),
+  amount_riyal integer NOT NULL CHECK (amount_riyal>0),
+  payment_date date NOT NULL,
+  created_by uuid NOT NULL REFERENCES auth.users(id),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE bakery_next.shop_audit (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   shop_id uuid NOT NULL,
@@ -170,7 +188,7 @@ GRANT EXECUTE ON FUNCTION bakery_next.accept_handover(uuid) TO authenticated;
 DO $$
 DECLARE t text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['debt_entries','shop_audit','attendance','shift_decisions','handover_requests','handover_acceptances','correction_entries'] LOOP
+  FOREACH t IN ARRAY ARRAY['debt_entries','shop_audit','attendance','shift_decisions','handover_requests','handover_acceptances','correction_entries','shop_deliveries','shop_payments'] LOOP
     EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON bakery_next.%I FOR EACH ROW EXECUTE FUNCTION bakery_next.reject_mutation()',t||'_immutable',t);
   END LOOP;
 END $$;
@@ -180,6 +198,8 @@ ALTER TABLE bakery_next.debt_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bakery_next.correction_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bakery_next.settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bakery_next.shops ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bakery_next.shop_deliveries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bakery_next.shop_payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bakery_next.shop_audit ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bakery_next.attendance ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bakery_next.shift_decisions ENABLE ROW LEVEL SECURITY;
@@ -201,6 +221,12 @@ CREATE POLICY owner_settings_all ON bakery_next.settings FOR ALL TO authenticate
 USING ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner')
 WITH CHECK ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner');
 CREATE POLICY owner_shops_all ON bakery_next.shops FOR ALL TO authenticated
+USING ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner')
+WITH CHECK ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner');
+CREATE POLICY owner_shop_deliveries_all ON bakery_next.shop_deliveries FOR ALL TO authenticated
+USING ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner')
+WITH CHECK ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner');
+CREATE POLICY owner_shop_payments_all ON bakery_next.shop_payments FOR ALL TO authenticated
 USING ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner')
 WITH CHECK ((SELECT auth.jwt())->'app_metadata'->>'bakery_role'='owner');
 CREATE POLICY owner_audit_read ON bakery_next.shop_audit FOR SELECT TO authenticated
@@ -303,8 +329,10 @@ WITH CHECK (
 GRANT SELECT, INSERT ON bakery_next.today_operations TO authenticated;
 GRANT SELECT, INSERT ON bakery_next.debt_entries TO authenticated;
 GRANT SELECT, INSERT ON bakery_next.correction_entries TO authenticated;
-GRANT SELECT ON bakery_next.settings, bakery_next.shops, bakery_next.shop_audit TO authenticated;
+GRANT SELECT ON bakery_next.settings, bakery_next.shops, bakery_next.shop_audit,
+  bakery_next.shop_deliveries, bakery_next.shop_payments TO authenticated;
 GRANT INSERT, UPDATE ON bakery_next.shops TO authenticated;
+GRANT INSERT ON bakery_next.shop_deliveries, bakery_next.shop_payments TO authenticated;
 GRANT SELECT, INSERT ON bakery_next.attendance, bakery_next.shift_decisions,
   bakery_next.handover_requests TO authenticated;
 GRANT SELECT ON bakery_next.handover_acceptances, bakery_next.active_shifts TO authenticated;
@@ -444,6 +472,21 @@ BEGIN
   SELECT count(*) INTO n FROM bakery_next.shop_audit
   WHERE before_data->>'name'='Shop Before' AND after_data->>'name'='Shop After';
   IF n<>1 THEN RAISE EXCEPTION 'Shop audit must retain before and after values'; END IF;
+
+  INSERT INTO bakery_next.shop_deliveries(shop_id,quantity,unit_price_riyal,delivery_date,created_by)
+  VALUES('00000000-0000-4000-8000-000000000099',10,34,(now() AT TIME ZONE 'Africa/Casablanca')::date,auth.uid());
+  INSERT INTO bakery_next.shop_payments(shop_id,amount_riyal,payment_date,created_by)
+  VALUES('00000000-0000-4000-8000-000000000099',100,(now() AT TIME ZONE 'Africa/Casablanca')::date,auth.uid());
+  BEGIN
+    UPDATE bakery_next.shop_deliveries SET quantity=11;
+    RAISE EXCEPTION 'Shop delivery history must not be updated';
+  EXCEPTION WHEN insufficient_privilege OR SQLSTATE '55000' THEN NULL;
+  END;
+  BEGIN
+    DELETE FROM bakery_next.shop_payments;
+    RAISE EXCEPTION 'Shop payment history must not be deleted';
+  EXCEPTION WHEN insufficient_privilege OR SQLSTATE '55000' THEN NULL;
+  END;
 
   INSERT INTO bakery_next.correction_entries(target_type,target_id,business_date,amount_delta_riyal,reason,created_by)
   VALUES('debt_entry','00000000-0000-4000-8000-000000000021',(now() AT TIME ZONE 'Africa/Casablanca')::date,-20,'تصحيح مبلغ مسجل بالخطأ',auth.uid());
