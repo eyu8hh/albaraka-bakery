@@ -63,7 +63,7 @@ DECLARE
   v_key text;
   v_result jsonb;
 BEGIN
-  IF COALESCE(auth.jwt() #>> '{app_metadata,bakery_role}','') <> 'owner' THEN
+  IF COALESCE(jsonb_extract_path_text(auth.jwt(),'app_metadata','bakery_role'),'') <> 'owner' THEN
     RAISE EXCEPTION 'owner only' USING ERRCODE='42501';
   END IF;
   IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520
@@ -329,7 +329,7 @@ $triggers$;
 CREATE FUNCTION bakery_next.set_maintenance_mode(p_enabled boolean)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $mode$
 BEGIN
-  IF COALESCE(auth.jwt() #>> '{app_metadata,bakery_role}','') <> 'owner' THEN
+  IF COALESCE(jsonb_extract_path_text(auth.jwt(),'app_metadata','bakery_role'),'') <> 'owner' THEN
     RAISE EXCEPTION 'owner only' USING ERRCODE='42501';
   END IF;
   UPDATE bakery_next.maintenance_gate
@@ -377,7 +377,7 @@ DECLARE
   v_key text;
   v_result jsonb;
 BEGIN
-  IF COALESCE(auth.jwt() #>> '{app_metadata,bakery_role}','') <> 'owner' THEN
+  IF COALESCE(jsonb_extract_path_text(auth.jwt(),'app_metadata','bakery_role'),'') <> 'owner' THEN
     RAISE EXCEPTION 'owner only' USING ERRCODE='42501';
   END IF;
   IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520
@@ -642,7 +642,7 @@ $triggers$;
 CREATE FUNCTION bakery_next.set_maintenance_mode(p_enabled boolean)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $mode$
 BEGIN
-  IF COALESCE(auth.jwt() #>> '{app_metadata,bakery_role}','') <> 'owner' THEN
+  IF COALESCE(jsonb_extract_path_text(auth.jwt(),'app_metadata','bakery_role'),'') <> 'owner' THEN
     RAISE EXCEPTION 'owner only' USING ERRCODE='42501';
   END IF;
   UPDATE bakery_next.maintenance_gate
