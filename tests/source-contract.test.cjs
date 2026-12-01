@@ -6,6 +6,17 @@ const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
+
+test('waste reason choices are always rendered as three visible native radio options', () => {
+  const wasteCard = html.slice(html.indexOf('<h2>الخبز الملغي</h2>'), html.indexOf('<!-- السحوبات والاستهلاك'));
+  assert.match(wasteCard, /name="wasteReason" value="burnt"><span>محروق<\/span>/);
+  assert.match(wasteCard, /name="wasteReason" value="dropped"><span>سقط عند الطهي<\/span>/);
+  assert.match(wasteCard, /name="wasteReason" value="left"><span>بقي عند الإغلاق<\/span>/);
+  assert.match(html, /\.waste-reasons\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(html, /wreason=e\.target\.value/);
+  assert.match(html, /wreason=''; \$\('#wReason'\)\.querySelectorAll\('input'\)/);
+});
+
 test('configured direct and shop bread prices reject fractional or non-positive rials', () => {
   assert.match(html, /\(key==='price'\|\|key==='shopPrice'\)&&\(!Number\.isSafeInteger\(value\)\|\|value<1\)/);
 });
