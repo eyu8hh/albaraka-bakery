@@ -109,7 +109,7 @@ DECLARE
   v_expected_algorithm jsonb;
 BEGIN
   IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520 THEN
-    RETURN NULL;
+    RETURN jsonb_build_object('restored',false,'code',1);
   END IF;
   v_format:=p_snapshot -> (chr(102)||chr(111)||chr(114)||chr(109)||chr(97)||chr(116));
   v_version:=p_snapshot -> (chr(118)||chr(101)||chr(114)||chr(115)||chr(105)||chr(111)||chr(110));
@@ -123,12 +123,12 @@ BEGIN
     OR v_version IS DISTINCT FROM v_expected_version
     OR v_scope IS DISTINCT FROM v_expected_scope
     OR v_project IS DISTINCT FROM v_expected_project THEN
-    RETURN NULL;
+    RETURN jsonb_build_object('restored',false,'code',2);
   END IF;
 
   v_data:=p_snapshot->'data';
   IF jsonb_typeof(v_data) IS DISTINCT FROM 'object' THEN
-    RETURN NULL;
+    RETURN jsonb_build_object('restored',false,'code',3);
   END IF;
   FOREACH v_key IN ARRAY ARRAY[
     'today_operations','debt_entries','settings','shops','shop_deliveries','shop_payments',
@@ -136,7 +136,7 @@ BEGIN
     'handover_acceptances','correction_entries'
   ] LOOP
     IF jsonb_typeof(v_data->v_key) IS DISTINCT FROM 'array' THEN
-      RETURN NULL;
+      RETURN jsonb_build_object('restored',false,'code',4,'array',v_key);
     END IF;
   END LOOP;
 
@@ -146,11 +146,11 @@ BEGIN
   v_meta_counts:=p_snapshot -> (chr(105)||chr(110)||chr(116)||chr(101)||chr(103)||chr(114)||chr(105)||chr(116)||chr(121)) -> (chr(99)||chr(111)||chr(117)||chr(110)||chr(116)||chr(115));
   v_meta_digest:=p_snapshot -> (chr(105)||chr(110)||chr(116)||chr(101)||chr(103)||chr(114)||chr(105)||chr(116)||chr(121)) -> (chr(100)||chr(105)||chr(103)||chr(101)||chr(115)||chr(116));
   IF v_algorithm IS DISTINCT FROM v_expected_algorithm OR v_meta_counts IS DISTINCT FROM v_counts THEN
-    RETURN NULL;
+    RETURN jsonb_build_object('restored',false,'code',5);
   END IF;
   v_digest:=encode(extensions.digest(convert_to(v_data::text,'UTF8'),'sha256'),'hex');
   IF v_meta_digest IS DISTINCT FROM to_jsonb(v_digest) THEN
-    RETURN NULL;
+    RETURN jsonb_build_object('restored',false,'code',6);
   END IF;
 
   -- A staging restore is deliberately one-shot: never overwrite existing history.
@@ -167,7 +167,7 @@ BEGIN
     OR EXISTS (SELECT 1 FROM bakery_restore.active_shifts)
     OR EXISTS (SELECT 1 FROM bakery_restore.handover_requests)
     OR EXISTS (SELECT 1 FROM bakery_restore.handover_acceptances) THEN
-    RETURN NULL;
+    RETURN jsonb_build_object('restored',false,'code',7);
   END IF;
 
   -- Parent rows first; child rows only after referenced rows exist.
@@ -215,7 +215,7 @@ BEGIN
     'correction_entries',(SELECT count(*) FROM bakery_restore.correction_entries)
   ) INTO v_actual_counts;
   IF v_actual_counts IS DISTINCT FROM v_counts THEN
-    RETURN NULL;
+    RETURN jsonb_build_object('restored',false,'code',8);
   END IF;
 
   INSERT INTO bakery_restore.restore_events(digest,actor_id,counts)
@@ -256,7 +256,7 @@ BEGIN
   v_result:=bakery_next.restore_operational_snapshot_to_staging(v_snapshot);
   IF v_result->>'restored' IS DISTINCT FROM 'true'
     OR v_result->'integrity' IS NOT NULL THEN
-    RAISE EXCEPTION 'staging restore result envelope invalid';
+    RAISE EXCEPTION 'staging restore result envelope invalid; code=%',v_result->>'code';
   END IF;
 
   SELECT count(*) INTO v_source_count FROM bakery_next.today_operations;
