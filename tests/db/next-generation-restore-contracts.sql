@@ -74,10 +74,10 @@ BEGIN
   IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520 THEN
     RETURN NULL;
   END IF;
-  v_format:=p_snapshot->>'format';
-  v_version:=p_snapshot->>'version';
-  v_scope:=p_snapshot->>'scope';
-  v_project:=p_snapshot->>'source_project_ref';
+  v_format:=trim(both '"' from (p_snapshot->'format')::text);
+  v_version:=trim(both '"' from (p_snapshot->'version')::text);
+  v_scope:=trim(both '"' from (p_snapshot->'scope')::text);
+  v_project:=trim(both '"' from (p_snapshot->'source_project_ref')::text);
   IF v_format <> 'kawthar-operational-backup'
     OR v_version <> '2'
     OR v_scope <> 'same-project'
@@ -101,9 +101,9 @@ BEGIN
 
   SELECT jsonb_object_agg(key,jsonb_array_length(value))
     INTO v_counts FROM jsonb_each(v_data) WHERE jsonb_typeof(value)='array';
-  v_algorithm:=p_snapshot->'integrity'->>'algorithm';
+  v_algorithm:=trim(both '"' from (p_snapshot->'integrity'->'algorithm')::text);
   v_meta_counts:=p_snapshot->'integrity'->'counts';
-  v_meta_digest:=p_snapshot->'integrity'->>'digest';
+  v_meta_digest:=trim(both '"' from (p_snapshot->'integrity'->'digest')::text);
   IF v_algorithm <> 'sha256' OR v_meta_counts IS DISTINCT FROM v_counts THEN
     RETURN NULL;
   END IF;
