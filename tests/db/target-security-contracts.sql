@@ -251,9 +251,9 @@ INSERT INTO auth.users(id) VALUES
  ('00000000-0000-4000-8000-000000000012'),
  ('00000000-0000-4000-8000-000000000013');
 INSERT INTO bakery_next.settings(id,direct_price) VALUES (1,40);
-SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000013","app_metadata":{"bakery_role":"owner"}}';
+ALTER TABLE bakery_next.shops DISABLE TRIGGER shop_audit_after_insert;
 INSERT INTO bakery_next.shops(id,name) VALUES ('00000000-0000-4000-8000-000000000099','Shop Before');
-RESET request.jwt.claims;
+ALTER TABLE bakery_next.shops ENABLE TRIGGER shop_audit_after_insert;
 
 -- Seller A: may see/insert own today operation and debts; no owner data.
 SET ROLE authenticated;
