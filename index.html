@@ -1534,7 +1534,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   $('#wReason').addEventListener('click', function(e){
     var b = e.target.closest('[data-r]'); if (!b) return;
     wreason = b.dataset.r;
-    $$('#wReason button').forEach(function(x){ var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on ? 'true' : 'false'); });
+    $$$('#wReason button').forEach(function(x){ var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on ? 'true' : 'false'); });
   });
   function addWaste(){
     var n = num($('#wVal').value);
