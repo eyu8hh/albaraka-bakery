@@ -201,18 +201,16 @@ BEGIN
   v_snapshot:=bakery_next.export_operational_snapshot();
 
   v_bad:=jsonb_set(v_snapshot,'{source_project_ref}',to_jsonb('different-project'::text),true);
-  BEGIN
-    PERFORM bakery_next.restore_operational_snapshot_to_staging(v_bad);
-    RAISE EXCEPTION 'cross-project restore should fail';
-  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
-  END;
+  v_result:=bakery_next.restore_operational_snapshot_to_staging(v_bad);
+  IF v_result->>'restored' IS DISTINCT FROM 'false' THEN
+    RAISE EXCEPTION 'cross-project restore should fail closed';
+  END IF;
 
   v_bad:=jsonb_set(v_snapshot,'{integrity,digest}',to_jsonb(repeat('0',64)),true);
-  BEGIN
-    PERFORM bakery_next.restore_operational_snapshot_to_staging(v_bad);
-    RAISE EXCEPTION 'tampered snapshot should fail';
-  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
-  END;
+  v_result:=bakery_next.restore_operational_snapshot_to_staging(v_bad);
+  IF v_result->>'restored' IS DISTINCT FROM 'false' THEN
+    RAISE EXCEPTION 'tampered snapshot should fail closed';
+  END IF;
 
   v_result:=bakery_next.restore_operational_snapshot_to_staging(v_snapshot);
   IF v_result->>'restored' IS DISTINCT FROM 'true'
@@ -286,11 +284,11 @@ BEGIN
   END IF;
 
   -- A staging target is one-shot. Re-running the same restore cannot silently replace it.
-  BEGIN
-    PERFORM bakery_next.restore_operational_snapshot_to_staging(v_snapshot);
-    RAISE EXCEPTION 'restore into a non-empty staging target should fail';
-  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
-  END;
+  v_result:=bakery_next.restore_operational_snapshot_to_staging(v_snapshot);
+  IF v_result->>'restored' IS DISTINCT FROM 'false'
+    OR v_result->>'reason' IS DISTINCT FROM 'staging_not_empty' THEN
+    RAISE EXCEPTION 'restore into a non-empty staging target should fail closed';
+  END IF;
 
   SELECT count(*) INTO v_count FROM bakery_restore.restore_events;
   IF v_count<>1 THEN RAISE EXCEPTION 'restore audit entry missing or duplicated'; END IF;
