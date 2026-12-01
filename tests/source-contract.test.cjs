@@ -170,7 +170,12 @@ test('login initialization safely handles optional dynamic worker controls', () 
   assert.match(html, /if \(pi\) \{ pi\.placeholder[\s\S]*?pi\.disabled = r\.owner; \}/);
 });
 
-test('developer tag is visible only after authentication and uses the requested handle', () => {\n  assert.match(html, /id="developerTag" hidden>المطوّر @_eyu8<\/span>/);\n  assert.match(html, /function showLogin\(show\)[\\s\\S]*?\$\('#developerTag'\)\.hidden=show/);\n});\n\ntest('PWA manifest is linked and configured for standalone Arabic installation', () => {
+test('developer tag is visible only after authentication and uses the requested handle', () => {
+  assert.match(html, /id="developerTag" hidden>المطوّر @_eyu8<\/span>/);
+  assert.match(html, /function showLogin\(show\)[\\s\\S]*?\$\('#developerTag'\)\.hidden=show/);
+});
+
+test('PWA manifest is linked and configured for standalone Arabic installation', () => {
   assert.match(html, /rel="manifest" href="manifest\.webmanifest"/);
   assert.match(html, /navigator\.serviceWorker\.register\('\.\/sw\.js'\)/);
   assert.doesNotMatch(html, /beforeinstallprompt/);
