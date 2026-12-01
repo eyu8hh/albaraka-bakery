@@ -18,7 +18,7 @@ GRANT SELECT,INSERT ON bakery_private.backup_restore_events TO authenticated;
 CREATE FUNCTION public.export_bakery_backup()
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path TO ''
 AS $$
-DECLARE d jsonb; h text; c jsonb;
+DECLARE d jsonb; h text; c jsonb; snapshot jsonb;
 BEGIN
  IF COALESCE(auth.jwt()->'app_metadata'->>'bakery_role','') <> 'owner' THEN
   RAISE EXCEPTION 'not authorized' USING errcode='42501';
@@ -32,8 +32,13 @@ BEGIN
  IF d->'app_state' IS NULL THEN RAISE EXCEPTION 'shared state missing' USING errcode='55000'; END IF;
  h:=encode(extensions.digest(convert_to(d::text,'UTF8'),'sha256'),'hex');
  c:=jsonb_build_object('shops',jsonb_array_length(d->'shops'),'deliveries',jsonb_array_length(d->'deliveries'),'payments',jsonb_array_length(d->'payments'));
- RETURN jsonb_build_object('format','kawthar-bakery-backup','version',1,'scope','same-project',
+ IF jsonb_array_length(d->'shops')>5000 OR jsonb_array_length(d->'deliveries')>100000 OR jsonb_array_length(d->'payments')>100000 THEN
+  RAISE EXCEPTION 'backup row limit exceeded' USING errcode='22023';
+ END IF;
+ snapshot:=jsonb_build_object('format','kawthar-bakery-backup','version',1,'scope','same-project','source_project_ref','ci-local',
   'created_at',transaction_timestamp(),'data',d,'integrity',jsonb_build_object('algorithm','sha256','digest',h,'counts',c));
+ IF octet_length(snapshot::text)>20971520 THEN RAISE EXCEPTION 'backup exceeds the 20 MB restore limit' USING errcode='22023'; END IF;
+ RETURN snapshot;
 END $$;
 REVOKE ALL ON FUNCTION public.export_bakery_backup() FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.export_bakery_backup() TO authenticated;
@@ -49,7 +54,8 @@ BEGIN
  IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520
   OR p_snapshot->>'format' IS DISTINCT FROM 'kawthar-bakery-backup'
   OR p_snapshot->>'version' IS DISTINCT FROM '1'
-  OR p_snapshot->>'scope' IS DISTINCT FROM 'same-project' THEN
+  OR p_snapshot->>'scope' IS DISTINCT FROM 'same-project'
+  OR p_snapshot->>'source_project_ref' IS DISTINCT FROM 'ci-local' THEN
   RAISE EXCEPTION 'unsupported or oversized backup' USING errcode='22023';
  END IF;
  d:=p_snapshot->'data';
@@ -118,6 +124,10 @@ BEGIN
   OR jsonb_array_length(s->'data'->'shops')<>2
   OR jsonb_array_length(s->'data'->'deliveries')<>2
   OR jsonb_array_length(s->'data'->'payments')<>1 THEN RAISE EXCEPTION 'incomplete export'; END IF;
+
+ bad:=jsonb_set(s,'{source_project_ref}',to_jsonb('other-project'),true);
+ BEGIN PERFORM public.restore_bakery_backup(bad); RAISE EXCEPTION 'cross-project restore should fail';
+ EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
 
  bad:=jsonb_set(s,'{integrity,digest}',to_jsonb(repeat('0',64)),true);
  BEGIN PERFORM public.restore_bakery_backup(bad); RAISE EXCEPTION 'checksum should fail';
