@@ -892,7 +892,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if(sellerName && sellerName !== OWNER){
         var group = sellerGroups[sellerName] || (sellerGroups[sellerName] = []);
         group.push({id:sx[0]+'-seller',duration:seller.duration==='full'?'full':'half',shift:sx[0]});
-      }else sellerDueById[sx[0]+'-seller'] = s.seller/2;
+      }
+    });
+    var hasNamedFullDay = Object.keys(sellerGroups).some(function(name){return sellerGroups[name].some(function(entry){return entry.duration==='full';});});
+    SHIFTS.forEach(function(sx){
+      var seller = sh[sx[0]] && sh[sx[0]].seller || {}, sellerName = String(seller.who || '').trim();
+      if(!sellerName || sellerName === OWNER) sellerDueById[sx[0]+'-seller'] = hasNamedFullDay ? 0 : s.seller/2;
     });
     Object.keys(sellerGroups).forEach(function(name){
       var entries=sellerGroups[name], full=entries.find(function(x){return x.duration==='full';});
