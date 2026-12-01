@@ -7,6 +7,22 @@ const vm = require('node:vm');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 
+
+test('sign-out waits for an active cloud flush and refuses to exit while revisions remain unsynchronized', () => {
+  const helperStart = html.indexOf('async function flushBeforeSignOut()');
+  const helperEnd = html.indexOf('async function signOutNow()', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const helper = html.slice(helperStart, helperEnd);
+  assert.match(helper, /while\(cloud\.flushing && Date\.now\(\)<deadline\)/);
+  assert.match(helper, /while\(cloud\.syncedRevision!==cloud\.revision && Date\.now\(\)<deadline\)/);
+  assert.match(helper, /تعذّرت مزامنة آخر التعديلات؛ بقيت مسجّلاً لحماية البيانات/);
+  const signOutStart = helperEnd;
+  const signOutEnd = html.indexOf("$('#signOut').addEventListener", signOutStart);
+  const signOut = html.slice(signOutStart, signOutEnd);
+  assert.match(signOut, /if\(cloud\.ok\) await flushBeforeSignOut\(\)/);
+  assert.doesNotMatch(signOut, /await flush\(\)/);
+});
+
 test('waste reason choices are always rendered as three visible native radio options', () => {
   const wasteCard = html.slice(html.indexOf('<h2>الخبز الملغي</h2>'), html.indexOf('<!-- السحوبات والاستهلاك'));
   assert.match(wasteCard, /name="wasteReason" value="burnt"><span>محروق<\/span>/);
