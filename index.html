@@ -39,11 +39,14 @@ body{
   font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
   font-size:16px; line-height:1.55; -webkit-text-size-adjust:100%;
 }
-.app{max-width:560px; margin:0 auto; padding:16px 14px 120px}
+.app{width:min(100%,760px);max-width:760px;margin:0 auto;padding:18px 18px calc(112px + env(safe-area-inset-bottom,0px))}
 .n{direction:ltr; unicode-bidi:isolate; display:inline-block; font-variant-numeric:tabular-nums; white-space:nowrap}
 h1{font-size:22px; margin:0; font-weight:700; letter-spacing:0}
 h2{font-size:15px; margin:0 0 10px; font-weight:600; color:var(--muted)}
-header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px}\n.brand{display:flex;align-items:center;gap:10px;min-width:0}\n.brand-logo{width:68px;height:68px;object-fit:contain;flex:0 0 auto;border-radius:50%;background:#FFF9E9}\n.brand-copy{min-width:0}
+header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-logo{width:68px;height:68px;object-fit:contain;flex:0 0 auto;border-radius:50%;background:#FFF9E9}
+.brand-copy{min-width:0}
 header .sub{display:block; font-size:13px; color:var(--muted); margin-top:-2px}
 input,button,textarea{font:inherit; color:inherit}
 input[type=date],input[type=number],input[type=text],input:not([type]),textarea{
@@ -58,7 +61,7 @@ input[type=date]{width:auto; direction:ltr; text-align:center}
 button{cursor:pointer; border:1px solid var(--line); background:var(--paper); border-radius:10px; min-height:44px; padding:0 14px}
 button.primary{background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:600}
 button.danger{background:var(--neg); color:#fff; border-color:var(--neg)}
-.tabs{display:grid; grid-template-columns:repeat(3,1fr); gap:4px; background:var(--paper); padding:4px; border-radius:12px; border:1px solid var(--line); margin-bottom:14px}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;background:var(--paper);padding:5px;border-radius:14px;border:1px solid var(--line);margin-bottom:16px}
 .tabs button{border:0; background:transparent; min-height:42px; padding:0 4px; border-radius:9px; color:var(--muted); font-weight:500; font-size:15px}
 .tabs button.on{background:var(--ink); color:var(--bg); font-weight:600}
 .badge{display:inline-block; font-size:11px; margin-inline-start:4px; padding:0 6px; border-radius:99px; background:var(--accent); color:var(--on-accent); vertical-align:middle}
@@ -140,7 +143,7 @@ details summary{cursor:pointer; color:var(--muted); font-size:14px; padding:6px 
 .bar small{opacity:.75; font-size:12px}
 .okbar{background:var(--ink); color:var(--bg); direction:rtl; text-align:right}
 fieldset{border:0; padding:0; margin:0; min-width:0}
-.seg.three{grid-template-columns:repeat(3,1fr); margin-bottom:8px}
+.seg.three{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
 .seg button{font-size:13px; line-height:1.25; padding:4px}
 .seg button.on::before{content:"✓ "}
 .seg.bad{outline:2px solid var(--neg)}
@@ -161,6 +164,43 @@ button:disabled{opacity:.56;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* Responsive layout refinements */
+.seller-duration{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px;margin:5px 0 12px;padding:8px 10px;background:var(--field);border:1px solid var(--line);border-radius:10px}
+.seller-duration label{font-size:13px;color:var(--muted)}
+.seller-duration select{width:100%;min-height:42px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:inherit}
+.wg{min-width:0}
+.wg>*{min-width:0}
+.brand-logo{border-radius:14px}
+@media(min-width:900px){
+  .app{max-width:820px}
+  .card{padding:18px}
+  header{margin-bottom:18px}
+}
+@media(max-width:600px){
+  .app{padding:12px 10px calc(108px + env(safe-area-inset-bottom,0px))}
+  header{align-items:flex-start;flex-wrap:wrap}
+  header>div:last-child{width:100%;justify-content:space-between}
+  .brand-logo{width:54px;height:54px}
+  h1{font-size:20px}
+  .tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:3px}
+  .tabs button{font-size:12px;min-height:44px;white-space:nowrap}
+  .card{padding:12px;border-radius:12px}
+  .two{gap:7px}
+  .wg{grid-template-columns:minmax(0,1.2fr) minmax(0,.55fr) minmax(0,.9fr) minmax(0,.9fr);gap:4px}
+  .wg input{font-size:12px;padding-inline:3px}
+  .seller-duration{grid-template-columns:1fr 1fr}
+  .add{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) auto;gap:5px}
+  .add button{padding-inline:10px}
+}
+@media(max-width:380px){
+  .tabs button{font-size:11px;padding-inline:1px}
+  .wg{grid-template-columns:minmax(0,1.1fr) minmax(0,.5fr) minmax(0,.8fr) minmax(0,.8fr);gap:3px}
+  .wg input{font-size:11px;min-height:44px}
+  .seller-duration{gap:6px;padding:7px}
+  .seller-duration label{font-size:12px}
+}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:5px}.tab-icon{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.tabs button.on .tab-icon{stroke-width:2}
 </style>
 </head>
 <body>
@@ -187,11 +227,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
   </header>
 
   <nav class="tabs" aria-label="التبويبات">
-    <button data-tab="day" class="on">اليوم</button>
-    <button data-tab="debts">الديون<span class="badge" id="badge" hidden></span></button>
-    <button data-tab="hist">السجل</button>
-    <button data-tab="shops">المحلات</button>
-    <button data-tab="set">الإعدادات</button>
+    <button data-tab="day" class="on"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42"/><circle cx="12" cy="12" r="5"/></svg><span>اليوم</span></button>
+    <button data-tab="debts"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-13 5h4"/></svg><span>الديون</span><span class="badge" id="badge" hidden></span></button>
+    <button data-tab="hist"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>السجل</span></button>
+    <button data-tab="shops"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-2-6H5l-2 6Zm2 0v10h14V10M9 20v-6h6v6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg><span>المحلات</span></button>
+    <button data-tab="set"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>الإعدادات</span></button>
   </nav>
 
   <!-- اليوم -->
@@ -791,7 +831,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   var SHIFTS = [['M','الصباح'],['E','المساء']];
   function blankShifts(){
     var o = {};
-    SHIFTS.forEach(function(sx){ o[sx[0]] = {}; ROLES.forEach(function(r){ o[sx[0]][r[0]] = {who:'', paid:'', bread:''}; }); });
+    SHIFTS.forEach(function(sx){ o[sx[0]] = {}; ROLES.forEach(function(r){ o[sx[0]][r[0]] = {who:'', paid:'', bread:''}; if(r[0]==='seller') o[sx[0]][r[0]].duration='half'; }); });
     return o;
   }
   function ensureShifts(d){
@@ -846,6 +886,28 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var wasteVal = wasteN * dayPrice;
     var charity = num(d.charity), charityVal = charity * dayPrice;
     var sh = d.shifts || blankShifts(), nShift = {M:nM, E:nE};
+    var sellerDueById = {}, sellerGroups = {};
+    var hasSellerDuration = SHIFTS.some(function(sx){
+      var seller=sh[sx[0]]&&sh[sx[0]].seller||{};
+      return seller.duration==='half'||seller.duration==='full';
+    });
+    if(hasSellerDuration){
+      SHIFTS.forEach(function(sx){
+        var seller=sh[sx[0]]&&sh[sx[0]].seller||{},sellerName=String(seller.who||'').trim();
+        if(sellerName&&sellerName!==OWNER){
+          var group=sellerGroups[sellerName]||(sellerGroups[sellerName]=[]);
+          group.push({id:sx[0]+'-seller',duration:seller.duration==='full'?'full':'half'});
+        }
+      });
+      Object.keys(sellerGroups).forEach(function(name){
+        var entries=sellerGroups[name],full=entries.find(function(entry){return entry.duration==='full';});
+        if(full)sellerDueById[full.id]=s.seller;
+        else entries.forEach(function(entry){sellerDueById[entry.id]=s.seller/2;});
+      });
+    }else{
+      // Legacy days keep their original per-shift half-day calculation.
+      SHIFTS.forEach(function(sx){sellerDueById[sx[0]+'-seller']=s.seller/2;});
+    }
     var rows = [], persons = {}, cashPaid = 0, breadVal = 0, breadN = 0, shiftPaid = {M:0, E:0}, shiftTaken = {M:0, E:0}, shiftDue = {M:0, E:0};
     SHIFTS.forEach(function(sx){
       var sk = sx[0];
@@ -853,7 +915,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         var rk = r[0], e = (sh[sk] && sh[sk][rk]) || {who:'', paid:'', bread:''};
         var who = String(e.who || '').trim(), owner = (who === OWNER), due = 0, bn = 0, bv = 0, cash = 0;
         if (!owner){
-          if (rk === 'seller') due = started ? s.seller / 2 : 0;
+          if (rk === 'seller') due = started ? (sellerDueById[sk+'-seller'] || 0) : 0;
           else due = nShift[sk] * dayPrice * (rk === 'dough' ? s.dough : s.cook) / 100;
           bn = num(e.bread); bv = bn * dayPrice;
           cash = (e.paid === '' || e.paid === undefined) ? due : num(e.paid);
@@ -946,6 +1008,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if (whoInput) whoInput.value = e.who;
       if (payInput) payInput.value = e.paid;
       if (breadInput) breadInput.value = e.bread;
+      if(r[0]==='seller'){var duration=$('#seller-duration-'+sx[0]);if(duration)duration.value=e.duration==='full'?'full':e.duration==='half'?'half':'';}
     }); });
     $('#charity').value = d.charity === undefined ? '' : d.charity;
     $('#loavesM').value = d.loavesM;
@@ -1410,12 +1473,16 @@ button:disabled{opacity:.56;cursor:not-allowed}
           '<input id="wn-' + id + '" data-who="' + id + '" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="' + r[1] + ' ' + sx[1] + '">' +
           '<input id="wb-' + id + '" data-bread="' + id + '" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه">' +
           '<input id="wp-' + id + '" data-pay="' + id + '" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه">' +
-          '<div class="due" id="wd-' + id + '"></div></div>';
+          '<div class="due" id="wd-' + id + '"></div></div>' +
+          (r[0] === 'seller' ? '<div class="seller-duration"><label for="seller-duration-' + sx[0] + '">مدة عمل البائع</label><select id="seller-duration-' + sx[0] + '" data-seller-duration="' + id + '" aria-label="مدة عمل البائع ' + sx[1] + '"><option value="">اختر مدة العمل</option><option value="half">نصف يوم</option><option value="full">يوم كامل</option></select></div>' : '');
       }).join('') + '</div>';
   }).join('') + '<datalist id="wnames"></datalist><div id="people"></div>';
   function shiftEntry(id){ var a = id.split('-'); var d = D(); return d.shifts[a[0]][a[1]]; }
   $$('[data-who]').forEach(function(i){
     i.addEventListener('input', function(){ shiftEntry(i.dataset.who).who = i.value; commit(); });
+  });
+  $$('[data-seller-duration]').forEach(function(i){
+    i.addEventListener('change',function(){shiftEntry(i.dataset.sellerDuration).duration=i.value==='full'?'full':'half';commit();});
   });
   $$('[data-bread]').forEach(function(i){
     i.addEventListener('input', function(){ shiftEntry(i.dataset.bread).bread = i.value; commit(); });
@@ -1503,8 +1570,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var d = D(), btn = this, msg = $('#closeMsg'); msg.textContent = '';
     if (d.closed){ d.closed = false; delete d.closedAt; commit(); return; }
     var c = calc(cur), el;
+    var missingSellerDuration = SHIFTS.find(function(sx){
+      var seller=d.shifts[sx[0]]&&d.shifts[sx[0]].seller||{},name=String(seller.who||'').trim();
+      return name && name!==OWNER && !['half','full'].includes(seller.duration);
+    });
     if (c.n <= 0){ msg.textContent = 'أدخل عدد الخبز أولا.'; el = $('#loavesM'); }
     else if (c.counted === null){ msg.textContent = 'أدخل المبلغ الموجود فعليا في الخزنة أولا.'; el = $('#counted'); }
+    else if (missingSellerDuration){ msg.textContent = 'حدد هل عمل البائع '+missingSellerDuration[1]+' نصف يوم أم يوماً كاملاً.'; el = $('#seller-duration-'+missingSellerDuration[0]); }
     else if (ensureHandover(d).status!=='accepted'){ msg.textContent = 'لا يمكن إنهاء اليوم قبل موافقة العامل المستلِم من حسابه على تسليم الخزنة والخبز.'; el = $('#handoverTo'); }
     if (el){ el.scrollIntoView({block:'center'}); flag(el); return; }
     armed(btn, function(){
