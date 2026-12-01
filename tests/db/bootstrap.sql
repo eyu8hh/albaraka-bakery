@@ -3,6 +3,8 @@ CREATE ROLE anon NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;
 CREATE ROLE service_role NOLOGIN BYPASSRLS;
 CREATE SCHEMA auth;
+CREATE SCHEMA extensions;
+CREATE EXTENSION pgcrypto WITH SCHEMA extensions;
 CREATE TABLE auth.users (id uuid PRIMARY KEY);
 CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
   SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb);
@@ -105,3 +107,6 @@ BEGIN
 END;
 $$;
 GRANT EXECUTE ON FUNCTION public.save_bakery_app_state(jsonb,timestamptz) TO authenticated;
+
+GRANT USAGE ON SCHEMA extensions TO authenticated;
+GRANT EXECUTE ON FUNCTION extensions.digest(bytea,text) TO authenticated;
