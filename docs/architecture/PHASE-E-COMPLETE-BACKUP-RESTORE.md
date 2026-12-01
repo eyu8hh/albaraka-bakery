@@ -22,11 +22,11 @@ The backup contract must explicitly account for:
 
 - bakery_app_state: the singleton payload, including settings, days, and ledger; preserve its application-level structure.
 - bakery_shops: shop IDs, names, active status, and original timestamps.
-- bakery_shop_deliveries: IDs, shop references, quantity, historical unit price, generated total, delivery timestamp/date, notes, creator and creation timestamp.
+- bakery_shop_deliveries: IDs, shop references, quantity, historical unit price, delivery timestamp/date, notes, creator and creation timestamp. Export the generated total for integrity checking, but do not insert it during restore because PostgreSQL computes this generated column from quantity and unit price.
 - bakery_shop_payments: IDs, shop references, amount, payment timestamp/date, notes, creator and creation timestamp.
 - A schema/format version and export metadata.
 
-The backup must preserve historical unit prices and amounts exactly. It must not infer past prices from current settings or reconstruct money from quantities. Referential integrity between shops and their deliveries/payments must be validated.
+The backup must preserve historical unit prices and amounts exactly. It must not infer past prices from current settings or reconstruct money from quantities. Referential integrity between shops and their deliveries/payments must be validated. During restore, omit generated columns from INSERT statements and compare the database-recomputed totals against the backed-up totals before declaring success.
 
 Do not include Supabase Auth credentials, sessions, JWTs, or secrets. User identity UUIDs may be retained as audit references only when the restore target has the corresponding users; otherwise preserve the original UUID as an opaque historical actor reference in a dedicated import/audit representation rather than assigning it to a different user.
 
