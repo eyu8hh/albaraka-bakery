@@ -212,7 +212,7 @@ test('post-auth diagnostics identify the failing initialization stage and expose
 
 test('service worker version changes to invalidate previously cached application shell', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.match(sw, /kawthar-bakery-shell-v3/);
+  assert.match(sw, /kawthar-bakery-shell-v4/);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
 });
