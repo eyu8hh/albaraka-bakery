@@ -170,6 +170,11 @@ test('login initialization safely handles optional dynamic worker controls', () 
   assert.match(html, /if \(pi\) \{ pi\.placeholder[\s\S]*?pi\.disabled = r\.owner; \}/);
 });
 
+test('developer tag is visible only after authentication and uses the requested handle', () => {
+  assert.match(html, /id="developerTag" hidden>المطوّر @_eyu8<\/span>/);
+  assert.ok(html.includes("function showLogin(show){ $('#loginGate').style.display=show?'grid':'none'; $('#developerTag').hidden=show; }"));
+});
+
 test('PWA manifest is linked and configured for standalone Arabic installation', () => {
   assert.match(html, /rel="manifest" href="manifest\.webmanifest"/);
   assert.match(html, /navigator\.serviceWorker\.register\('\.\/sw\.js'\)/);
@@ -181,7 +186,10 @@ test('PWA manifest is linked and configured for standalone Arabic installation',
   assert.equal(manifest.lang, 'ar');
   assert.equal(manifest.dir, 'rtl');
   assert.equal(manifest.display, 'standalone');
-  assert.ok(manifest.icons.some(icon => icon.sizes === 'any' && icon.type === 'image/svg+xml'));
+  assert.ok(manifest.icons.some(icon => icon.sizes === 'any' && icon.type === 'image/svg+xml' && icon.purpose === 'any'));
+  assert.ok(manifest.icons.every(icon => icon.purpose !== 'maskable'), 'do not declare the circular logo maskable without a dedicated safe-zone asset');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.match(sw, /kawthar-bakery-shell-v4/);
 });
 
 test('service worker provides an offline app shell without caching cross-origin account data', () => {
@@ -209,7 +217,7 @@ test('post-auth diagnostics identify the failing initialization stage and expose
 
 test('service worker version changes to invalidate previously cached application shell', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.match(sw, /kawthar-bakery-shell-v3/);
+  assert.match(sw, /kawthar-bakery-shell-v4/);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
 });
