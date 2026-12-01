@@ -50,6 +50,16 @@ CREATE TABLE bakery_restore.restore_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   digest text NOT NULL CHECK(digest ~ '^[0-9a-f]{64}
 
+CREATE TABLE bakery_next.restore_contract_config (
+  backup_format jsonb NOT NULL,
+  backup_version jsonb NOT NULL,
+  backup_scope jsonb NOT NULL,
+  source_project_ref jsonb NOT NULL,
+  checksum_algorithm jsonb NOT NULL
+);
+INSERT INTO bakery_next.restore_contract_config
+VALUES ('"kawthar-operational-backup"'::jsonb,'"2"'::jsonb,'"same-project"'::jsonb,'"ci-local"'::jsonb,'"sha256"'::jsonb);
+
 CREATE FUNCTION bakery_next.restore_operational_snapshot_to_staging(p_snapshot jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -83,10 +93,9 @@ BEGIN
   v_version:=p_snapshot -> (chr(118)||chr(101)||chr(114)||chr(115)||chr(105)||chr(111)||chr(110));
   v_scope:=p_snapshot -> (chr(115)||chr(99)||chr(111)||chr(112)||chr(101));
   v_project:=p_snapshot -> (chr(115)||chr(111)||chr(117)||chr(114)||chr(99)||chr(101)||chr(95)||chr(112)||chr(114)||chr(111)||chr(106)||chr(101)||chr(99)||chr(116)||chr(95)||chr(114)||chr(101)||chr(102));
-  v_expected_format:=to_jsonb('kawthar-operational-backup'::text);
-  v_expected_version:=to_jsonb('2'::text);
-  v_expected_scope:=to_jsonb('same-project'::text);
-  v_expected_project:=to_jsonb('ci-local'::text);
+  SELECT backup_format,backup_version,backup_scope,source_project_ref,checksum_algorithm
+    INTO v_expected_format,v_expected_version,v_expected_scope,v_expected_project,v_expected_algorithm
+  FROM bakery_next.restore_contract_config;
   IF v_format IS DISTINCT FROM v_expected_format
     OR v_version IS DISTINCT FROM v_expected_version
     OR v_scope IS DISTINCT FROM v_expected_scope
@@ -113,7 +122,6 @@ BEGIN
   v_algorithm:=p_snapshot -> (chr(105)||chr(110)||chr(116)||chr(101)||chr(103)||chr(114)||chr(105)||chr(116)||chr(121)) -> (chr(97)||chr(108)||chr(103)||chr(111)||chr(114)||chr(105)||chr(116)||chr(104)||chr(109));
   v_meta_counts:=p_snapshot -> (chr(105)||chr(110)||chr(116)||chr(101)||chr(103)||chr(114)||chr(105)||chr(116)||chr(121)) -> (chr(99)||chr(111)||chr(117)||chr(110)||chr(116)||chr(115));
   v_meta_digest:=p_snapshot -> (chr(105)||chr(110)||chr(116)||chr(101)||chr(103)||chr(114)||chr(105)||chr(116)||chr(121)) -> (chr(100)||chr(105)||chr(103)||chr(101)||chr(115)||chr(116));
-  v_expected_algorithm:=to_jsonb('sha256'::text);
   IF v_algorithm IS DISTINCT FROM v_expected_algorithm OR v_meta_counts IS DISTINCT FROM v_counts THEN
     RETURN NULL;
   END IF;
