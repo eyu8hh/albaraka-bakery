@@ -341,3 +341,15 @@ Before turning this proposal into a migration:
 3. Produce executable tests against a non-production database.
 4. Review exact RLS policies and Data API grants.
 5. Only then create a migration through the Supabase CLI migration workflow and apply it to a disposable test database first.
+
+
+## 10. Schema precision addendum from legacy-code review
+
+- Legacy client-generated entry IDs are strings built from `Math.random()` plus a timestamp; they are not UUIDs. Any legacy `source_id` column must therefore be `text`, not `uuid`. New first-class entity IDs can remain UUIDs.
+- The legacy `loavesM` and `loavesE` values feed the calculator's revenue calculation directly. The current code does not prove whether these are produced loaves, sold loaves, or the operational count used for revenue. Preserve them as period-specific legacy revenue-basis counts and do not backfill them as production or inventory sale events until the bakery confirms the meaning.
+- The current app's morning/evening `shifts` are staff role/payroll slots (dough worker, cook, seller), not the new authenticated seller custody shifts. Keep these in a legacy payroll-period model.
+- For handover count rows, the variance can be a stored generated expression: `received_value - delivered_value` (null until received). Add a check so all required item types exist before submission; enforce this in the submission transaction, not only in UI validation.
+- Cash and bread movement idempotency should reference a single idempotency record, e.g. `idempotency_record_id uuid not null references bakery_idempotency_keys(id)`, rather than declaring an unrelated unique key on each movement. The idempotency table owns uniqueness of `(actor_id, operation_scope, idempotency_key)` and rejects a reused key with a different request hash.
+- Use `source_id text` for optional source-system identifiers, and keep a separate UUID primary key for the new movement record.
+- Whole-rial integers are the target for new entries only. Legacy decimal precision exceptions must be retained without rounding.
+
