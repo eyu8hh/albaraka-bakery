@@ -1468,13 +1468,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
       }).join('') + '</div>';
   }).join('') + '<datalist id="wnames"></datalist><div id="people"></div>';
   function shiftEntry(id){ var a = id.split('-'); var d = D(); return d.shifts[a[0]][a[1]]; }
-  $('[data-who]').forEach(function(i){
+  $$('[data-who]').forEach(function(i){
     i.addEventListener('input', function(){ shiftEntry(i.dataset.who).who = i.value; commit(); });
   });
-  $('[data-seller-duration]').forEach(function(i){
+  $$('[data-seller-duration]').forEach(function(i){
     i.addEventListener('change',function(){shiftEntry(i.dataset.sellerDuration).duration=i.value==='full'?'full':'half';commit();});
   });
-  $('[data-bread]').forEach(function(i){
+  $$('[data-bread]').forEach(function(i){
     i.addEventListener('input', function(){ shiftEntry(i.dataset.bread).bread = i.value; commit(); });
   });
   function renderHandover(day){
