@@ -110,7 +110,7 @@ GRANT EXECUTE ON FUNCTION public.restore_bakery_backup(jsonb) TO authenticated;
 SET ROLE authenticated;
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000002","app_metadata":{"bakery_role":"owner"}}';
 UPDATE public.bakery_app_state SET payload='{"days":{},"ledger":[],"settings":{}}'::jsonb WHERE id=1;
-DO $
+DO $bk$
 DECLARE s jsonb; bad jsonb; h text; n integer; shop_name text; result jsonb;
 BEGIN
  s:=public.export_bakery_backup();
@@ -146,7 +146,7 @@ BEGIN
   OR has_table_privilege('authenticated','bakery_private.backup_restore_events','DELETE') THEN
   RAISE EXCEPTION 'restore audit must be append-only';
  END IF;
-END $$;
+END $bk$;
 
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000002","app_metadata":{"bakery_role":"seller"}}';
 DO $$
