@@ -125,7 +125,7 @@ BEGIN
   OR jsonb_array_length(s->'data'->'deliveries')<>2
   OR jsonb_array_length(s->'data'->'payments')<>1 THEN RAISE EXCEPTION 'incomplete export'; END IF;
 
- bad:=jsonb_set(s,'{source_project_ref}',to_jsonb('other-project'),true);
+ bad:=jsonb_set(s,'{source_project_ref}',to_jsonb('other-project'::text),true);
  BEGIN PERFORM public.restore_bakery_backup(bad); RAISE EXCEPTION 'cross-project restore should fail';
  EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
 
