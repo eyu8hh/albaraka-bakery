@@ -817,7 +817,6 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function commit(){
     var d = D(), c = calc(cur);
     d.snap = {n:c.n, rev:c.rev, net:c.net, diff:c.diff, ch:c.ch, debt:c.debt, repay:c.repay, p:c.persons, closed:!!d.closed};
-    markDirty(monthOf(cur));
     save();
     renderCalc();
     renderBadge();
@@ -1206,7 +1205,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         var k = d.dataset.delDay;
         delete S.days[k];
         S.ledger = S.ledger.filter(function(x){ return x.date !== k; });
-        markDirty(monthOf(k)); save(); if (k === cur) refreshDay();
+        save(); if (k === cur) refreshDay();
         renderBadge(); renderHist();
       });
     }
@@ -1229,7 +1228,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         });
       }
       S.settings[key]=value;
-      markDirty('settings'); save(); renderCalc();
+      save(); renderCalc();
     };
     i.addEventListener((key==='price'||key==='shopPrice')?'change':'input',persist);
   });
@@ -1246,7 +1245,6 @@ button:disabled{opacity:.56;cursor:not-allowed}
         var o = JSON.parse($('#backup').value);
         if (!o || typeof o !== 'object' || !o.days || !Array.isArray(o.ledger)) throw new Error('bad');
         S = { settings:Object.assign({}, DEF.settings, o.settings), days:o.days, ledger:o.ledger };
-        markDirty('settings'); Object.keys(S.days).forEach(function(k){ markDirty(monthOf(k)); }); S.ledger.forEach(function(e){ markDirty(monthOf(e.date)); });
         save(); refreshDay(); renderBadge(); renderSettings();
         $('#bMsg').textContent = 'تم استرجاع بيانات التشغيل الجزئية؛ تحقق من المزامنة. بيانات المحلات مستقلة ولم يشملها هذا الملف.';
       } catch(e){

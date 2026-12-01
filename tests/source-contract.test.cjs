@@ -123,3 +123,16 @@ test('partial restore warns before replacing shared operating data and cloud syn
   assert.match(html, /تأكيد الاستبدال/);
   assert.match(html, /تم استرجاع بيانات التشغيل الجزئية/);
 });
+
+test('save paths do not call the undefined markDirty helper', () => {
+  assert.doesNotMatch(html, /\bmarkDirty\s*\(/);
+  assert.match(html, /localStorage\.setItem\(KEY, JSON\.stringify\(S\)\)/);
+  assert.match(html, /save_bakery_app_state.*p_payload:sent/s);
+});
+
+test('daily edits, settings, deletion, and partial restore reach the shared save path', () => {
+  assert.match(html, /function commit\(\)[\s\S]*?save\(\);/);
+  assert.match(html, /S\.settings\[key\]=value;\s*save\(\);/);
+  assert.match(html, /delete S\.days\[k\];[\s\S]*?save\(\);/);
+  assert.match(html, /S = \{ settings:Object\.assign\([\s\S]*?save\(\); refreshDay\(\)/);
+});
