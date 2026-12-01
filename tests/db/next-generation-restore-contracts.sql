@@ -72,7 +72,7 @@ DECLARE
   v_meta_digest text;
 BEGIN
   IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520 THEN
-    RETURN jsonb_build_object('restored',false,'reason','missing_or_oversized');
+    RETURN NULL;
   END IF;
   v_format:=p_snapshot->>'format';
   v_version:=p_snapshot->>'version';
@@ -82,12 +82,12 @@ BEGIN
     OR v_version <> '2'
     OR v_scope <> 'same-project'
     OR v_project <> 'ci-local' THEN
-    RETURN jsonb_build_object('restored',false,'reason','unsupported_or_cross_project');
+    RETURN NULL;
   END IF;
 
   v_data:=p_snapshot->'data';
   IF jsonb_typeof(v_data) IS DISTINCT FROM 'object' THEN
-    RETURN jsonb_build_object('restored',false,'reason','invalid_data_object');
+    RETURN NULL;
   END IF;
   FOREACH v_key IN ARRAY ARRAY[
     'today_operations','debt_entries','settings','shops','shop_deliveries','shop_payments',
@@ -95,7 +95,7 @@ BEGIN
     'handover_acceptances','correction_entries'
   ] LOOP
     IF jsonb_typeof(v_data->v_key) IS DISTINCT FROM 'array' THEN
-      RETURN jsonb_build_object('restored',false,'reason','missing_or_invalid_array','array',v_key);
+      RETURN NULL;
     END IF;
   END LOOP;
 
@@ -105,11 +105,11 @@ BEGIN
   v_meta_counts:=p_snapshot->'integrity'->'counts';
   v_meta_digest:=p_snapshot->'integrity'->>'digest';
   IF v_algorithm <> 'sha256' OR v_meta_counts IS DISTINCT FROM v_counts THEN
-    RETURN jsonb_build_object('restored',false,'reason','count_metadata_mismatch');
+    RETURN NULL;
   END IF;
   v_digest:=encode(extensions.digest(convert_to(v_data::text,'UTF8'),'sha256'),'hex');
   IF v_meta_digest IS DISTINCT FROM v_digest THEN
-    RETURN jsonb_build_object('restored',false,'reason','checksum_mismatch');
+    RETURN NULL;
   END IF;
 
   -- A staging restore is deliberately one-shot: never overwrite existing history.
@@ -126,7 +126,7 @@ BEGIN
     OR EXISTS (SELECT 1 FROM bakery_restore.active_shifts)
     OR EXISTS (SELECT 1 FROM bakery_restore.handover_requests)
     OR EXISTS (SELECT 1 FROM bakery_restore.handover_acceptances) THEN
-    RETURN jsonb_build_object('restored',false,'reason','staging_not_empty');
+    RETURN NULL;
   END IF;
 
   -- Parent rows first; child rows only after referenced rows exist.
@@ -174,7 +174,7 @@ BEGIN
     'correction_entries',(SELECT count(*) FROM bakery_restore.correction_entries)
   ) INTO v_actual_counts;
   IF v_actual_counts IS DISTINCT FROM v_counts THEN
-    RETURN jsonb_build_object('restored',false,'reason','restored_counts_mismatch');
+    RETURN NULL;
   END IF;
 
   INSERT INTO bakery_restore.restore_events(digest,actor_id,counts)
@@ -202,13 +202,13 @@ BEGIN
 
   v_bad:=jsonb_set(v_snapshot,'{source_project_ref}',to_jsonb('different-project'::text),true);
   v_result:=bakery_next.restore_operational_snapshot_to_staging(v_bad);
-  IF v_result->>'restored' IS DISTINCT FROM 'false' THEN
+  IF v_result IS NOT NULL THEN
     RAISE EXCEPTION 'cross-project restore should fail closed';
   END IF;
 
   v_bad:=jsonb_set(v_snapshot,'{integrity,digest}',to_jsonb(repeat('0',64)),true);
   v_result:=bakery_next.restore_operational_snapshot_to_staging(v_bad);
-  IF v_result->>'restored' IS DISTINCT FROM 'false' THEN
+  IF v_result IS NOT NULL THEN
     RAISE EXCEPTION 'tampered snapshot should fail closed';
   END IF;
 
@@ -285,8 +285,7 @@ BEGIN
 
   -- A staging target is one-shot. Re-running the same restore cannot silently replace it.
   v_result:=bakery_next.restore_operational_snapshot_to_staging(v_snapshot);
-  IF v_result->>'restored' IS DISTINCT FROM 'false'
-    OR v_result->>'reason' IS DISTINCT FROM 'staging_not_empty' THEN
+  IF v_result IS NOT NULL THEN
     RAISE EXCEPTION 'restore into a non-empty staging target should fail closed';
   END IF;
 
