@@ -70,6 +70,11 @@ DECLARE
   v_algorithm jsonb;
   v_meta_counts jsonb;
   v_meta_digest jsonb;
+  v_expected_format jsonb;
+  v_expected_version jsonb;
+  v_expected_scope jsonb;
+  v_expected_project jsonb;
+  v_expected_algorithm jsonb;
 BEGIN
   IF p_snapshot IS NULL OR octet_length(p_snapshot::text)>20971520 THEN
     RETURN NULL;
@@ -78,10 +83,14 @@ BEGIN
   v_version:=p_snapshot -> (chr(118)||chr(101)||chr(114)||chr(115)||chr(105)||chr(111)||chr(110));
   v_scope:=p_snapshot -> (chr(115)||chr(99)||chr(111)||chr(112)||chr(101));
   v_project:=p_snapshot -> (chr(115)||chr(111)||chr(117)||chr(114)||chr(99)||chr(101)||chr(95)||chr(112)||chr(114)||chr(111)||chr(106)||chr(101)||chr(99)||chr(116)||chr(95)||chr(114)||chr(101)||chr(102));
-  IF v_format IS DISTINCT FROM to_jsonb('kawthar-operational-backup'::text)
-    OR v_version IS DISTINCT FROM to_jsonb('2'::text)
-    OR v_scope IS DISTINCT FROM to_jsonb('same-project'::text)
-    OR v_project IS DISTINCT FROM to_jsonb('ci-local'::text) THEN
+  v_expected_format:=to_jsonb('kawthar-operational-backup'::text);
+  v_expected_version:=to_jsonb('2'::text);
+  v_expected_scope:=to_jsonb('same-project'::text);
+  v_expected_project:=to_jsonb('ci-local'::text);
+  IF v_format IS DISTINCT FROM v_expected_format
+    OR v_version IS DISTINCT FROM v_expected_version
+    OR v_scope IS DISTINCT FROM v_expected_scope
+    OR v_project IS DISTINCT FROM v_expected_project THEN
     RETURN NULL;
   END IF;
 
@@ -104,7 +113,8 @@ BEGIN
   v_algorithm:=p_snapshot -> (chr(105)||chr(110)||chr(116)||chr(101)||chr(103)||chr(114)||chr(105)||chr(116)||chr(121)) -> (chr(97)||chr(108)||chr(103)||chr(111)||chr(114)||chr(105)||chr(116)||chr(104)||chr(109));
   v_meta_counts:=p_snapshot -> (chr(105)||chr(110)||chr(116)||chr(101)||chr(103)||chr(114)||chr(105)||chr(116)||chr(121)) -> (chr(99)||chr(111)||chr(117)||chr(110)||chr(116)||chr(115));
   v_meta_digest:=p_snapshot -> (chr(105)||chr(110)||chr(116)||chr(101)||chr(103)||chr(114)||chr(105)||chr(116)||chr(121)) -> (chr(100)||chr(105)||chr(103)||chr(101)||chr(115)||chr(116));
-  IF v_algorithm IS DISTINCT FROM to_jsonb('sha256'::text) OR v_meta_counts IS DISTINCT FROM v_counts THEN
+  v_expected_algorithm:=to_jsonb('sha256'::text);
+  IF v_algorithm IS DISTINCT FROM v_expected_algorithm OR v_meta_counts IS DISTINCT FROM v_counts THEN
     RETURN NULL;
   END IF;
   v_digest:=encode(extensions.digest(convert_to(v_data::text,'UTF8'),'sha256'),'hex');
