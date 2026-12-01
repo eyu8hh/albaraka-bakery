@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 768" role="img" aria-labelledby="title desc">
+<title id="title">مخبزة الكوثر</title><desc id="desc">شعار مخبزة الكوثر: رغيف خبز بين سنبلتي قمح ودبوس عجين، مع عبارة خبز طازج يومياً</desc>
+<defs>
+ <style>
+ .gold{fill:#D79A12}.brown{fill:#5A2A0B}.cream{fill:#FFF9E9}
+ .outline{fill:none;stroke:#D79A12;stroke-width:5}
+ .arabic{font-family:'IBM Plex Sans Arabic','Noto Naskh Arabic',serif;font-weight:800}
+ </style>
+</defs>
+<circle cx="384" cy="384" r="350" class="cream" stroke="#D79A12" stroke-width="8"/>
+<circle cx="384" cy="384" r="335" class="outline" stroke-width="4"/>
+<!-- wheat stems -->
+<g fill="none" stroke="#D79A12" stroke-width="5" stroke-linecap="round">
+ <path d="M205 472 C154 393 150 292 215 183"/>
+ <path d="M563 472 C614 393 618 292 553 183"/>
+</g>
+<g class="gold">
+ <path d="M204 443 Q158 428 151 387 Q192 395 204 443Z"/><path d="M181 399 Q139 379 143 339 Q178 352 181 399Z"/>
+ <path d="M166 351 Q133 321 147 284 Q177 309 166 351Z"/><path d="M169 302 Q145 264 169 232 Q191 265 169 302Z"/>
+ <path d="M185 254 Q172 213 207 188 Q218 224 185 254Z"/><path d="M204 218 Q207 177 249 163 Q246 202 204 218Z"/>
+ <path d="M564 443 Q610 428 617 387 Q576 395 564 443Z"/><path d="M587 399 Q629 379 625 339 Q590 352 587 399Z"/>
+ <path d="M602 351 Q635 321 621 284 Q591 309 602 351Z"/><path d="M599 302 Q623 264 599 232 Q577 265 599 302Z"/>
+ <path d="M583 254 Q596 213 561 188 Q550 224 583 254Z"/><path d="M564 218 Q561 177 519 163 Q522 202 564 218Z"/>
+</g>
+<!-- loaf -->
+<path d="M229 339 C245 278 310 243 384 242 C458 243 523 278 539 339 C555 400 506 431 384 431 C262 431 213 400 229 339Z" fill="#B95E22" stroke="#5A2A0B" stroke-width="7"/>
+<path d="M238 333 C270 280 327 258 384 258 C441 258 498 280 530 333 C491 365 277 365 238 333Z" fill="#E7A45A"/>
+<g fill="none" stroke="#FFF0C9" stroke-width="15" stroke-linecap="round">
+ <path d="M283 329 Q298 291 335 267"/><path d="M367 345 Q384 300 424 271"/><path d="M454 347 Q472 309 503 291"/>
+</g>
+<g fill="none" stroke="#8A4518" stroke-width="5" stroke-linecap="round">
+ <path d="M281 331 Q297 290 336 267"/><path d="M366 347 Q383 299 425 271"/><path d="M453 349 Q471 309 504 291"/>
+</g>
+<!-- rolling pin -->
+<g fill="#8B430F" stroke="#5A2A0B" stroke-width="4" stroke-linejoin="round">
+ <rect x="293" y="455" width="182" height="40" rx="8"/>
+ <path d="M293 465 H260 Q247 465 247 475 Q247 485 260 485 H293Z"/>
+ <path d="M475 465 H508 Q521 465 521 475 Q521 485 508 485 H475Z"/>
+</g>
+<text x="384" y="595" text-anchor="middle" class="arabic brown" font-size="77">مخبزة الكوثر</text>
+<text x="384" y="658" text-anchor="middle" class="arabic brown" font-size="39" font-weight="700">خبز طازج يومياً</text>
+</svg>
