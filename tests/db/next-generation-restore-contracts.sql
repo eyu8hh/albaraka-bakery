@@ -73,13 +73,13 @@ $policies$;
 
 CREATE TABLE bakery_next.restore_contract_config (
   backup_format text NOT NULL,
-  backup_version text NOT NULL,
+  backup_version integer NOT NULL,
   backup_scope text NOT NULL,
   source_project_ref text NOT NULL,
   checksum_algorithm text NOT NULL
 );
 INSERT INTO bakery_next.restore_contract_config
-VALUES ('kawthar-operational-backup','2','same-project','ci-local','sha256');
+VALUES ('kawthar-operational-backup',2,'same-project','ci-local','sha256');
 GRANT SELECT ON bakery_next.restore_contract_config TO authenticated;
 
 CREATE FUNCTION bakery_next.restore_operational_snapshot_to_staging(p_snapshot jsonb)
