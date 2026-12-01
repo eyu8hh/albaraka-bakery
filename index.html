@@ -354,11 +354,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
     </div>
     <div class="card">
       <h2>نسخة احتياطية</h2>
-      <p class="hint" style="margin-top:0">النسخة الاحتياطية الإضافية تُحفظ كنص يمكنك تنزيله أو الاحتفاظ به خارج الهاتف.</p>
+      <p class="hint" style="margin-top:0">هذه نسخة جزئية من بيانات التشغيل (الإعدادات والأيام وسجل الديون) فقط. لا تشمل المحلات أو تسليمات الخبز أو دفعات المحلات، ولذلك لا تُعد نسخة احتياطية كاملة.</p><p class="hint">تنبيه: استرجاع النص يستبدل بيانات التشغيل المشتركة الحالية، وقد يزامنها إلى الحساب السحابي بعد التأكيد. احتفظ بنسخة موثوقة قبل الاسترجاع ولا تستعمل ملفاً مجهول المصدر.</p>
       <textarea id="backup" spellcheck="false" aria-label="نسخة احتياطية"></textarea>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px">
-        <button id="bShow">عرض النسخة</button>
-        <button id="bLoad">استرجاع من النص</button>
+        <button id="bShow">إنشاء نسخة جزئية</button>
+        <button id="bLoad">استيراد نسخة جزئية</button>
       </div>
       <p class="hint" id="bMsg"></p>
     </div>
@@ -1236,10 +1236,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
 
   $('#bShow').addEventListener('click', function(){
     var t = $('#backup'); t.value = JSON.stringify(S); t.focus(); t.select();
-    $('#bMsg').textContent = 'انسخ هذا النص كاملا واحتفظ به.';
+    $('#bMsg').textContent = 'تم إنشاء نسخة جزئية من بيانات التشغيل. لا تشمل بيانات المحلات والتسليمات والمدفوعات.';
   });
   $('#bLoad').addEventListener('click', function(){
     var btn = $('#bLoad');
+    if (!btn.dataset.armed) $('#bMsg').textContent = 'تحذير: التأكيد سيستبدل بيانات التشغيل المشتركة الحالية، وقد يرسل البيانات المستوردة إلى السحابة.';
     armed(btn, function(){
       try {
         var o = JSON.parse($('#backup').value);
@@ -1247,11 +1248,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
         S = { settings:Object.assign({}, DEF.settings, o.settings), days:o.days, ledger:o.ledger };
         markDirty('settings'); Object.keys(S.days).forEach(function(k){ markDirty(monthOf(k)); }); S.ledger.forEach(function(e){ markDirty(monthOf(e.date)); });
         save(); refreshDay(); renderBadge(); renderSettings();
-        $('#bMsg').textContent = 'تم الاسترجاع.';
+        $('#bMsg').textContent = 'تم استرجاع بيانات التشغيل الجزئية؛ تحقق من المزامنة. بيانات المحلات مستقلة ولم يشملها هذا الملف.';
       } catch(e){
         $('#bMsg').textContent = 'النص غير صالح. الصق النسخة الاحتياطية كاملة.';
       }
-    });
+    }, 'تأكيد الاستبدال؟');
   });
 
   /* ---------- workers ---------- */
