@@ -51,14 +51,14 @@ CREATE TABLE bakery_restore.restore_events (
   digest text NOT NULL CHECK(digest ~ '^[0-9a-f]{64}
 
 CREATE TABLE bakery_next.restore_contract_config (
-  backup_format jsonb NOT NULL,
-  backup_version jsonb NOT NULL,
-  backup_scope jsonb NOT NULL,
-  source_project_ref jsonb NOT NULL,
-  checksum_algorithm jsonb NOT NULL
+  backup_format text NOT NULL,
+  backup_version text NOT NULL,
+  backup_scope text NOT NULL,
+  source_project_ref text NOT NULL,
+  checksum_algorithm text NOT NULL
 );
 INSERT INTO bakery_next.restore_contract_config
-VALUES ('"kawthar-operational-backup"'::jsonb,'"2"'::jsonb,'"same-project"'::jsonb,'"ci-local"'::jsonb,'"sha256"'::jsonb);
+VALUES ('kawthar-operational-backup','2','same-project','ci-local','sha256');
 GRANT SELECT ON bakery_next.restore_contract_config TO authenticated;
 
 CREATE FUNCTION bakery_next.restore_operational_snapshot_to_staging(p_snapshot jsonb)
@@ -94,7 +94,8 @@ BEGIN
   v_version:=p_snapshot -> (chr(118)||chr(101)||chr(114)||chr(115)||chr(105)||chr(111)||chr(110));
   v_scope:=p_snapshot -> (chr(115)||chr(99)||chr(111)||chr(112)||chr(101));
   v_project:=p_snapshot -> (chr(115)||chr(111)||chr(117)||chr(114)||chr(99)||chr(101)||chr(95)||chr(112)||chr(114)||chr(111)||chr(106)||chr(101)||chr(99)||chr(116)||chr(95)||chr(114)||chr(101)||chr(102));
-  SELECT backup_format,backup_version,backup_scope,source_project_ref,checksum_algorithm
+  SELECT to_jsonb(backup_format),to_jsonb(backup_version),to_jsonb(backup_scope),
+         to_jsonb(source_project_ref),to_jsonb(checksum_algorithm)
     INTO v_expected_format,v_expected_version,v_expected_scope,v_expected_project,v_expected_algorithm
   FROM bakery_next.restore_contract_config;
   IF v_format IS DISTINCT FROM v_expected_format
