@@ -850,7 +850,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function shopHistory(shop){
     const ds=cloud.deliveries.filter(v=>v.shop_id===shop.id);
     const ps=cloud.payments.filter(v=>v.shop_id===shop.id);
-    const rows=ds.map(v=>({at:v.delivered_at,html:'<span class="tag debt">تسليم</span> '+esc(String(v.quantity))+' خبزة × '+m(Number(v.unit_price_riyal))+' = <b>'+money(Number(v.total_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:'<button data-edit-delivery="'+v.id+'">تعديل</button><button class="x" data-del-delivery="'+v.id+'">حذف</button>'})).concat(ps.map(v=>({at:v.paid_at,html:'<span class="tag pay">دفعة</span> <b>'+money(Number(v.amount_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:'<button data-edit-payment="'+v.id+'">تعديل</button><button class="x" data-del-payment="'+v.id+'">حذف</button>'}))).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+    const rows=ds.map(v=>({at:v.delivered_at,html:'<span class="tag debt">تسليم</span> '+esc(String(v.quantity))+' خبزة × '+m(Number(v.unit_price_riyal))+' = <b>'+money(Number(v.total_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:''})).concat(ps.map(v=>({at:v.paid_at,html:'<span class="tag pay">دفعة</span> <b>'+money(Number(v.amount_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:''}))).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
     if(!rows.length)return '<p class="hint">لا توجد عمليات مسجلة لهذا المحل.</p>';
     return rows.slice(0,30).map(v=>'<div class="line"><div>'+v.html+'<small>'+new Date(v.at).toLocaleString('ar-MA',{dateStyle:'medium',timeStyle:'short'})+'</small><div class="chips">'+v.actions+'</div></div></div>').join('');
   }
@@ -873,9 +873,9 @@ button:disabled{opacity:.56;cursor:not-allowed}
   $('#shopsList').addEventListener('click',async e=>{
     const edit=e.target.closest('[data-shop-edit]'); if(edit){const x=cloud.shops.find(v=>v.id===edit.dataset.shopEdit);const name=prompt('الاسم الجديد للمحل:',x.name);if(name===null)return;if(!name.trim())return alert('اكتب اسماً صحيحاً.');const {error}=await sb.from('bakery_shops').update({name:name.trim()}).eq('id',x.id);if(error)alert('تعذّر تعديل الاسم.');else await loadShops();return;}
     const t=e.target.closest('[data-shop-toggle]'); if(t){const x=cloud.shops.find(v=>v.id===t.dataset.shopToggle);const {error}=await sb.from('bakery_shops').update({is_active:!x.is_active}).eq('id',x.id);if(error)alert('تعذّر تحديث حالة المحل.');else await loadShops();return;}
-    const de=e.target.closest('[data-del-delivery]');if(de){if(!confirm('هل تريد حذف عملية التسليم هذه؟'))return;const {error}=await sb.from('bakery_shop_deliveries').delete().eq('id',de.dataset.delDelivery);if(error)alert('تعذّر حذف التسليم.');else await loadShops();return;}
+    // Historical shop delivery records cannot be deleted.
     const ep=e.target.closest('[data-edit-delivery]');if(ep){const x=cloud.deliveries.find(v=>v.id===ep.dataset.editDelivery);if(!x)return;const qtyRaw=prompt('الكمية الصحيحة بالخبز:',String(x.quantity));if(qtyRaw===null)return;const qty=Number(qtyRaw);if(!Number.isInteger(qty)||qty<1)return alert('أدخل كمية صحيحة.');const priceRaw=prompt('ثمن الخبزة بالريال:',String(x.unit_price_riyal));if(priceRaw===null)return;const price=Number(priceRaw);if(!Number.isSafeInteger(price)||price<1)return alert('أدخل ثمناً صحيحاً بالريال الكامل.');const {error}=await sb.from('bakery_shop_deliveries').update({quantity:qty,unit_price_riyal:price}).eq('id',x.id);if(error)alert('تعذّر تعديل التسليم.');else await loadShops();return;}
-    const dp=e.target.closest('[data-del-payment]');if(dp){if(!confirm('هل تريد حذف هذه الدفعة؟'))return;const {error}=await sb.from('bakery_shop_payments').delete().eq('id',dp.dataset.delPayment);if(error)alert('تعذّر حذف الدفعة.');else await loadShops();return;}
+    // Historical shop payment records cannot be deleted.
     const xp=e.target.closest('[data-edit-payment]');if(xp){const x=cloud.payments.find(v=>v.id===xp.dataset.editPayment);if(!x)return;const amountRaw=prompt('المبلغ الصحيح بالريال:',String(x.amount_riyal));if(amountRaw===null)return;const amount=Number(amountRaw);if(!Number.isSafeInteger(amount)||amount<1)return alert('أدخل مبلغاً صحيحاً بالريال الكامل.');const {error}=await sb.from('bakery_shop_payments').update({amount_riyal:amount}).eq('id',x.id);if(error)alert('تعذّر تعديل الدفعة.');else await loadShops();return;}
     const d=e.target.closest('[data-delivery]');if(d){const id=d.dataset.delivery,qty=Number($('[data-delivery-qty="'+id+'"]').value);if(!Number.isInteger(qty)||qty<1){alert('أدخل كمية خبز صحيحة.');return;}const price=Number(S.settings.shopPrice||0);if(!Number.isSafeInteger(price)||price<1){alert('حدد ثمناً صحيحاً بالريال الكامل من الإعدادات.');return;}const {error}=await sb.from('bakery_shop_deliveries').insert({shop_id:id,quantity:qty,unit_price_riyal:price,created_by:cloud.uid});if(error)alert('تعذّر تسجيل التسليم.');else await loadShops();return;}
     const p=e.target.closest('[data-payment]');if(p){const id=p.dataset.payment,amount=Number($('[data-payment-amount="'+id+'"]').value);if(!Number.isSafeInteger(amount)||amount<1){alert('أدخل مبلغاً صحيحاً بالريال الكامل.');return;}const {error}=await sb.from('bakery_shop_payments').insert({shop_id:id,amount_riyal:amount,created_by:cloud.uid});if(error)alert('تعذّر تسجيل الدفعة.');else await loadShops();}
@@ -1081,7 +1081,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var d = D();
     $('#chargeList').innerHTML = d.charges.length ? d.charges.map(function(c){
       return '<div class="item"><span class="grow">' + esc(c.label) + '</span><span class="n">' + m(c.amt) + ' ريال</span>' +
-        '<button class="x" data-del-charge="' + c.id + '" aria-label="حذف">×</button></div>';
+        '</div>';
     }).join('') : '<p class="hint" style="margin:0">لا مصاريف بعد. أضف غازا أو زيتا أو أي شيء اشتريته من الخزنة.</p>';
   }
 
@@ -1092,7 +1092,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       return '<div class="item"><span class="grow"><span class="tag ' + (isDebt ? 'debt' : 'pay') + '">' + (isDebt ? 'دين' : 'استرجاع') + '</span>' + esc(e.name) +
         (isDebt ? '<small>' + m(e.loaves || 0) + ' خبزة</small>' : '') + '</span>' +
         '<span class="n ' + (isDebt ? 'neg' : 'pos') + '">' + m(e.amt) + ' ريال</span>' +
-        '<button class="x" data-del-led="' + e.id + '" aria-label="حذف">×</button></div>';
+        '</div>';
     }).join('');
     var names = balances().map(function(p){ return '<option value="' + esc(p.name) + '">'; }).join('');
     $('#names').innerHTML = names;
@@ -1102,7 +1102,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var d = D(), rn = {}; REASONS.forEach(function(r){ rn[r[0]] = r[1]; });
     $('#wasteList').innerHTML = d.waste.map(function(w){
       return '<div class="item"><span class="grow"><span class="tag debt">' + rn[w.reason] + '</span></span>' +
-        '<span class="n">' + m(w.n) + ' خبزة</span><button class="x" data-del-waste="' + w.id + '" aria-label="حذف">×</button></div>';
+        '<span class="n">' + m(w.n) + ' خبزة</span></div>';
     }).join('');
     var tot = d.waste.reduce(function(a, w){ return a + w.n; }, 0);
     $('#wasteLine').innerHTML = tot > 0 ? 'المجموع: ' + m(tot) + ' خبزة، قيمتها ' + money(tot * (d.price || S.settings.price)) + ' تُخصم من الصافي' : '';
@@ -1199,7 +1199,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if(x.kind==='house_cash') detail+=' · '+m(x.amount)+' ريال';
       if(x.kind==='owner_bread'||x.kind==='house_bread'||x.kind==='worker_internal') detail+=' · '+m(x.loaves)+' خبزة';
       if(x.name) detail+=' · '+esc(x.name);
-      return '<div class="item"><span class="grow">'+detail+'</span><button class="x" data-del-extra="'+x.id+'" aria-label="حذف الحركة">×</button></div>';
+      return '<div class="item"><span class="grow">'+detail+'</span></div>';
     }).join(''):'<p class="hint">لا توجد حركات مسجلة لهذا اليوم.</p>';
     var cash=c.ownerCash-c.houseCash, bread=c.ownerBreadVal+c.houseBreadVal+c.workerInternalVal;
     $('#extrasImpact').innerHTML=(cash>=0?'+ ':'− ')+m(Math.abs(cash))+' ريال نقداً · − '+m(bread)+' ريال قيمة الخبز';
@@ -1239,12 +1239,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var loaves=num($('#workerUseQty').value);if(loaves<=0){flag($('#workerUseQty'));return;}
     if(addExtra('worker_internal',{loaves:loaves,name:$('#workerUseName').value.trim()})){ $('#workerUseName').value='';$('#workerUseQty').value='';}
   });
-  $('#extrasList').addEventListener('click',function(e){
-    var b=e.target.closest('[data-del-extra]');if(!b)return;
-    var d=D();if(d.closed){alert('أعد فتح اليوم قبل التعديل.');return;}
-    d.extras=d.extras.filter(function(x){return x.id!==b.dataset.delExtra;});
-    commit();
-  });
+  // Cash/bread movement records are append-only; no delete handler is registered.
 
   function renderBadge(){
     var t = totalOpen(), b = $('#badge');
@@ -1260,7 +1255,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       return '<div class="item"><span class="grow"><span class="tag ' + (isDebt ? 'debt' : 'pay') + '">' + (isDebt ? 'دين' : 'استرجاع') + '</span>' + esc(fmtDate(e.date)) +
         (isDebt ? '<small>' + m(e.loaves || 0) + ' خبزة</small>' : '') + '</span>' +
         '<span class="n ' + (isDebt ? 'neg' : 'pos') + '">' + m(e.amt) + ' ريال</span>' +
-        (locked ? '' : '<button class="x" data-del-led="' + e.id + '" aria-label="حذف">×') + '</div>';
+        '</div>';
     }).join('');
     var open = p.bal > 0.004, dayClosed = !!(S.days[cur] && S.days[cur].closed);
     return '<div class="card person" data-name="' + esc(p.name) + '"><div class="ph"><b>' + esc(p.name) + '</b>' +
@@ -1375,11 +1370,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   $('#cAdd').addEventListener('click', addCharge);
   $('#cAmt').addEventListener('keydown', function(e){ if (e.key === 'Enter') addCharge(); });
 
-  $('#chargeList').addEventListener('click', function(e){
-    var b = e.target.closest('[data-del-charge]'); if (!b) return;
-    var d = D(); d.charges = d.charges.filter(function(c){ return c.id !== b.dataset.delCharge; });
-    renderCharges(); commit();
-  });
+  // Operational and financial records are append-only: no delete action is exposed.
 
   $('#dType').addEventListener('click', function(e){
     var b = e.target.closest('[data-t]'); if (!b) return;
@@ -1402,21 +1393,9 @@ button:disabled{opacity:.56;cursor:not-allowed}
   $('#dAdd').addEventListener('click', addEntry);
   $('#dVal').addEventListener('keydown', function(e){ if (e.key === 'Enter') addEntry(); });
 
-  function delEntry(id){
-    var entry=S.ledger.find(function(e){return e.id===id;});
-    if(!entry)return;
-    if(S.days[entry.date] && S.days[entry.date].closed){alert('لا يمكن حذف حركة مرتبطة بيوم مغلق. أعد فتح اليوم أولا.');return;}
-    S.ledger = S.ledger.filter(function(e){ return e.id !== id; });
-    renderDList(); commit();
-    if (tab === 'debts') renderDebts();
-  }
-  $('#dList').addEventListener('click', function(e){
-    var b = e.target.closest('[data-del-led]'); if (b) delEntry(b.dataset.delLed);
-  });
-
+  // Debt and repayment ledger entries are append-only; never delete posted entries.
+  $('#dList').addEventListener('click', function(e){});
   $('#t-debts').addEventListener('click', function(e){
-    var del = e.target.closest('[data-del-led]');
-    if (del){ delEntry(del.dataset.delLed); return; }
     var r = e.target.closest('[data-repay]');
     if (r){
       var card = r.closest('.person'), name = card.dataset.name;
@@ -1613,11 +1592,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
   $('#wAdd').addEventListener('click', addWaste);
   $('#wVal').addEventListener('keydown', function(e){ if (e.key === 'Enter') addWaste(); });
-  $('#wasteList').addEventListener('click', function(e){
-    var b = e.target.closest('[data-del-waste]'); if (!b) return;
-    var d = D(); d.waste = d.waste.filter(function(w){ return w.id !== b.dataset.delWaste; });
-    renderWaste(); commit();
-  });
+  // Cancelled bread records remain in history; corrections are recorded separately.
 
   /* ---------- close day ---------- */
   function showOk(t){
