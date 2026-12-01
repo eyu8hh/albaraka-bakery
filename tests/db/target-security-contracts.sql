@@ -342,6 +342,13 @@ BEGIN
   INSERT INTO bakery_next.debt_entries(id,customer_label,amount_riyal,entry_kind,created_by)
   VALUES('00000000-0000-4000-8000-000000000021','Test customer',200,'debt',auth.uid());
 
+  BEGIN
+    INSERT INTO bakery_next.correction_entries(target_type,target_id,business_date,amount_delta_riyal,reason,created_by)
+    VALUES('debt_entry','00000000-0000-4000-8000-000000000021',today,-10,'worker must not correct',auth.uid());
+    RAISE EXCEPTION 'Seller must not create owner-only correction entries';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
   INSERT INTO bakery_next.attendance(business_date,worker_id) VALUES(today,auth.uid());
   INSERT INTO bakery_next.shift_decisions(business_date,worker_id,decision,wage_riyal)
   VALUES(today,auth.uid(),'full',1);
