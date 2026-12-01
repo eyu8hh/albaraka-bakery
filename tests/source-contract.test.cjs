@@ -54,6 +54,11 @@ test('owner and seller retain distinct home tabs with shared role acceptance', (
   assert.match(html, /if\(role==='owner'\) setTab\('shops'\); else setTab\('day'\);/);
 });
 
+test('seller duration placeholder remains unselected instead of silently recording a half day', () => {
+  assert.match(html, /duration=i\\.value==='full'\\?'full':i\\.value==='half'\\?'half':''/);
+  assert.match(html, /!\['half','full'\]\.includes\(seller\.duration\)/);
+});
+
 test('daily close still requires bread activity and a physical cash count', () => {
   assert.match(html, /if \(c\.n <= 0\)/);
   assert.match(html, /else if \(c\.counted === null\)/);
