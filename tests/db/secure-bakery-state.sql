@@ -71,7 +71,6 @@ BEGIN
   END IF;
   IF (v_payload->'days'->v_today) ? 'snap' THEN RAISE EXCEPTION 'seller must not receive historical payroll snapshots'; END IF;
   IF v_payload->'settings' ? 'shopPrice' THEN RAISE EXCEPTION 'seller must not receive owner-only settings'; END IF;
-  IF jsonb_object_length(v_payload->'ledger') IS NOT NULL THEN NULL; END IF;
   IF jsonb_array_length(v_payload->'ledger')<>1 THEN RAISE EXCEPTION 'seller must receive the debt ledger'; END IF;
 
   v_expected:=(v_state->>'updated_at')::timestamptz;
