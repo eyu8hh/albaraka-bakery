@@ -251,6 +251,9 @@ BEGIN
       RAISE EXCEPTION 'today operation is required' USING ERRCODE='22023';
     END IF;
     v_old_day := COALESCE(v_current->'days'->v_today,'{}'::jsonb);
+    IF NOT (v_new_day ? 'snap') AND (v_old_day ? 'snap') THEN
+      v_new_day := v_new_day || jsonb_build_object('snap',v_old_day->'snap');
+    END IF;
 
     FOREACH v_field IN ARRAY ARRAY['charges','waste','extras','charityEntries']
     LOOP
@@ -293,7 +296,7 @@ BEGIN
       WHERE NOT (v_old_ledger @> jsonb_build_array(entry.value))
     LOOP
       IF v_item->>'date' IS DISTINCT FROM v_today
-         OR v_item->>'type' NOT IN ('debt','pay')
+         OR COALESCE(v_item->>'type','') NOT IN ('debt','pay')
          OR COALESCE(v_item->>'name','') = ''
          OR COALESCE((v_item->>'amt')::numeric,0) <= 0 THEN
         RAISE EXCEPTION 'seller may append only valid debt/payment entries dated today' USING ERRCODE='42501';
