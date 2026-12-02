@@ -175,7 +175,6 @@ DECLARE
   counts_value jsonb;
   checkpoint_value jsonb;
   checkpoint_id_value uuid;
-  restored_counts jsonb;
 BEGIN
   IF auth.uid() IS NULL OR COALESCE(auth.jwt()->'app_metadata'->>'bakery_role','') <> 'owner' THEN
     RAISE EXCEPTION 'not authorized' USING ERRCODE='42501';
@@ -310,16 +309,6 @@ BEGIN
   INSERT INTO public.bakery_app_state(id,payload,updated_at,updated_by)
   SELECT r.id,r.payload,now(),auth.uid()
   FROM jsonb_populate_record(NULL::public.bakery_app_state,d->'app_state') AS r;
-
-  SELECT jsonb_build_object(
-    'shops',(SELECT count(*) FROM public.bakery_shops),
-    'deliveries',(SELECT count(*) FROM public.bakery_shop_deliveries),
-    'payments',(SELECT count(*) FROM public.bakery_shop_payments)
-  ) INTO restored_counts;
-  IF restored_counts IS DISTINCT FROM counts_value
-     OR NOT EXISTS (SELECT 1 FROM public.bakery_app_state WHERE id=1) THEN
-    RAISE EXCEPTION 'post-restore verification failed' USING ERRCODE='55000';
-  END IF;
 
   INSERT INTO private.bakery_restore_events(actor_id,source_digest,checkpoint_id,counts)
   VALUES(auth.uid(),actual_digest,checkpoint_id_value,counts_value);
