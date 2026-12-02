@@ -529,13 +529,15 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
       <h2>النسخ الاحتياطي والاستعادة</h2>
       
       
-      <p class="hint" id="backupReminder" role="status" aria-live="polite">تذكير تنزيل تصدير البيانات كل 3 أيام — خاص بهذا الجهاز، ولا يغني التصدير الحالي عن استعادة كاملة مجرّبة</p>
-      <textarea id="backup" spellcheck="false" aria-label="ملف النسخة الاحتياطية الجزئية القديمة"></textarea>
+      <p class="hint" id="backupReminder" role="status" aria-live="polite">تذكير دوري لتنزيل نسخة سحابية كاملة قابلة للتحقق والاستعادة.</p>
+      <input id="backupFile" type="file" accept="application/json,.json" aria-label="اختيار ملف النسخة الاحتياطية" style="margin:8px 0">
+      <textarea id="backup" spellcheck="false" aria-label="معاينة النسخة الاحتياطية" placeholder="ستظهر هنا معاينة الملف بعد اختياره." readonly></textarea>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px">
-        <button id="bShow" class="primary">تنزيل تصدير البيانات</button>
-        <button id="bLoad" disabled title="الاسترجاع الكامل قيد التجهيز">الاسترجاع الكامل قيد التجهيز</button>
+        <button id="bShow" class="primary">تنزيل نسخة سحابية كاملة</button>
+        <button id="bLoad" disabled>استعادة النسخة المحددة</button>
       </div>
-      <p class="hint" id="bMsg"></p>
+      <button id="bDownloadCheckpoint" hidden style="width:100%;margin-top:8px">تنزيل نقطة الرجوع قبل آخر استعادة</button>
+      <p class="hint" id="bMsg" role="status" aria-live="polite"></p>
     </div>
   </section>
 </div>
@@ -549,6 +551,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
 (function(){
   var KEY = 'bakery_v1';
   var BASE_KEY = KEY + '_cloud_base';
+  var FINANCIAL_TOMBSTONES_KEY = KEY + '_financial_tombstones_v1';
   var compensationMigrationNeeded=false;
   var DEF = { settings:{price:40, shopPrice:34, dough:10, cook:10, doughPerLoaf:5, cookPerLoaf:5, compensationModel:"per-loaf-v1", seller:1000, float:8200, openingBalanceInitialized:false}, days:{}, ledger:[], workerNames:[] };
   function asList(value){
@@ -721,6 +724,32 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
   function storeCloudBase(value){
     try{localStorage.setItem(BASE_KEY,JSON.stringify(value));}catch(e){}
   }
+  function readFinancialTombstones(){
+    try{var value=JSON.parse(localStorage.getItem(FINANCIAL_TOMBSTONES_KEY)||'[]');return Array.isArray(value)?value.filter(function(x){return x&&typeof x.collection==='string'&&typeof x.id==='string'&&typeof x.date==='string';}):[];}catch(e){return [];}
+  }
+  function storeFinancialTombstones(value){
+    try{localStorage.setItem(FINANCIAL_TOMBSTONES_KEY,JSON.stringify(value));return true;}catch(e){return false;}
+  }
+  function rememberFinancialDeletions(entries){
+    var all=readFinancialTombstones(),seen=new Set(all.map(function(x){return x.collection+'|'+x.date+'|'+x.id;}));
+    entries.forEach(function(entry){var key=entry.collection+'|'+entry.date+'|'+entry.id;if(!seen.has(key)){all.push(entry);seen.add(key);}});
+    return storeFinancialTombstones(all);
+  }
+  function applyFinancialTombstones(value,tombstones){
+    var out=cloneState(value);
+    (tombstones||[]).forEach(function(entry){
+      if(entry.collection==='ledger'){out.ledger=(out.ledger||[]).filter(function(x){return String(x.id)!==entry.id;});return;}
+      var day=out.days&&out.days[entry.date];if(!day)return;
+      if(entry.collection==='legacyCharity'){day.charity=0;return;}
+      if(Array.isArray(day[entry.collection]))day[entry.collection]=day[entry.collection].filter(function(x){return String(x.id)!==entry.id;});
+    });
+    return out;
+  }
+  function clearTombstonesAlreadyAbsent(remote){
+    var pending=readFinancialTombstones();if(!pending.length)return;
+    var cleaned=applyFinancialTombstones(remote,pending);
+    if(sameState(cleaned,remote))storeFinancialTombstones([]);
+  }
   function mergeLocalAdditions(local,remote){
     if(Array.isArray(local)&&Array.isArray(remote)){
       var keyed=local.concat(remote).every(function(x){return x&&typeof x==='object'&&x.id!==undefined;});
@@ -805,7 +834,8 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     if (!cloud.ok || cloud.flushing) return;
     cloud.lastFlushError=false;
     cloud.flushing=true;
-    var sentRevision=cloud.revision, sent=cloneState(S), sentBase=cloud.base?cloneState(cloud.base):cloneState(S);
+    var sentRevision=cloud.revision, sent=applyFinancialTombstones(cloneState(S),readFinancialTombstones()), sentBase=cloud.base?cloneState(cloud.base):cloneState(S);
+    S=normalizeState(sent);
     try{
       const {data,error}=await sb.rpc('save_bakery_app_state',{p_payload:sent,p_expected_updated_at:cloud.version});
       if(error){cloud.lastFlushError=true;setSync('تعذّر الحفظ السحابي — بيانات هذا الهاتف محفوظة محلياً');return;}
@@ -814,6 +844,16 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
         const {data:latest,error:latestError}=await sb.rpc('get_bakery_app_state');
         if(latestError||!latest){cloud.lastFlushError=true;setSync('حُفظت البيانات، لكن تعذّر تحديث رقم المزامنة.');return;}
         cloud.version=latest.updated_at;
+        var tombstonesAfterSave=readFinancialTombstones();
+        var cleanLatest=applyFinancialTombstones(latest.payload||{},tombstonesAfterSave);
+        if(!sameState(cleanLatest,latest.payload||{})){
+          S=normalizeState(cleanLatest);
+          cloud.base=cloneState(latest.payload||{});storeCloudBase(cloud.base);
+          cloud.syncedRevision=sentRevision;cloud.revision++;
+          try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+          setSync('تم تثبيت الحذف؛ جارٍ تأكيده في الحساب المشترك…');scheduleFlush(150);return;
+        }
+        if(tombstonesAfterSave.length)storeFinancialTombstones([]);
         if(!sameState(latest.payload||{},sent)){
           S=normalizeState(mergeThreeWay(sent,S,latest.payload||{}));
           cloud.base=cloneState(latest.payload||{}); storeCloudBase(cloud.base); cloud.syncedRevision=cloud.revision;
@@ -826,7 +866,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
       }
       const {data:remote,error:readError}=await sb.rpc('get_bakery_app_state');
       if(readError||!remote){cloud.lastFlushError=true;setSync('تعارض في الحفظ؛ احتفظ بنسخة احتياطية قبل المتابعة');return;}
-      S=normalizeState(cloud.unbasedOffline?mergeLocalAdditions(S,remote.payload||{}):mergeThreeWay(sentBase,S,remote.payload||{}));
+      S=normalizeState(applyFinancialTombstones(cloud.unbasedOffline?mergeLocalAdditions(S,remote.payload||{}):mergeThreeWay(sentBase,S,remote.payload||{}),readFinancialTombstones()));
       cloud.unbasedOffline=false;
       cloud.version=remote.updated_at; cloud.base=cloneState(remote.payload||{}); storeCloudBase(cloud.base); cloud.syncedRevision=cloud.revision;
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
@@ -883,9 +923,10 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
       var previousBase=readCloudBase();
       if(cloud.role==='seller'&&previousBase)previousBase=filterSellerState(previousBase);
       var hasRecoverableLocalChanges=previousBase?!sameState(localState,previousBase):!sameState(localState,normalizeState(DEF));
-      S=previousBase
-        ? normalizeState(mergeThreeWay(previousBase,localState,remoteState))
-        : normalizeState(mergeLocalAdditions(localState,remoteState));
+      S=normalizeState(applyFinancialTombstones(previousBase
+        ? mergeThreeWay(previousBase,localState,remoteState)
+        : mergeLocalAdditions(localState,remoteState),readFinancialTombstones()));
+      clearTombstonesAlreadyAbsent(remoteState);
       cloud.version=data.updated_at; cloud.base=cloneState(remoteState); storeCloudBase(remoteState);
       cloud.syncedRevision=cloud.revision;
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
@@ -1010,7 +1051,8 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
       const {data,error}=await sb.rpc('get_bakery_app_state');
       if(error||!data||!data.payload||!data.updated_at||data.updated_at===cloud.version)return;
       var remoteState=normalizeState(data.payload),base=cloud.base?cloneState(cloud.base):normalizeState(DEF);
-      S=normalizeState(mergeThreeWay(base,S,remoteState));
+      S=normalizeState(applyFinancialTombstones(mergeThreeWay(base,S,remoteState),readFinancialTombstones()));
+      clearTombstonesAlreadyAbsent(remoteState);
       cloud.base=cloneState(remoteState);storeCloudBase(cloud.base);cloud.version=data.updated_at;cloud.syncedRevision=cloud.revision;
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
       if(!sameState(S,remoteState)){cloud.revision++;scheduleFlush(150);}
@@ -1839,9 +1881,9 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     var el=$('#backupReminder'); if(!el || cloud.role!=='owner') return;
     var last=0;
     try{last=Number(localStorage.getItem('kawthar_last_export_at')||0);}catch(e){}
-    if(!last){el.textContent='حان وقت تنزيل تصدير البيانات؛ لم تُسجّل عملية تنزيل على هذا الجهاز بعد. التصدير الحالي لا يوفّر استعادة كاملة مجرّبة.';return;}
+    if(!last){el.textContent='حان وقت تنزيل نسخة سحابية كاملة؛ لم يُسجّل تنزيل على هذا الجهاز بعد.';return;}
     var elapsed=Date.now()-last,remaining=72*60*60*1000-elapsed;
-    if(remaining<=0){el.textContent='حان موعد تنزيل تصدير البيانات — مرّت 3 أيام أو أكثر منذ آخر تنزيل على هذا الجهاز. التصدير الحالي لا يوفّر استعادة كاملة مجرّبة.';return;}
+    if(remaining<=0){el.textContent='حان موعد تنزيل نسخة سحابية كاملة — مرّت 3 أيام أو أكثر منذ آخر تنزيل على هذا الجهاز.';return;}
     var hours=Math.ceil(remaining/3600000);
     el.textContent='موعد التذكير التالي بعد نحو '+hours+' ساعة. آخر تنزيل: '+new Date(last).toLocaleString('ar-MA')+'.';
   }
@@ -1964,6 +2006,12 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     while(ancestor&&ancestor.supersedes){var previous=list.find(function(x){return String(x.id)===String(ancestor.supersedes);});if(!previous)break;related.push(String(previous.id));ancestor=previous;}
     var changed=true;
     while(changed){changed=false;list.forEach(function(x){if(x&&x.supersedes&&related.indexOf(String(x.supersedes))>=0&&related.indexOf(String(x.id))<0){related.push(String(x.id));changed=true;}});}
+    var deletionMarkers=related.map(function(recordId){return {collection:collection,date:cur,id:recordId};});
+    if(collection==='outsideWorkBread'){
+      S.ledger.forEach(function(entry){if(entry&&entry.source==='outside_work_bread'&&related.indexOf(String(entry.sourceId))>=0)deletionMarkers.push({collection:'ledger',date:String(entry.date||cur),id:String(entry.id)});});
+    }
+    if(collection==='ledger')deletionMarkers=related.map(function(recordId){return {collection:'ledger',date:cur,id:recordId};});
+    if(!rememberFinancialDeletions(deletionMarkers)){alert('تعذّر تثبيت علامات الحذف على هذا الهاتف؛ لم تُحذف السجلات.');return;}
     if(collection==='outsideWorkBread')S.ledger=S.ledger.filter(function(x){return !(x.source==='outside_work_bread'&&related.indexOf(String(x.sourceId))>=0);});
     for(var ri=list.length-1;ri>=0;ri--)if(list[ri]&&related.indexOf(String(list[ri].id))>=0)list.splice(ri,1);
     var saved=commit();renderDList();renderDebts();renderCharges();renderCharity();renderWaste();renderOutsideWorkBread();renderExtras();
@@ -2020,56 +2068,91 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     i.addEventListener((key==='price'||key==='shopPrice'||key==='doughPerLoaf'||key==='cookPerLoaf')?'change':'input',persist);
   });
 
+  var pendingBakeryBackup=null;
+  function backupSummary(snapshot){
+    if(!snapshot||snapshot.format!=='kawthar-bakery-backup'||snapshot.version!==1||snapshot.scope!=='same-project'||snapshot.source_project_ref!=='svbrddhkhoqwztwxlbhj')throw new Error('صيغة النسخة أو مصدرها غير مدعومين لهذه المخبزة.');
+    var data=snapshot.data,integrity=snapshot.integrity;
+    if(!data||!data.app_state||!data.app_state.payload||!data.app_state.payload.settings||!data.app_state.payload.days||!Array.isArray(data.app_state.payload.ledger)||!Array.isArray(data.shops)||!Array.isArray(data.deliveries)||!Array.isArray(data.payments))throw new Error('ملف النسخة ناقص أو بنيته غير صحيحة.');
+    if(!integrity||integrity.algorithm!=='sha256'||!integrity.digest||!integrity.counts)throw new Error('بيانات التحقق من سلامة النسخة غير موجودة.');
+    if(integrity.counts.shops!==data.shops.length||integrity.counts.deliveries!==data.deliveries.length||integrity.counts.payments!==data.payments.length)throw new Error('أعداد السجلات لا تطابق بيان النسخة.');
+    return 'تاريخ النسخة: '+new Date(snapshot.created_at).toLocaleString('ar-MA')+'\\nأيام التشغيل: '+Object.keys(data.app_state.payload.days).length+'\\nالمحلات: '+data.shops.length+'\\nالتسليمات: '+data.deliveries.length+'\\nالدفعات: '+data.payments.length+'\\nالمصدر: مخبزة الكوثر — نفس مشروع Supabase';
+  }
+  $('#backupFile').addEventListener('change',function(){
+    pendingBakeryBackup=null;$('#bLoad').disabled=true;$('#backup').value='';
+    var file=this.files&&this.files[0];if(!file){$('#bMsg').textContent='';return;}
+    if(file.size>20*1024*1024){$('#bMsg').textContent='حجم الملف يتجاوز الحد المسموح (20 MB).';return;}
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var parsed=JSON.parse(String(reader.result||'')),summary=backupSummary(parsed);
+        pendingBakeryBackup=parsed;$('#backup').value=summary;$('#bLoad').disabled=false;
+        $('#bMsg').textContent='تم فحص بنية الملف مبدئياً. سيعيد الخادم التحقق من البصمة والبيانات قبل أي تغيير.';
+      }catch(error){$('#bMsg').textContent=error.message||'تعذرت قراءة ملف النسخة.';}
+    };
+    reader.onerror=function(){$('#bMsg').textContent='تعذرت قراءة الملف من الجهاز.';};
+    reader.readAsText(file);
+  });
   $('#bShow').addEventListener('click', async function(){
-    var btn=$('#bShow'), msg=$('#bMsg');
-    if(!cloud.ok){msg.textContent='سجّل الدخول أولاً لإنشاء نسخة كاملة من البيانات السحابية.';return;}
-    if(cloud.flushing){msg.textContent='انتظر انتهاء المزامنة ثم أعد المحاولة.';return;}
-    btn.disabled=true;btn.textContent='جارٍ تجهيز النسخة…';
+    var btn=$('#bShow'),msg=$('#bMsg');
+    if(cloud.role!=='owner'||!cloud.ok){msg.textContent='هذه العملية متاحة لصاحب العمل بعد تسجيل الدخول.';return;}
+    if(!navigator.onLine){msg.textContent='يلزم اتصال بالإنترنت لإنشاء نسخة سحابية كاملة.';return;}
+    if(cloud.flushing||cloud.syncedRevision!==cloud.revision||readShopOps().length){msg.textContent='أكمل مزامنة البيانات والعمليات المعلّقة أولاً ثم أعد المحاولة.';return;}
+    btn.disabled=true;btn.textContent='جارٍ إنشاء النسخة…';
     try{
-      await flush();
-      if(cloud.flushing || cloud.syncedRevision!==cloud.revision) throw new Error('لم تكتمل مزامنة بيانات التشغيل. لم يتم إنشاء نسخة قد تكون ناقصة.');
-      async function readAllRows(table,columns,orderColumn){
-        var all=[],offset=0,page=[];
-        do{
-          const result=await sb.from(table).select(columns).order(orderColumn,{ascending:true}).order('id',{ascending:true}).range(offset,offset+999);
-          if(result.error)throw result.error;
-          page=result.data||[];all=all.concat(page);offset+=page.length;
-        }while(page.length===1000);
-        return all;
-      }
-      const [state,shops,deliveries,payments]=await Promise.all([
-        sb.rpc('get_bakery_app_state'),
-        readAllRows('bakery_shops','*','created_at'),
-        readAllRows('bakery_shop_deliveries','id,shop_id,quantity,unit_price_riyal,total_riyal,payment_method,delivered_at,delivery_date,note,created_by,created_at','created_at'),
-        readAllRows('bakery_shop_payments','id,shop_id,amount_riyal,paid_at,payment_date,note,created_by,created_at','created_at')
-      ]);
-      if(state.error)throw state.error;
-      if(!state.data || !state.data.payload) throw new Error('لم يتم العثور على سجل بيانات التشغيل السحابي.');
-      const backup={
-        format:'kawthar-bakery-backup',
-        schemaVersion:2,
-        exportedAt:new Date().toISOString(),
-        project:'مخبزة الكوثر',
-        appState:state.data.payload,
-        appStateUpdatedAt:state.data.updated_at,
-        shops:shops,
-        deliveries:deliveries,
-        payments:payments
-      };
-      const json=JSON.stringify(backup,null,2);
-      $('#backup').value=json;
-      const blob=new Blob([json],{type:'application/json;charset=utf-8'});
-      const url=URL.createObjectURL(blob);
-      const a=document.createElement('a');
+      const result=await sb.rpc('export_bakery_backup');
+      if(result.error)throw result.error;
+      var backup=result.data;
+      var summary=backupSummary(backup),json=JSON.stringify(backup,null,2);
+      $('#backup').value=summary;
+      var blob=new Blob([json],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
       a.href=url;a.download='kawthar-bakery-backup-'+new Date().toISOString().slice(0,10)+'.json';
-      document.body.appendChild(a);a.click();a.remove();
-      setTimeout(function(){URL.revokeObjectURL(url);},1000);
+      document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);
       try{localStorage.setItem('kawthar_last_export_at',String(Date.now()));}catch(e){}
-      updateBackupReminder();
-      msg.textContent='تم تنزيل تصدير البيانات: بيانات التشغيل '+Object.keys(backup.appState.days||{}).length+' أيام، و'+backup.shops.length+' محلات، و'+backup.deliveries.length+' تسليمات، و'+backup.payments.length+' دفعات.';
-    }catch(error){
-      msg.textContent=(error&&error.message)||'تعذّر إنشاء النسخة الكاملة. لم يتم تنزيل ملف.';
-    }finally{btn.disabled=false;btn.textContent='تنزيل تصدير البيانات';}
+      updateBackupReminder();msg.textContent='تم إنشاء وتنزيل نسخة سحابية متسقة مع بصمة SHA-256. احتفظ بالملف خارج الهاتف أيضاً.';
+    }catch(error){msg.textContent=(error&&error.message)||'تعذّر إنشاء النسخة السحابية.';}
+    finally{btn.disabled=false;btn.textContent='تنزيل نسخة سحابية كاملة';}
+  });
+  $('#bLoad').addEventListener('click',async function(){
+    var btn=$('#bLoad'),msg=$('#bMsg');
+    if(cloud.role!=='owner'||!cloud.ok){msg.textContent='الاستعادة متاحة لصاحب العمل فقط.';return;}
+    if(!pendingBakeryBackup){msg.textContent='اختر ملف نسخة صالحاً أولاً.';return;}
+    if(!navigator.onLine||cloud.flushing||cloud.syncedRevision!==cloud.revision||readShopOps().length){msg.textContent='يلزم اتصال مستقر ومزامنة جميع العمليات قبل الاستعادة.';return;}
+    var summary;try{summary=backupSummary(pendingBakeryBackup);}catch(error){msg.textContent=error.message;return;}
+    if(!confirm('تحذير: ستُستبدل بيانات المخبزة الحالية بالكامل بمحتوى هذه النسخة.\\nسيُنشئ الخادم نقطة رجوع قبل الاستعادة، ويطبق العملية في معاملة واحدة.\\nأغلق الموقع على الأجهزة الأخرى قبل المتابعة.\\n\\n'+summary+'\\n\\nهل تؤكد استعادة مخبزة الكوثر؟'))return;
+    btn.disabled=true;btn.textContent='جارٍ التحقق والاستعادة…';
+    try{
+      const restored=await sb.rpc('restore_bakery_backup',{p_snapshot:pendingBakeryBackup});
+      if(restored.error)throw restored.error;
+      if(!restored.data||restored.data.restored!==true)throw new Error('لم يؤكد الخادم اكتمال الاستعادة.');
+      const latest=await sb.rpc('get_bakery_app_state');
+      if(latest.error||!latest.data||!latest.data.payload)throw latest.error||new Error('تمت الاستعادة لكن تعذّر إعادة تحميل بيانات التشغيل.');
+      clearTimeout(cloud.timer);
+      S=normalizeState(latest.data.payload);cloud.base=cloneState(latest.data.payload);storeCloudBase(cloud.base);
+      cloud.version=latest.data.updated_at;cloud.revision++;cloud.syncedRevision=cloud.revision;
+      try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.removeItem(BASE_KEY);storeCloudBase(cloud.base);localStorage.removeItem(SHOP_OPS_KEY);storeFinancialTombstones([]);}catch(e){}
+      pendingBakeryBackup=null;$('#backupFile').value='';$('#backup').value='';$('#bLoad').disabled=true;try{localStorage.setItem('kawthar_last_restore_checkpoint',restored.data.checkpoint_id);}catch(e){}$('#bDownloadCheckpoint').hidden=false;
+      await loadShops();refreshDay();renderDebts();renderSettings();
+      msg.textContent='اكتملت الاستعادة. نقطة الرجوع السابقة محفوظة على الخادم ويمكن تنزيلها من الزر المخصص (معرّف: '+restored.data.checkpoint_id+').';
+    }catch(error){msg.textContent=(error&&error.message)||'فشلت الاستعادة؛ يجب أن تبقى البيانات السابقة كما هي.';}
+    finally{btn.disabled=!pendingBakeryBackup;btn.textContent='استعادة النسخة المحددة';}
+  });
+  try{if(localStorage.getItem('kawthar_last_restore_checkpoint'))$('#bDownloadCheckpoint').hidden=false;}catch(e){}
+  $('#bDownloadCheckpoint').addEventListener('click',async function(){
+    var button=this,msg=$('#bMsg'),checkpointId='';
+    try{checkpointId=localStorage.getItem('kawthar_last_restore_checkpoint')||'';}catch(e){}
+    if(cloud.role!=='owner'||!cloud.ok||!checkpointId){msg.textContent='لا توجد نقطة رجوع مسجلة لهذا الجهاز.';return;}
+    button.disabled=true;button.textContent='جارٍ استرجاع نقطة الرجوع…';
+    try{
+      const result=await sb.rpc('get_bakery_restore_checkpoint',{p_checkpoint_id:checkpointId});
+      if(result.error)throw result.error;
+      backupSummary(result.data);
+      var blob=new Blob([JSON.stringify(result.data,null,2)],{type:'application/json;charset=utf-8'});
+      var url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=url;a.download='kawthar-bakery-pre-restore-'+new Date().toISOString().slice(0,10)+'.json';
+      document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);
+      msg.textContent='تم تنزيل نقطة الرجوع السابقة بنجاح. احتفظ بها خارج الهاتف.';
+    }catch(error){msg.textContent=(error&&error.message)||'تعذّر تنزيل نقطة الرجوع المحفوظة.';}
+    finally{button.disabled=false;button.textContent='تنزيل نقطة الرجوع قبل آخر استعادة';}
   });
   /* ---------- workers ---------- */
   $('#workers').innerHTML = SHIFTS.map(function(sx){
