@@ -123,6 +123,44 @@ END
 $function$;
 REVOKE ALL ON FUNCTION private.export_bakery_backup() FROM PUBLIC, anon, authenticated;
 
+-- Preserve historical actor IDs while restoring revision chains. Ordinary
+-- authenticated corrections must still be authored by the current owner.
+CREATE OR REPLACE FUNCTION private.bakery_validate_shop_delivery_revision()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+DECLARE source_row public.bakery_shop_deliveries%ROWTYPE;
+BEGIN
+  IF NEW.supersedes_id IS NULL THEN RETURN NEW; END IF;
+  IF (SELECT auth.jwt()->'app_metadata'->>'bakery_role') IS DISTINCT FROM 'owner' THEN
+    RAISE EXCEPTION 'Only the bakery owner may correct shop deliveries' USING ERRCODE='42501';
+  END IF;
+  IF auth.uid() IS NULL OR (
+    NEW.created_by IS DISTINCT FROM auth.uid()
+    AND current_user <> 'postgres'
+  ) THEN
+    RAISE EXCEPTION 'Delivery correction actor must match the authenticated owner' USING ERRCODE='42501';
+  END IF;
+  SELECT * INTO source_row
+  FROM public.bakery_shop_deliveries
+  WHERE id=NEW.supersedes_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'The delivery being corrected does not exist' USING ERRCODE='23503';
+  END IF;
+  IF source_row.shop_id IS DISTINCT FROM NEW.shop_id
+     OR source_row.delivered_at IS DISTINCT FROM NEW.delivered_at
+     OR source_row.delivery_date IS DISTINCT FROM NEW.delivery_date THEN
+    RAISE EXCEPTION 'A correction must preserve its original shop, date and time' USING ERRCODE='23514';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.bakery_shop_deliveries WHERE supersedes_id=source_row.id) THEN
+    RAISE EXCEPTION 'This delivery has already been corrected' USING ERRCODE='23505';
+  END IF;
+  RETURN NEW;
+END
+$function$;
+REVOKE ALL ON FUNCTION private.bakery_validate_shop_delivery_revision() FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION private.restore_bakery_backup(p_snapshot jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -230,13 +268,37 @@ BEGIN
   SELECT r.id,r.name,r.is_active,r.created_at,r.updated_at
   FROM jsonb_populate_recordset(NULL::public.bakery_shops,d->'shops') AS r;
 
-  INSERT INTO public.bakery_shop_deliveries(
-    id,shop_id,quantity,unit_price_riyal,payment_method,delivered_at,
-    delivery_date,note,created_by,created_at,supersedes_id
-  )
-  SELECT r.id,r.shop_id,r.quantity,r.unit_price_riyal,r.payment_method,r.delivered_at,
-         r.delivery_date,r.note,r.created_by,r.created_at,r.supersedes_id
-  FROM jsonb_populate_recordset(NULL::public.bakery_shop_deliveries,d->'deliveries') AS r;
+  -- Restore each delivery revision only after its parent has been inserted.
+  -- This preserves self-referencing history regardless of JSON array ordering.
+  DECLARE
+    inserted_deliveries integer := 0;
+  BEGIN
+    WITH RECURSIVE ordered_deliveries AS (
+      SELECT r.id,r.shop_id,r.quantity,r.unit_price_riyal,r.payment_method,r.delivered_at,
+             r.delivery_date,r.note,r.created_by,r.created_at,r.supersedes_id,0 AS depth
+      FROM jsonb_populate_recordset(NULL::public.bakery_shop_deliveries,d->'deliveries') AS r
+      WHERE r.supersedes_id IS NULL
+      UNION ALL
+      SELECT child.id,child.shop_id,child.quantity,child.unit_price_riyal,child.payment_method,
+             child.delivered_at,child.delivery_date,child.note,child.created_by,child.created_at,
+             child.supersedes_id,parent.depth+1
+      FROM ordered_deliveries AS parent
+      JOIN jsonb_populate_recordset(NULL::public.bakery_shop_deliveries,d->'deliveries') AS child
+        ON child.supersedes_id=parent.id
+    )
+    INSERT INTO public.bakery_shop_deliveries(
+      id,shop_id,quantity,unit_price_riyal,payment_method,delivered_at,
+      delivery_date,note,created_by,created_at,supersedes_id
+    )
+    SELECT id,shop_id,quantity,unit_price_riyal,payment_method,delivered_at,
+           delivery_date,note,created_by,created_at,supersedes_id
+    FROM ordered_deliveries
+    ORDER BY depth,created_at,id;
+    GET DIAGNOSTICS inserted_deliveries = ROW_COUNT;
+    IF inserted_deliveries <> jsonb_array_length(d->'deliveries') THEN
+      RAISE EXCEPTION 'backup contains an orphaned or cyclic delivery revision chain' USING ERRCODE='22023';
+    END IF;
+  END;
 
   INSERT INTO public.bakery_shop_payments(
     id,shop_id,amount_riyal,paid_at,payment_date,note,created_by,created_at
