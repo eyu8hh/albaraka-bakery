@@ -325,6 +325,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       
       <div class="add2">
         <input id="charityAmount" type="text" inputmode="numeric" placeholder="عدد الخبز">
+        <input id="charityNote" type="text" placeholder="ملاحظة (اختياري)">
         <button class="primary" id="charityAdd" type="button">إضافة صدقة</button>
       </div>
       <div id="charityList"></div>
@@ -1438,7 +1439,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if(num(d.charity)>0) rows.push('<div class="item"><span class="grow">سجل سابق — وقت الإضافة غير مسجل</span><span class="n">'+m(num(d.charity))+' خبزة</span></div>');
     entries=activeRecords(entries);
     entries.forEach(function(entry){
-      rows.push('<div class="item"><span class="grow">صدقة <small>'+esc(charityDateTime(entry.createdAt))+'</small></span><span class="n">'+m(num(entry.n))+' خبزة</span>'+(cloud.role==='owner'?'<button class="x" type="button" data-edit-charity="'+esc(entry.id)+'" aria-label="تعديل الصدقة" title="تعديل">✎</button>':'')+'</div>');
+      rows.push('<div class="item"><span class="grow">صدقة <small>'+esc(charityDateTime(entry.createdAt))+'</small>'+(entry.note?'<small>'+esc(entry.note)+'</small>':'')+'</span><span class="n">'+m(num(entry.n))+' خبزة</span>'+(cloud.role==='owner'?'<button class="x" type="button" data-edit-charity="'+esc(entry.id)+'" aria-label="تعديل الصدقة" title="تعديل">✎</button>':'')+'</div>');
     });
     $('#charityList').innerHTML=rows.length?rows.join(''):'<p class="hint" style="margin:0">لا توجد صدقات مسجلة لهذا اليوم بعد.</p>';
   }
@@ -2061,17 +2062,18 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var input=$('#charityAmount'), quantity=num(input.value), day=D();
     if(day.closed){alert('هذا اليوم منتهٍ. أعد فتح اليوم قبل إضافة صدقة.');return;}
     if(!Number.isSafeInteger(quantity)||quantity<=0){flag(input);return;}
-    day.charityEntries.push({id:uid(),n:quantity,createdAt:new Date().toISOString(),createdBy:cloud.uid||null});
+    day.charityEntries.push({id:uid(),n:quantity,note:$('#charityNote').value.trim(),createdAt:new Date().toISOString(),createdBy:cloud.uid||null});
     var persisted=commit();
     renderCharity();
-    if(persisted)input.value='';
+    if(persisted){input.value='';$('#charityNote').value='';}
   }
   $('#charityList').addEventListener('click',function(e){
     var b=e.target.closest('[data-edit-charity]');if(!b||cloud.role!=='owner')return;
     var day=D(),old=(day.charityEntries||[]).find(function(x){return x.id===b.dataset.editCharity;});if(!old)return;
     var raw=prompt('صحح عدد خبز الصدقة:',String(old.n));if(raw===null)return;
     var quantity=num(raw);if(!Number.isSafeInteger(quantity)||quantity<0){alert('أدخل عدداً صحيحاً غير سالب.');return;}
-    day.charityEntries.push(Object.assign({},old,{id:uid(),n:quantity,createdAt:new Date().toISOString(),supersedes:old.id,corrects:old.id}));
+    var note=prompt('صحح الملاحظة (اختياري):',old.note||'');if(note===null)return;
+    day.charityEntries.push(Object.assign({},old,{id:uid(),n:quantity,note:note.trim(),createdAt:new Date().toISOString(),supersedes:old.id,corrects:old.id}));
     if(commit()){renderCharity();setSync('تم حفظ تصحيح الصدقة مع الاحتفاظ بالسجل الأصلي.');}
   });
   $('#charityAdd').addEventListener('click',addCharity);
