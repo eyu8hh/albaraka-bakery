@@ -503,7 +503,7 @@ test('owner cash movements include an incoming-to-till entry with an optional no
 
 test('shop delivery edits are owner-only append-only revisions and all shop totals exclude superseded versions', () => {
   assert.match(html, /function activeShopDeliveries\(shopId\)/);
-  assert.match(html, /if\\(v\\.supersedes_id\\)superseded\\[v\\.supersedes_id\\]=true;/);
+  assert.match(html, /if\(v\.supersedes_id\)superseded\[v\.supersedes_id\]=true;/);
   assert.match(html, /data-shop-delivery-edit=/);
   assert.match(html, /data-edit-delivery-qty=/);
   assert.match(html, /data-edit-delivery-price=/);
