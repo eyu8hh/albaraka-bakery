@@ -1597,11 +1597,11 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     var d=D(),list=activeRecords(Array.isArray(d.outsideWorkBread)?d.outsideWorkBread:[]);
     var card=$('#outsideBreadReviewCard');
     if(!card)return;
-    card.hidden=!list.length||d.closed||cloud.role!=='owner';
+    card.hidden=!list.length||d.closed;
     $('#outsideBreadReviewList').innerHTML=list.length?list.slice().reverse().map(function(entry){
       var decision=outsideBreadDecision(entry),amount=num(entry.loaves)*Number(d.price||S.settings.price);
       var status=entry.convertedToDebtId?'تم إنشاء الدين وحفظه':decision==='demand'?'سيُسجل دين عند تأكيد الإغلاق':decision==='no_demand'?'لن يُطالب العامل بالدفع':'لم يُحدد القرار بعد';
-      var controls=decision==='pending'?'<div class="outside-decision"><button type="button" class="primary" data-outside-decision="demand" data-outside-id="'+esc(entry.id)+'">مطالب بالدفع</button><button type="button" data-outside-decision="no_demand" data-outside-id="'+esc(entry.id)+'">غير مطالب</button></div>':'<small class="outside-status">'+status+'</small>';
+      var controls=decision==='pending'?(cloud.role==='owner'?'<div class="outside-decision"><button type="button" class="primary" data-outside-decision="demand" data-outside-id="'+esc(entry.id)+'">مطالب بالدفع</button><button type="button" data-outside-decision="no_demand" data-outside-id="'+esc(entry.id)+'">غير مطالب</button></div>':'<small class="outside-status">بانتظار مراجعة صاحب المخبزة</small>'):'<small class="outside-status">'+status+'</small>';
       return '<div class="outside-review-row"><div class="outside-review-main"><b>'+esc(entry.name)+'</b><span>'+m(entry.loaves)+' خبزة · '+money(amount)+'</span>'+controls+'</div></div>';
     }).join(''):'';
   }
@@ -2170,7 +2170,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     var morningSeller=d.shifts.M&&d.shifts.M.seller||{};
     var missingSellerDuration=String(morningSeller.who||'').trim()!==''&&String(morningSeller.who||'').trim()!==OWNER&&!['half','full'].includes(morningSeller.duration);
     if (c.n <= 0){ msg.textContent = 'أدخل عدد الخبز أولا.'; el = $('#loavesM'); }
-    else if (cloud.role==='owner'&&activeRecords(d.outsideWorkBread||[]).some(function(entry){return outsideBreadDecision(entry)==='pending';})){ msg.textContent = 'راجع خبز العامل المأخوذ خارج فترة العمل وحدد قرار المطالبة قبل إنهاء اليوم.'; el = $('#outsideBreadReviewCard'); } 
+    else if (activeRecords(d.outsideWorkBread||[]).some(function(entry){return outsideBreadDecision(entry)==='pending';})){ msg.textContent = cloud.role==='owner'?'راجع خبز العامل المأخوذ خارج فترة العمل وحدد قرار المطالبة قبل إنهاء اليوم.':'يجب أن يراجع صاحب المخبزة قرار المطالبة بهذا الخبز قبل إنهاء اليوم.'; el = $('#outsideBreadReviewCard'); } 
     else if (c.counted === null){ msg.textContent = 'أدخل المبلغ الموجود فعليا في الخزنة أولا.'; el = $('#counted'); }
     else if (!/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(String(d.carry===undefined?'':d.carry)) || num(d.carry)<0){ msg.textContent = 'حدد المبلغ الذي سيبقى في الخزنة لليوم الموالي.'; el = $('#floatCarry'); }
     else if (missingSellerDuration){ msg.textContent = 'حدد مدة عمل العامل صباحاً.'; el = $('#seller-duration-M'); }
@@ -2184,7 +2184,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
       activeRecords(d.outsideWorkBread||[]).forEach(function(entry){
         if(outsideBreadDecision(entry)!=='demand'||entry.convertedToDebtId)return;
         var amount=Number(entry.loaves)*Number(d.price||S.settings.price);
-        if(!Number.isSafeInteger(amount)||amount<0)throw new Error('تعذّر حساب قيمة خبز العامل '+entry.name+'؛ لم يتم إنهاء اليوم.');
+        if(!Number.isSafeInteger(amount)||amount<0)return;
         var debtId=uid(),updated=Object.assign({},entry,{id:uid(),convertedToDebtId:debtId,convertedAt:new Date().toISOString(),supersedes:entry.id,corrects:entry.id});
         S.ledger.push({id:debtId,date:cur,name:entry.name,type:'debt',loaves:Number(entry.loaves),amt:amount,source:'outside_work_bread',sourceId:entry.id});
         d.outsideWorkBread.push(updated);
