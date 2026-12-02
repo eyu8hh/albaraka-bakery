@@ -510,6 +510,72 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function flag(el){ el.classList.add('bad'); el.focus(); setTimeout(function(){ el.classList.remove('bad'); }, 1800); }
   var esc = function(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   var uid = function(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36); };
+  var SHOP_CACHE_KEY='kawthar_shop_cache_v1', SHOP_OPS_KEY='kawthar_shop_pending_ops_v1';
+  function newUuid(){
+    if(window.crypto&&typeof window.crypto.randomUUID==='function')return window.crypto.randomUUID();
+    if(window.crypto&&typeof window.crypto.getRandomValues==='function'){
+      var bytes=new Uint8Array(16);window.crypto.getRandomValues(bytes);
+      bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+      var hex=Array.from(bytes,function(b){return b.toString(16).padStart(2,'0');}).join('');
+      return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+    }
+    throw new Error('يتطلب حفظ العمليات دون اتصال متصفحاً آمناً يدعم إنشاء المعرّفات.');
+  }
+  function readShopCache(){
+    try{return JSON.parse(localStorage.getItem(SHOP_CACHE_KEY)||'{}');}catch(e){return {};}
+  }
+  function storeShopCache(){
+    try{localStorage.setItem(SHOP_CACHE_KEY,JSON.stringify({shops:cloud.shops,deliveries:cloud.deliveries,payments:cloud.payments}));return true;}
+    catch(e){setSync('تعذّر تحديث نسخة المحلات المحلية؛ تبقى العمليات المعلقة محفوظة في قائمة الانتظار.');return false;}
+  }
+  function readShopOps(){
+    try{var value=JSON.parse(localStorage.getItem(SHOP_OPS_KEY)||'[]');return Array.isArray(value)?value:[];}catch(e){return [];}
+  }
+  function storeShopOps(ops){
+    try{localStorage.setItem(SHOP_OPS_KEY,JSON.stringify(ops));return true;}
+    catch(e){setSync('تعذّر حفظ العملية محلياً. لا تغلق الصفحة وحاول توفير مساحة تخزين.');return false;}
+  }
+  function applyPendingShopOps(){
+    readShopOps().forEach(function(op){
+      var list=op.table==='bakery_shops'?cloud.shops:op.table==='bakery_shop_deliveries'?cloud.deliveries:cloud.payments;
+      if(!list.some(function(item){return item.id===op.payload.id;})){
+        var item=Object.assign({},op.payload);
+        if(op.table==='bakery_shop_deliveries')item.total_riyal=Number(item.quantity)*Number(item.unit_price_riyal);
+        list.push(item);
+      }
+    });
+  }
+  function queueShopInsert(table,payload){
+    var ops=readShopOps();
+    if(!ops.some(function(op){return op.payload&&op.payload.id===payload.id;})){
+      ops.push({table:table,payload:payload,queuedAt:new Date().toISOString()});
+      if(!storeShopOps(ops))return false;
+    }
+    applyPendingShopOps();storeShopCache();renderShops();
+    setSync(navigator.onLine?'حُفظت العملية محلياً؛ جارٍ إرسالها إلى الحساب المشترك…':'حُفظت العملية على هذا الهاتف؛ ستُزامن عند عودة الإنترنت.');
+    if(navigator.onLine)syncPendingShopOps();
+    return true;
+  }
+  async function syncPendingShopOps(){
+    if(!cloud.ok||cloud.role!=='owner'||!navigator.onLine||cloud.shopSyncing)return;
+    cloud.shopSyncing=true;
+    var changed=false;
+    try{
+      var ops=readShopOps();
+      for(var i=0;i<ops.length;i++){
+        var op=ops[i],result=await sb.from(op.table).insert(op.payload);
+        if(result.error&&result.error.code!=='23505'){
+          setSync('بقيت عملية محل محفوظة محلياً؛ ستُعاد محاولتها عند استقرار الاتصال.');
+          break;
+        }
+        ops=ops.filter(function(item){return !(item.payload&&item.payload.id===op.payload.id);});
+        if(!storeShopOps(ops))break;
+        changed=true;
+      }
+      if(changed){setSync('تمت مزامنة إضافات المحلات والدفعات ✓');await loadShops();}
+    }catch(error){setSync('تعذّرت مزامنة بعض إضافات المحلات؛ بقيت محفوظة محلياً.');}
+    finally{cloud.shopSyncing=false;}
+  }
   var nf = new Intl.NumberFormat('en-US', {maximumFractionDigits:2});
   var m = function(v){ return nf.format(Math.round(v*100)/100); };
   var money = function(v){ return '<span class="n">' + (v < -0.004 ? '−' : '') + m(Math.abs(v)) + ' ريال</span>'; };
@@ -533,7 +599,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   var SUPABASE_URL = 'https://svbrddhkhoqwztwxlbhj.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_sFRbQrghlbwgFff_MJsoow_9xDHK-37';
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  var cloud = {uid:null, timer:null, pollTimer:null, ok:false, role:null, shops:[], deliveries:[], payments:[], channel:null, version:null, base:null, revision:0, syncedRevision:0, flushing:false, unbasedOffline:false};
+  var cloud = {uid:null, timer:null, pollTimer:null, shopSyncing:false, ok:false, role:null, shops:[], deliveries:[], payments:[], channel:null, version:null, base:null, revision:0, syncedRevision:0, flushing:false, unbasedOffline:false};
   function setSync(t){ var el = $('#syncLbl'); if (el) el.textContent = t; }
   function cloneState(v){ return JSON.parse(JSON.stringify(v)); }
   function sameState(a,b){ return JSON.stringify(a) === JSON.stringify(b); }
@@ -826,6 +892,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if(cloud.ok){
       setSync('عاد الاتصال بالإنترنت؛ جارٍ مزامنة التعديلات…');
       scheduleFlush(250);
+      if(cloud.role==='owner')syncPendingShopOps();
     }
   });
   window.addEventListener('offline',function(){
@@ -972,13 +1039,25 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }
   });
   async function loadShops(){
-    const [shops,deliveries,payments]=await withTimeout(Promise.all([
-      sb.from('bakery_shops').select('*').order('created_at',{ascending:false}),
-      sb.from('bakery_shop_deliveries').select('*').order('delivered_at',{ascending:false}),
-      sb.from('bakery_shop_payments').select('*').order('paid_at',{ascending:false})
-    ]),20000,'تم تحميل بيانات الحساب، لكن تأخر تحميل بيانات المحلات. يمكنك المتابعة ثم إعادة المحاولة.');
-    if(shops.error||deliveries.error||payments.error){$('#shopsList').textContent='تعذّر تحميل بيانات المحلات. تحقق من الاتصال ثم أعد المحاولة.';return;}
-    cloud.shops=shops.data||[]; cloud.deliveries=deliveries.data||[]; cloud.payments=payments.data||[]; renderShops();
+    if(cloud.role!=='owner')return;
+    if(!navigator.onLine){
+      var cached=readShopCache();cloud.shops=cached.shops||[];cloud.deliveries=cached.deliveries||[];cloud.payments=cached.payments||[];
+      applyPendingShopOps();renderShops();return;
+    }
+    try{
+      const [shops,deliveries,payments]=await withTimeout(Promise.all([
+        sb.from('bakery_shops').select('*').order('created_at',{ascending:false}),
+        sb.from('bakery_shop_deliveries').select('*').order('delivered_at',{ascending:false}),
+        sb.from('bakery_shop_payments').select('*').order('paid_at',{ascending:false})
+      ]),20000,'تم تحميل بيانات الحساب، لكن تأخر تحميل بيانات المحلات. يمكنك المتابعة ثم إعادة المحاولة.');
+      if(shops.error)throw shops.error;if(deliveries.error)throw deliveries.error;if(payments.error)throw payments.error;
+      cloud.shops=shops.data||[];cloud.deliveries=deliveries.data||[];cloud.payments=payments.data||[];
+      applyPendingShopOps();storeShopCache();renderShops();
+    }catch(error){
+      var fallback=readShopCache();cloud.shops=fallback.shops||[];cloud.deliveries=fallback.deliveries||[];cloud.payments=fallback.payments||[];
+      applyPendingShopOps();renderShops();
+      setSync('تعذّر الاتصال بالمحلات؛ عُرضت النسخة المحلية والإضافات المعلقة دون حذفها.');
+    }
   }
   function shopHistory(shop){
     const ds=cloud.deliveries.filter(v=>v.shop_id===shop.id);
@@ -1002,13 +1081,38 @@ button:disabled{opacity:.56;cursor:not-allowed}
         '<details><summary>سجل العمليات ('+(ds.length+ps.length)+')</summary>'+shopHistory(x)+'</details></div>';
     }).join('');
   }
-  $('#shopAdd').addEventListener('click',async()=>{const name=$('#shopName').value.trim();if(!name)return;const {error}=await sb.from('bakery_shops').insert({name});if(error){alert('تعذّرت إضافة المحل أو أن الاسم مستخدم.');return;}$('#shopName').value='';await loadShops();});
+  $('#shopAdd').addEventListener('click',()=>{
+    const name=$('#shopName').value.trim();if(!name)return;
+    var now=new Date().toISOString();
+    try{
+      if(queueShopInsert('bakery_shops',{id:newUuid(),name:name,is_active:true,created_at:now,updated_at:now}))$('#shopName').value='';
+    }catch(error){alert(error.message||'تعذّرت إضافة المحل محلياً.');}
+  });
   $('#shopsList').addEventListener('click',async e=>{
     const edit=e.target.closest('[data-shop-edit]'); if(edit){const x=cloud.shops.find(v=>v.id===edit.dataset.shopEdit);const name=prompt('الاسم الجديد للمحل:',x.name);if(name===null)return;if(!name.trim())return alert('اكتب اسماً صحيحاً.');const {error}=await sb.from('bakery_shops').update({name:name.trim()}).eq('id',x.id);if(error)alert('تعذّر تعديل الاسم.');else await loadShops();return;}
     const t=e.target.closest('[data-shop-toggle]'); if(t){const x=cloud.shops.find(v=>v.id===t.dataset.shopToggle);const {error}=await sb.from('bakery_shops').update({is_active:!x.is_active}).eq('id',x.id);if(error)alert('تعذّر تحديث حالة المحل.');else await loadShops();return;}
     // Posted shop deliveries and payments are immutable; corrections are separate future records.
-    const d=e.target.closest('[data-delivery]');if(d){const id=d.dataset.delivery,qty=Number($('[data-delivery-qty="'+id+'"]').value);if(!Number.isInteger(qty)||qty<1){alert('أدخل كمية خبز صحيحة.');return;}const price=Number(S.settings.shopPrice||0);if(!Number.isSafeInteger(price)||price<1){alert('حدد ثمناً صحيحاً بالريال الكامل من الإعدادات.');return;}const {error}=await sb.from('bakery_shop_deliveries').insert({shop_id:id,quantity:qty,unit_price_riyal:price,created_by:cloud.uid});if(error)alert('تعذّر تسجيل التسليم.');else await loadShops();return;}
-    const p=e.target.closest('[data-payment]');if(p){const id=p.dataset.payment,amount=Number($('[data-payment-amount="'+id+'"]').value);if(!Number.isSafeInteger(amount)||amount<1){alert('أدخل مبلغاً صحيحاً بالريال الكامل.');return;}const {error}=await sb.from('bakery_shop_payments').insert({shop_id:id,amount_riyal:amount,created_by:cloud.uid});if(error)alert('تعذّر تسجيل الدفعة.');else await loadShops();}
+    const d=e.target.closest('[data-delivery]');if(d){
+      const id=d.dataset.delivery,qty=Number($('[data-delivery-qty="'+id+'"]').value);
+      if(!Number.isInteger(qty)||qty<1){alert('أدخل كمية خبز صحيحة.');return;}
+      const price=Number(S.settings.shopPrice||0);
+      if(!Number.isSafeInteger(price)||price<1){alert('حدد ثمناً صحيحاً بالريال الكامل من الإعدادات.');return;}
+      var now=new Date(),isoNow=now.toISOString(),dateNow=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca'}).format(now);
+      try{
+        if(queueShopInsert('bakery_shop_deliveries',{id:newUuid(),shop_id:id,quantity:qty,unit_price_riyal:price,created_by:cloud.uid,delivered_at:isoNow,delivery_date:dateNow,created_at:isoNow}))
+          $('[data-delivery-qty="'+id+'"]').value='';
+      }catch(error){alert(error.message||'تعذّر حفظ التسليم محلياً.');}
+      return;
+    }
+    const p=e.target.closest('[data-payment]');if(p){
+      const id=p.dataset.payment,amount=Number($('[data-payment-amount="'+id+'"]').value);
+      if(!Number.isSafeInteger(amount)||amount<1){alert('أدخل مبلغاً صحيحاً بالريال الكامل.');return;}
+      var paidNow=new Date(),paidIso=paidNow.toISOString(),paidDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca'}).format(paidNow);
+      try{
+        if(queueShopInsert('bakery_shop_payments',{id:newUuid(),shop_id:id,amount_riyal:amount,created_by:cloud.uid,paid_at:paidIso,payment_date:paidDate,created_at:paidIso}))
+          $('[data-payment-amount="'+id+'"]').value='';
+      }catch(error){alert(error.message||'تعذّر حفظ الدفعة محلياً.');}
+    }
   });
 
   var cur = iso(new Date());
