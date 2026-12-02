@@ -305,6 +305,21 @@ button:disabled{opacity:.56;cursor:not-allowed}
     </div>
 
     <div class="card">
+      <h2>خبز أخذه العامل خارج فترة العمل</h2>
+      <p class="hint">يُعرض في البون اليومي فقط، ولا يُضاف إلى سجل الديون أو أرصدة العمال.</p>
+      <div class="add">
+        <input id="outsideBreadName" type="text" list="names" placeholder="اسم العامل" autocomplete="off">
+        <input id="outsideBreadQty" type="text" inputmode="numeric" placeholder="عدد الخبز">
+        <select id="outsideBreadDemand" aria-label="هل العامل مطالب بالدفع؟">
+          <option value="yes">مطالب بالدفع</option>
+          <option value="no">غير مطالب بالدفع</option>
+        </select>
+        <button class="primary" id="outsideBreadAdd" type="button">تسجيل</button>
+      </div>
+      <div id="outsideBreadList" class="movement-list" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
       <h2>صدقة</h2>
       
       <div class="add2">
@@ -1198,7 +1213,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       ROLES.forEach(function(r){ if (!d.shifts[sx[0]][r[0]]) d.shifts[sx[0]][r[0]] = {who:'', paid:'', bread:''}; if (d.shifts[sx[0]][r[0]].bread === undefined) d.shifts[sx[0]][r[0]].bread = ''; });
     });
   }
-  function blank(){ return {loavesM:'', loavesE:'', charity:'', charityEntries:[], waste:[], charges:[], counted:'', carry:'', shifts:blankShifts(), extras:[], handover:{from:'',to:'',cash:'',bread:'',confirmed:false}}; }
+  function blank(){ return {loavesM:'', loavesE:'', charity:'', charityEntries:[], outsideWorkBread:[], waste:[], charges:[], counted:'', carry:'', shifts:blankShifts(), extras:[], handover:{from:'',to:'',cash:'',bread:'',confirmed:false}}; }
   function ensureHandover(d){
     if(!d.handover || typeof d.handover!=='object') d.handover={from:'',to:'',cash:'',bread:'',confirmed:false};
     ['from','to','cash','bread'].forEach(function(k){if(d.handover[k]===undefined)d.handover[k]='';});
@@ -1232,6 +1247,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }
     ensureShifts(S.days[cur]);
     if (!Array.isArray(S.days[cur].extras)) S.days[cur].extras = [];
+    if (!Array.isArray(S.days[cur].outsideWorkBread)) S.days[cur].outsideWorkBread = [];
     return S.days[cur];
   }
 
@@ -1246,13 +1262,14 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var dayPrice = Number(d.price || s.price);
     var nM = num(d.loavesM !== undefined ? d.loavesM : d.loaves), nE = num(d.loavesE), n = nM + nE, rev = n * dayPrice;
     var ch = d.charges.reduce(function(a,c){ return a + c.amt; }, 0);
+    var outsideWorkBread = Array.isArray(d.outsideWorkBread) ? d.outsideWorkBread : [];
     var led = S.ledger.filter(function(e){ return e.date === date; });
     var debt = led.filter(function(e){ return e.type === 'debt'; }).reduce(function(a,e){ return a + e.amt; }, 0);
     var debtN = led.filter(function(e){ return e.type === 'debt'; }).reduce(function(a,e){ return a + (e.loaves || 0); }, 0);
     var repay = led.filter(function(e){ return e.type === 'pay'; }).reduce(function(a,e){ return a + e.amt; }, 0);
     var extras = activeExtras(Array.isArray(d.extras) ? d.extras : []);
     var charityEntries=Array.isArray(d.charityEntries)?d.charityEntries:[];
-    var started = (d.loavesM !== undefined ? d.loavesM !== '' : d.loaves !== '') || (d.loavesE !== undefined && d.loavesE !== '') || d.charges.length > 0 || led.length > 0 || extras.length > 0 || (d.charity !== undefined && d.charity !== '') || charityEntries.length>0 || (d.waste && d.waste.length > 0);
+    var started = (d.loavesM !== undefined ? d.loavesM !== '' : d.loaves !== '') || (d.loavesE !== undefined && d.loavesE !== '') || d.charges.length > 0 || led.length > 0 || extras.length > 0 || outsideWorkBread.length>0 || (d.charity !== undefined && d.charity !== '') || charityEntries.length>0 || (d.waste && d.waste.length > 0);
     var wasteBy = {burnt:0, dropped:0, left:0}, wasteN = 0;
     (d.waste || []).forEach(function(w){ wasteBy[w.reason] = (wasteBy[w.reason] || 0) + w.n; wasteN += w.n; });
     var wasteVal = wasteN * dayPrice;
@@ -1307,7 +1324,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var expected = openingFloat + net;
     var counted = (d.counted === undefined || !/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(String(d.counted))) ? null : num(d.counted);
     var diff = counted === null ? null : counted - expected;
-    return {price:dayPrice, started:!!started, rows:rows, persons:persons, shiftPaid:shiftPaid, shiftTaken:shiftTaken, shiftDue:shiftDue, cashPaid:cashPaid, breadVal:breadVal, breadN:breadN, charity:charity, charityVal:charityVal, wasteBy:wasteBy, wasteN:wasteN, wasteVal:wasteVal, ownerCash:ownerCash, ownerBread:ownerBread, ownerBreadVal:ownerBreadVal, houseCash:houseCash, houseBread:houseBread, houseBreadVal:houseBreadVal, workerInternal:workerInternal, workerInternalVal:workerInternalVal, n:n, nM:nM, nE:nE, rev:rev, ch:ch, debt:debt, debtN:debtN, repay:repay, net:net, float:openingFloat, expected:expected, carry:d.carry, counted:counted, diff:diff};
+    return {price:dayPrice, started:!!started, rows:rows, persons:persons, shiftPaid:shiftPaid, shiftTaken:shiftTaken, shiftDue:shiftDue, cashPaid:cashPaid, breadVal:breadVal, breadN:breadN, outsideWorkBread:outsideWorkBread, charity:charity, charityVal:charityVal, wasteBy:wasteBy, wasteN:wasteN, wasteVal:wasteVal, ownerCash:ownerCash, ownerBread:ownerBread, ownerBreadVal:ownerBreadVal, houseCash:houseCash, houseBread:houseBread, houseBreadVal:houseBreadVal, workerInternal:workerInternal, workerInternalVal:workerInternalVal, n:n, nM:nM, nE:nE, rev:rev, ch:ch, debt:debt, debtN:debtN, repay:repay, net:net, float:openingFloat, expected:expected, carry:d.carry, counted:counted, diff:diff};
   }
 
   function carryBefore(date, name){
@@ -1473,6 +1490,9 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var rows = [];
     rows.push(['+', 'مبيعات الخبز', '<small class="n">' + m(c.n) + ' × ' + m(c.price) + '</small>', c.rev, 'pos']);
     if (c.debt) rows.push(['−', 'خبز بالدين', '<small class="n">' + m(c.debtN) + ' خبزة</small>', c.debt, 'neg']);
+    if (c.outsideWorkBread.length) c.outsideWorkBread.forEach(function(entry){
+      rows.push(['•', 'العامل ' + esc(entry.name) + ' أخذ خارج فترة العمل', '<small class="n">' + m(entry.loaves) + ' خبزة · ' + (entry.paymentRequired === false ? 'غير مطالب بالدفع' : 'مطالب بالدفع') + '</small>', null, 'neg']);
+    });
     if (c.charity) rows.push(['−', 'خبز صدقة', '<small class="n">' + m(c.charity) + ' خبزة</small>', c.charityVal, 'neg']);
     if (c.breadN) rows.push(['−', 'خبز أخذه العمال معهم', '<small class="n">' + m(c.breadN) + ' خبزة</small>', c.breadVal, 'neg']);
     if (c.ownerBread) rows.push(['−', 'خبز أخذه صاحب العمل', '<small class="n">' + m(c.ownerBread) + ' خبزة</small>', c.ownerBreadVal, 'neg']);
@@ -1487,7 +1507,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       rows.push(['−', 'أجور ' + sx[1], diff ? '<small class="n">المستحق ' + m(c.shiftDue[k]) + '</small>' : '', c.shiftPaid[k], 'neg']);
     });
     $('#receipt').innerHTML = '<h2>مخبزة الكوثر</h2><div class="hint sum">بون يومي · ' + esc(fmtDate(cur)) + '</div>' + rows.map(function(r){
-      return '<div class="rline"><span class="s ' + r[4] + '">' + r[0] + '</span><span>' + r[1] + r[2] + '</span><span class="' + r[4] + '">' + money(r[3]) + '</span></div>';
+      return '<div class="rline"><span class="s ' + r[4] + '">' + r[0] + '</span><span>' + r[1] + r[2] + '</span><span class="' + r[4] + '">' + (r[3] === null ? '' : money(r[3])) + '</span></div>';
     }).join('') +
     '<div class="rnet"><span>الصافي الذي يجب إدخاله</span><span class="v ' + (c.net < 0 ? 'neg' : '') + '">' + money(c.net) + '</span></div>' +
     (c.net < 0 ? '<p class="hint neg">المصاريف والأجور أكبر من المبيعات اليوم.</p>' : '') +
@@ -1509,8 +1529,35 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }
     $('#barNet').innerHTML = money(c.net);
     renderClosed();
+    renderOutsideWorkBread();
     if ($('#workerUseList')) renderExtras();
   }
+
+  function renderOutsideWorkBread(){
+    var d=D(), list=Array.isArray(d.outsideWorkBread)?d.outsideWorkBread:[];
+    $('#outsideBreadList').innerHTML=list.length?list.slice().reverse().map(function(entry){
+      return '<div class="movement-row"><span class="grow"><b>العامل '+esc(entry.name)+' أخذ '+m(entry.loaves)+' من الخبز</b><small>'+(entry.paymentRequired===false?'غير مطالب بالدفع':'مطالب بالدفع')+'</small></span><button type="button" data-edit-outside-bread="'+esc(entry.id)+'" '+(d.closed?'disabled':'')+'>تصحيح</button></div>';
+    }).join(''):'<p class="hint">لا توجد كميات مسجلة خارج فترة العمل.</p>';
+    ['outsideBreadName','outsideBreadQty','outsideBreadDemand','outsideBreadAdd'].forEach(function(id){var el=$('#'+id);if(el)el.disabled=!!d.closed;});
+  }
+  $('#outsideBreadAdd').addEventListener('click',function(){
+    var d=D(),name=$('#outsideBreadName').value.trim(),qty=num($('#outsideBreadQty').value);
+    if(d.closed){alert('هذا اليوم منتهٍ. أعد فتح اليوم قبل إضافة حركة.');return;}
+    if(!name){flag($('#outsideBreadName'));return;}
+    if(!Number.isSafeInteger(qty)||qty<=0){flag($('#outsideBreadQty'));return;}
+    d.outsideWorkBread.push({id:uid(),name:name,loaves:qty,paymentRequired:$('#outsideBreadDemand').value!=='no',at:new Date().toISOString()});
+    if(commit()){ $('#outsideBreadName').value='';$('#outsideBreadQty').value='';renderOutsideWorkBread(); }
+  });
+  $('#outsideBreadList').addEventListener('click',function(e){
+    var b=e.target.closest('[data-edit-outside-bread]');if(!b)return;
+    var d=D(),old=d.outsideWorkBread.find(function(x){return x.id===b.dataset.editOutsideBread;});
+    if(!old||d.closed)return;
+    var raw=prompt('صحح عدد الخبز المأخوذ:',String(old.loaves));if(raw===null)return;
+    var qty=num(raw);if(!Number.isSafeInteger(qty)||qty<0){alert('أدخل عدداً صحيحاً غير سالب.');return;}
+    var demand=confirm('هل العامل مطالب بالدفع عن هذه الكمية؟ اضغط إلغاء إذا لم يكن مطالباً.');
+    d.outsideWorkBread.push(Object.assign({},old,{id:uid(),loaves:qty,paymentRequired:demand,at:new Date().toISOString(),supersedes:old.id,corrects:old.id}));
+    if(commit()){renderOutsideWorkBread();setSync('تم حفظ التصحيح مع الاحتفاظ بالسجل الأصلي.');}
+  });
 
   function renderExtras(){
     var d=D(), rows=activeExtras(d.extras).slice().reverse();
