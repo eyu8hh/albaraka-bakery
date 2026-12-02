@@ -182,34 +182,39 @@ test('the visible application identity consistently uses مخبزة الكوثر
   assert.doesNotMatch(html, /مخبزة البركة/);
 });
 
-test('full data export includes operating state, shops, deliveries and payments while restore stays disabled', () => {
-  assert.match(html, /id="bShow" class="primary">تنزيل تصدير البيانات/);
+test('full cloud backup uses one transactional server snapshot with checksum and complete dataset restore', () => {
+  assert.match(html, /id="bShow" class="primary">تنزيل نسخة سحابية كاملة/);
+  assert.match(html, /id="backupFile" type="file"/);
   assert.match(html, /id="bLoad" disabled/);
-  assert.ok(html.includes("readAllRows('bakery_shops'"));
-  assert.ok(html.includes("readAllRows('bakery_shop_deliveries'"));
-  assert.ok(html.includes("readAllRows('bakery_shop_payments'"));
-  assert.match(html, /schemaVersion:2/);
-  assert.match(html, /format:'kawthar-bakery-backup'/);
-  assert.match(html, /JSON\.stringify\(backup,null,2\)/);
+  assert.match(html, /sb\.rpc\('export_bakery_backup'\)/);
+  assert.match(html, /sb\.rpc\('restore_bakery_backup',\{p_snapshot:pendingBakeryBackup\}\)/);
+  assert.match(html, /source_project_ref/);
+  assert.match(html, /SHA-256/);
+  assert.match(html, /server will revalidate/);
+  assert.doesNotMatch(html, /readAllRows\('bakery_shops'/);
 });
-test('incompatible legacy partial restore remains disabled and cannot overwrite shared data', () => {
-  assert.match(html, /id="bLoad"[^>]*disabled/);
-  assert.match(html, /الاسترجاع الكامل قيد التجهيز/);
+test('restore is owner-only, requires a validated same-project file and warns before full replacement', () => {
+  assert.match(html, /cloud\.role!=='owner'/);
+  assert.match(html, /function backupSummary\(snapshot\)/);
+  assert.match(html, /snapshot\.source_project_ref!=='svbrddhkhoqwztwxlbhj'/);
+  assert.match(html, /معاملة واحدة/);
+  assert.match(html, /أغلق الموقع على الأجهزة الأخرى/);
+  assert.match(html, /استعادة مخبزة الكوثر/);
   assert.doesNotMatch(html, /S = \{ settings:Object\.assign\([\s\S]*?o\.days/);
 });
-
 test('save paths do not call the undefined markDirty helper', () => {
   assert.doesNotMatch(html, /\bmarkDirty\s*\(/);
   assert.match(html, /localStorage\.setItem\(KEY, JSON\.stringify\(S\)\)/);
   assert.match(html, /save_bakery_app_state.*p_payload:sent/s);
 });
 
-test('daily edits and settings reach the shared save path without deleting records or enabling unsafe restore', () => {
+test('daily edits and settings reach the shared save path while full restore stays explicitly controlled', () => {
   assert.match(html, /function commit\(\)[\s\S]*?save\(\);/);
   assert.match(html, /S\.settings\[key\]=value;\s*save\(\);/);
   assert.doesNotMatch(html, /delete S\.days\[/);
   assert.doesNotMatch(html, /\.delete\(\)/);
-  assert.match(html, /id="bLoad"[^>]*disabled/);
+  assert.match(html, /id="bLoad" disabled/);
+  assert.match(html, /restore_bakery_backup/);
   assert.doesNotMatch(html, /S = \{ settings:Object\.assign\([\s\S]*?o\.days/);
 });
 
@@ -241,15 +246,36 @@ test('owner can permanently delete daily ledger and movement records after confi
   assert.doesNotMatch(html, /\.delete\(\)/);
 });
 
-test('owner receives a three-day backup export reminder scoped transparently to this device', () => {
+test('owner receives a three-day reminder for full cloud backup exports', () => {
   assert.match(html, /id="backupReminder"/);
   assert.match(html, /72\*60\*60\*1000/);
   assert.match(html, /kawthar_last_export_at/);
   assert.match(html, /updateBackupReminder\(\)/);
-  assert.match(html, /خاص بهذا الجهاز/);
-  assert.match(html, /لا يوفّر استعادة كاملة مجرّبة/);
+  assert.match(html, /نسخة سحابية كاملة/);
 });
 
+test('financial deletions are recorded locally before mutation and filtered from offline merge paths', () => {
+  assert.match(html, /FINANCIAL_TOMBSTONES_KEY/);
+  assert.match(html, /function rememberFinancialDeletions\(entries\)/);
+  assert.match(html, /if\(!rememberFinancialDeletions\(deletionMarkers\)\)/);
+  assert.match(html, /applyFinancialTombstones\(cloud\.unbasedOffline\?mergeLocalAdditions/);
+  assert.match(html, /applyFinancialTombstones\(previousBase/);
+  assert.match(html, /clearTombstonesAlreadyAbsent\(remoteState\)/);
+  assert.match(html, /تم تثبيت الحذف؛ جارٍ تأكيده في الحساب المشترك/);
+});
+test('backup restore migration serializes every write path and retains a pre-restore checkpoint', () => {
+  const migration=fs.readFileSync(path.join(__dirname,'..','supabase','migrations','20261202160000_safe_full_backup_restore.sql'),'utf8');
+  assert.match(migration,/private\.bakery_restore_gate/);
+  assert.match(migration,/FOR SHARE/);
+  assert.match(migration,/FOR UPDATE/);
+  assert.match(migration,/BEFORE TRUNCATE/);
+  assert.match(migration,/private\.bakery_restore_checkpoints/);
+  assert.match(migration,/private\.bakery_restore_events/);
+  assert.match(migration,/source_project_ref','svbrddhkhoqwztwxlbhj/);
+  assert.match(migration,/extensions\.digest/);
+  assert.match(migration,/TRUNCATE TABLE/);
+  assert.match(migration,/REVOKE ALL ON FUNCTION public\.restore_bakery_backup/);
+});
 test('cash expenses and worker wages each have explicit save controls with confirmed shared sync', () => {
   assert.match(html, /id="saveCharges"[^>]*>حفظ المصاريف<\/button>/);
   assert.match(html, /id="saveWages"[^>]*>حفظ الأجور<\/button>/);
