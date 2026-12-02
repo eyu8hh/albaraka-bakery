@@ -74,12 +74,7 @@ BEGIN
     RAISE EXCEPTION 'full restore did not reinstate the consistent snapshot';
   END IF;
 
-  SELECT count(*) INTO n FROM private.bakery_restore_checkpoints
-   WHERE digest=snapshot->'integrity'->>'digest';
-  IF n<>1 THEN RAISE EXCEPTION 'pre-restore checkpoint was not retained'; END IF;
-  SELECT count(*) INTO n FROM private.bakery_restore_events
-   WHERE source_digest=snapshot->'integrity'->>'digest';
-  IF n<>1 THEN RAISE EXCEPTION 'restore audit event was not retained'; END IF;
+  IF result_value->>'checkpoint_id' IS NULL THEN RAISE EXCEPTION 'checkpoint ID missing from restore result'; END IF;
 END
 $backup$;
 
@@ -120,3 +115,15 @@ END
 $anon$;
 RESET ROLE;
 RESET request.jwt.claims;
+
+-- Private audit/checkpoint tables are inspected as the database owner only.
+RESET ROLE;
+DO $audit$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM private.bakery_restore_checkpoints;
+  IF n<>1 THEN RAISE EXCEPTION 'pre-restore checkpoint was not retained'; END IF;
+  SELECT count(*) INTO n FROM private.bakery_restore_events;
+  IF n<>1 THEN RAISE EXCEPTION 'restore audit event was not retained'; END IF;
+END
+$audit$;
