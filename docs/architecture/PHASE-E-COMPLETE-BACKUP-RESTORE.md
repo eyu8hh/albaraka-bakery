@@ -4,7 +4,7 @@
 
 The production backup and restore path was implemented on 2026-12-02.
 
-- Production migration: `20261202152221_safe_full_backup_restore`.
+- Production migrations: `20261202152221_safe_full_backup_restore` and the follow-up `tighten_backup_rpc_surface` (public wrappers are SECURITY INVOKER; private owner-checked implementations remain SECURITY DEFINER).
 - Cloud export: `public.export_bakery_backup()`.
 - Full restore: `public.restore_bakery_backup(jsonb)`.
 - Owner-only retrieval of the pre-restore checkpoint: `public.get_bakery_restore_checkpoint(uuid)`.
