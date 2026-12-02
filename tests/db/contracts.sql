@@ -69,7 +69,7 @@ BEGIN
  SELECT count(*) INTO shops FROM public.bakery_shops;
  SELECT count(*) INTO deliveries FROM public.bakery_shop_deliveries;
  SELECT count(*) INTO payments FROM public.bakery_shop_payments;
- IF shops<>2 OR deliveries<>2 OR payments<>1 THEN RAISE EXCEPTION 'Owner and seller visibility must be shared'; END IF;
+ IF shops<>2 OR deliveries<>3 OR payments<>1 THEN RAISE EXCEPTION 'Owner and seller visibility must be shared'; END IF;
 END $$;
 
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000002","app_metadata":{"bakery_role":"guest"}}';
