@@ -39,6 +39,7 @@ CREATE TABLE public.bakery_shop_deliveries (
   shop_id uuid NOT NULL REFERENCES public.bakery_shops(id),
   quantity integer NOT NULL CHECK (quantity > 0),
   unit_price_riyal numeric(12,2) NOT NULL CHECK (unit_price_riyal >= 0),
+  payment_method text NOT NULL DEFAULT 'debt' CHECK (payment_method IN ('cash','debt')),
   total_riyal numeric(14,2) GENERATED ALWAYS AS (quantity::numeric * unit_price_riyal) STORED,
   delivered_at timestamptz NOT NULL DEFAULT now(),
   delivery_date date NOT NULL DEFAULT ((now() AT TIME ZONE 'Africa/Casablanca')::date),
