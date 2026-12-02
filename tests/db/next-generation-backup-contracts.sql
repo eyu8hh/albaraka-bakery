@@ -86,7 +86,7 @@ BEGIN
     OR jsonb_array_length(v_data->'debt_entries')<1
     OR jsonb_array_length(v_data->'attendance')<2
     OR jsonb_array_length(v_data->'shift_decisions')<2
-    OR jsonb_array_length(v_data->'active_shifts')<>1
+    OR jsonb_array_length(v_data->'active_shifts')<>2
     OR jsonb_array_length(v_data->'handover_requests')<>1
     OR jsonb_array_length(v_data->'handover_acceptances')<>1
     OR jsonb_array_length(v_data->'shop_deliveries')<1
