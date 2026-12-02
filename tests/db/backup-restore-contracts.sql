@@ -1,5 +1,6 @@
 -- Contracts for the production backup/restore migration. Runs only in disposable CI PostgreSQL.
 \set ON_ERROR_STOP on
+INSERT INTO auth.users(id) VALUES ('00000000-0000-4000-8000-000000000003') ON CONFLICT DO NOTHING;
 
 -- Ensure the app-state payload satisfies the current application envelope.
 UPDATE public.bakery_app_state
