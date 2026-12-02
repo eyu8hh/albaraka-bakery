@@ -358,6 +358,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       </div>
       <div class="add2">
         <input id="ownerCashAmount" type="text" inputmode="decimal" placeholder="المبلغ بالريال">
+        <input id="ownerCashNote" type="text" placeholder="ملاحظة (اختياري)">
         <button class="primary" id="ownerCashAdd">تسجيل الحركة</button>
       </div>
       <div class="field">
@@ -1506,7 +1507,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if (c.ownerBread) rows.push(['−', 'خبز أخذه صاحب العمل', '<small class="n">' + m(c.ownerBread) + ' خبزة</small>', c.ownerBreadVal, 'neg']);
     if (c.houseBread) rows.push(['−', 'خبز الدار', '<small class="n">' + m(c.houseBread) + ' خبزة</small>', c.houseBreadVal, 'neg']);
     if (c.workerInternal) rows.push(['−', 'استهلاك العمال داخل المخبزة', '<small class="n">' + m(c.workerInternal) + ' خبزة</small>', c.workerInternalVal, 'neg']);
-    if (c.ownerCash) rows.push([c.ownerCash > 0 ? '+' : '−', 'حركة صاحب العمل النقدية', '', Math.abs(c.ownerCash), c.ownerCash > 0 ? 'pos' : 'neg']);
+    if (c.ownerCash) rows.push([c.ownerCash > 0 ? '+' : '−', c.ownerCash > 0 ? 'داخلة إلى الخزنة' : 'سحب من الخزنة', (d.extras||[]).filter(function(x){return x.kind==='owner_cash'&&x.direction==='add'&&!x.superseded;}).map(function(x){return x.note?'<small>'+esc(x.note)+'</small>':'';}).join(''), Math.abs(c.ownerCash), c.ownerCash > 0 ? 'pos' : 'neg']);
     if (c.houseCash) rows.push(['−', 'مبلغ أخذته الدار', '', c.houseCash, 'neg']);
     if (c.wasteN) rows.push(['−', 'خبز ملغي', '<small class="n">' + m(c.wasteN) + ' خبزة</small>', c.wasteVal, 'neg']);
     if (c.repay) rows.push(['+', 'ديون مسترجعة', '', c.repay, 'pos']);    rows.push(['−', 'المصاريف', '', c.ch, 'neg']);
@@ -1597,7 +1598,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     $('#houseMovementList').innerHTML=movementRows(['house_cash','house_bread']);
     $('#workerUseList').innerHTML=movementRows(['worker_internal']);
     var locked=!!d.closed;
-    ['ownerCashAmount','ownerBreadQty','houseBreadQty','houseCashAmount','workerUseName','workerUseQty','ownerCashAdd','ownerBreadAdd','houseBreadAdd','houseCashAdd','workerUseAdd'].forEach(function(id){var el=$('#'+id);if(el)el.disabled=locked;});
+    ['ownerCashAmount','ownerCashNote','ownerBreadQty','houseBreadQty','houseCashAmount','workerUseName','workerUseQty','ownerCashAdd','ownerBreadAdd','houseBreadAdd','houseCashAdd','workerUseAdd'].forEach(function(id){var el=$('#'+id);if(el)el.disabled=locked;});
     document.querySelectorAll('#ownerCashType button').forEach(function(b){b.disabled=locked;});
   }
   function correctExtra(id){
@@ -1630,7 +1631,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   $('#ownerCashAdd').addEventListener('click',function(){
     var amount=num($('#ownerCashAmount').value);if(amount<=0){flag($('#ownerCashAmount'));return;}
     var direction=$('#ownerCashType .on').dataset.cash;
-    if(addExtra('owner_cash',{amount:amount,direction:direction}))$('#ownerCashAmount').value='';
+    if(addExtra('owner_cash',{amount:amount,direction:direction,note:$('#ownerCashNote').value.trim()})){ $('#ownerCashAmount').value='';$('#ownerCashNote').value=''; }
   });
   $('#ownerBreadAdd').addEventListener('click',function(){
     var loaves=num($('#ownerBreadQty').value);if(loaves<=0){flag($('#ownerBreadQty'));return;}
