@@ -279,6 +279,14 @@ test('backup restore migration serializes every write path and retains a pre-res
   assert.match(migration,/REVOKE ALL ON FUNCTION public\.restore_bakery_backup/);
   assert.match(migration,/get_bakery_restore_checkpoint/);
 });
+test('backup RPC public wrappers are invoker-only and private audit foreign keys are indexed', () => {
+  const migration=fs.readFileSync(path.join(__dirname,'..','supabase','migrations','20261202152700_tighten_backup_rpc_surface.sql'),'utf8');
+  assert.match(migration,/SECURITY INVOKER/);
+  assert.match(migration,/GRANT EXECUTE ON FUNCTION private\\.restore_bakery_backup/);
+  assert.match(migration,/bakery_restore_checkpoints_actor_created_idx/);
+  assert.match(migration,/bakery_restore_events_actor_restored_idx/);
+  assert.match(migration,/bakery_restore_events_checkpoint_idx/);
+});
 test('cash expenses and worker wages each have explicit save controls with confirmed shared sync', () => {
   assert.match(html, /id="saveCharges"[^>]*>حفظ المصاريف<\/button>/);
   assert.match(html, /id="saveWages"[^>]*>حفظ الأجور<\/button>/);
