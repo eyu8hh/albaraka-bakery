@@ -1638,7 +1638,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     S.workerNames.push(name);save();
   }
   function shiftEntry(id){ var a = id.split('-'); var d = D(); return d.shifts[a[0]][a[1]]; }
-  $('[data-who]').forEach(function(i){
+  $$('[data-who]').forEach(function(i){
     i.addEventListener('input', function(){ shiftEntry(i.dataset.who).who = i.value; commit(); });
     i.addEventListener('change',function(){rememberWorkerName(i.value);});
     i.addEventListener('blur',renderWorkerNameOptions);
