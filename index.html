@@ -839,7 +839,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       delete days[today].snap;
     }
     return normalizeState({
-      settings:{price:source.settings.price,dough:source.settings.dough,cook:source.settings.cook,seller:source.settings.seller,float:source.settings.float,openingBalanceInitialized:source.settings.openingBalanceInitialized},
+      settings:{price:source.settings.price,dough:source.settings.dough,cook:source.settings.cook,doughPerLoaf:source.settings.doughPerLoaf,cookPerLoaf:source.settings.cookPerLoaf,compensationModel:source.settings.compensationModel,seller:source.settings.seller,float:source.settings.float,openingBalanceInitialized:source.settings.openingBalanceInitialized},
       days:days,
       ledger:source.ledger,
       workerNames:source.workerNames
