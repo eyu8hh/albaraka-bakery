@@ -265,7 +265,7 @@ CREATE OR REPLACE FUNCTION public.export_bakery_backup()
 RETURNS jsonb
 LANGUAGE sql
 STABLE
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
 AS $function$
   SELECT private.export_bakery_backup()
@@ -275,7 +275,7 @@ CREATE OR REPLACE FUNCTION public.restore_bakery_backup(p_snapshot jsonb)
 RETURNS jsonb
 LANGUAGE sql
 VOLATILE
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
 AS $function$
   SELECT private.restore_bakery_backup(p_snapshot)
