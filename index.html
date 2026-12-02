@@ -536,6 +536,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
         <button id="bShow" class="primary">تنزيل نسخة سحابية كاملة</button>
         <button id="bLoad" disabled>استعادة النسخة المحددة</button>
       </div>
+      <button id="bDownloadCheckpoint" hidden style="width:100%;margin-top:8px">تنزيل نقطة الرجوع قبل آخر استعادة</button>
       <p class="hint" id="bMsg" role="status" aria-live="polite"></p>
     </div>
   </section>
@@ -2129,11 +2130,29 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
       S=normalizeState(latest.data.payload);cloud.base=cloneState(latest.data.payload);storeCloudBase(cloud.base);
       cloud.version=latest.data.updated_at;cloud.revision++;cloud.syncedRevision=cloud.revision;
       try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.removeItem(BASE_KEY);storeCloudBase(cloud.base);localStorage.removeItem(SHOP_OPS_KEY);storeFinancialTombstones([]);}catch(e){}
-      pendingBakeryBackup=null;$('#backupFile').value='';$('#backup').value='';$('#bLoad').disabled=true;
+      pendingBakeryBackup=null;$('#backupFile').value='';$('#backup').value='';$('#bLoad').disabled=true;try{localStorage.setItem('kawthar_last_restore_checkpoint',restored.data.checkpoint_id);}catch(e){}$('#bDownloadCheckpoint').hidden=false;
       await loadShops();refreshDay();renderDebts();renderSettings();
-      msg.textContent='اكتملت الاستعادة والتحقق من بيانات التشغيل. تم حفظ نقطة رجوع آمنة على الخادم (معرّف: '+restored.data.checkpoint_id+').';
+      msg.textContent='اكتملت الاستعادة. نقطة الرجوع السابقة محفوظة على الخادم ويمكن تنزيلها من الزر المخصص (معرّف: '+restored.data.checkpoint_id+').';
     }catch(error){msg.textContent=(error&&error.message)||'فشلت الاستعادة؛ يجب أن تبقى البيانات السابقة كما هي.';}
     finally{btn.disabled=!pendingBakeryBackup;btn.textContent='استعادة النسخة المحددة';}
+  });
+  try{if(localStorage.getItem('kawthar_last_restore_checkpoint'))$('#bDownloadCheckpoint').hidden=false;}catch(e){}
+  $('#bDownloadCheckpoint').addEventListener('click',async function(){
+    var button=this,msg=$('#bMsg'),checkpointId='';
+    try{checkpointId=localStorage.getItem('kawthar_last_restore_checkpoint')||'';}catch(e){}
+    if(cloud.role!=='owner'||!cloud.ok||!checkpointId){msg.textContent='لا توجد نقطة رجوع مسجلة لهذا الجهاز.';return;}
+    button.disabled=true;button.textContent='جارٍ استرجاع نقطة الرجوع…';
+    try{
+      const result=await sb.rpc('get_bakery_restore_checkpoint',{p_checkpoint_id:checkpointId});
+      if(result.error)throw result.error;
+      backupSummary(result.data);
+      var blob=new Blob([JSON.stringify(result.data,null,2)],{type:'application/json;charset=utf-8'});
+      var url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=url;a.download='kawthar-bakery-pre-restore-'+new Date().toISOString().slice(0,10)+'.json';
+      document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);
+      msg.textContent='تم تنزيل نقطة الرجوع السابقة بنجاح. احتفظ بها خارج الهاتف.';
+    }catch(error){msg.textContent=(error&&error.message)||'تعذّر تنزيل نقطة الرجوع المحفوظة.';}
+    finally{button.disabled=false;button.textContent='تنزيل نقطة الرجوع قبل آخر استعادة';}
   });
   /* ---------- workers ---------- */
   $('#workers').innerHTML = SHIFTS.map(function(sx){
