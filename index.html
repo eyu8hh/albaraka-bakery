@@ -1265,10 +1265,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var dayPrice = Number(d.price || s.price);
     var nM = num(d.loavesM !== undefined ? d.loavesM : d.loaves), nE = num(d.loavesE), n = nM + nE, rev = n * dayPrice;
     var ch = d.charges.reduce(function(a,c){ return a + c.amt; }, 0);
-    var outsideWorkBread = Array.isArray(d.outsideWorkBread) ? d.outsideWorkBread : [];
+    var outsideWorkBread = activeRecords(Array.isArray(d.outsideWorkBread) ? d.outsideWorkBread : []);
+    var outsideWorkBreadN = outsideWorkBread.reduce(function(a,e){return a+num(e.loaves);},0);
+    var outsideWorkBreadVal = outsideWorkBreadN * dayPrice;
     var led = activeRecords(S.ledger).filter(function(e){ return e.date === date; });
-    var debt = led.filter(function(e){ return e.type === 'debt'; }).reduce(function(a,e){ return a + e.amt; }, 0);
-    var debtN = led.filter(function(e){ return e.type === 'debt'; }).reduce(function(a,e){ return a + (e.loaves || 0); }, 0);
+    // Outside-work bread already reduces the day's net as bread taken, whether or not the owner converts it to a receivable. Avoid subtracting its linked debt a second time.
+    var debt = led.filter(function(e){ return e.type === 'debt' && e.source !== 'outside_work_bread'; }).reduce(function(a,e){ return a + e.amt; }, 0);
+    var debtN = led.filter(function(e){ return e.type === 'debt' && e.source !== 'outside_work_bread'; }).reduce(function(a,e){ return a + (e.loaves || 0); }, 0);
     var repay = led.filter(function(e){ return e.type === 'pay'; }).reduce(function(a,e){ return a + e.amt; }, 0);
     var extras = activeExtras(Array.isArray(d.extras) ? d.extras : []);
     var charityEntries=activeRecords(Array.isArray(d.charityEntries)?d.charityEntries:[]);
@@ -1322,12 +1325,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if (x.kind === 'worker_internal') workerInternal += num(x.loaves);
     });
     var ownerBreadVal = ownerBread * dayPrice, houseBreadVal = houseBread * dayPrice, workerInternalVal = workerInternal * dayPrice;
-    var net = rev - debt - charityVal - wasteVal - breadVal + repay - ch - cashPaid + ownerCash - houseCash - ownerBreadVal - houseBreadVal - workerInternalVal;
+    var net = rev - debt - charityVal - wasteVal - breadVal - outsideWorkBreadVal + repay - ch - cashPaid + ownerCash - houseCash - ownerBreadVal - houseBreadVal - workerInternalVal;
     var openingFloat = num(d.float !== undefined ? d.float : s.float);
     var expected = openingFloat + net;
     var counted = (d.counted === undefined || !/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(String(d.counted))) ? null : num(d.counted);
     var diff = counted === null ? null : counted - expected;
-    return {price:dayPrice, started:!!started, rows:rows, persons:persons, shiftPaid:shiftPaid, shiftTaken:shiftTaken, shiftDue:shiftDue, cashPaid:cashPaid, breadVal:breadVal, breadN:breadN, outsideWorkBread:outsideWorkBread, charity:charity, charityVal:charityVal, wasteBy:wasteBy, wasteN:wasteN, wasteVal:wasteVal, ownerCash:ownerCash, ownerBread:ownerBread, ownerBreadVal:ownerBreadVal, houseCash:houseCash, houseBread:houseBread, houseBreadVal:houseBreadVal, workerInternal:workerInternal, workerInternalVal:workerInternalVal, n:n, nM:nM, nE:nE, rev:rev, ch:ch, debt:debt, debtN:debtN, repay:repay, net:net, float:openingFloat, expected:expected, carry:d.carry, counted:counted, diff:diff};
+    return {price:dayPrice, started:!!started, rows:rows, persons:persons, shiftPaid:shiftPaid, shiftTaken:shiftTaken, shiftDue:shiftDue, cashPaid:cashPaid, breadVal:breadVal, breadN:breadN, outsideWorkBread:outsideWorkBread, outsideWorkBreadN:outsideWorkBreadN, outsideWorkBreadVal:outsideWorkBreadVal, charity:charity, charityVal:charityVal, wasteBy:wasteBy, wasteN:wasteN, wasteVal:wasteVal, ownerCash:ownerCash, ownerBread:ownerBread, ownerBreadVal:ownerBreadVal, houseCash:houseCash, houseBread:houseBread, houseBreadVal:houseBreadVal, workerInternal:workerInternal, workerInternalVal:workerInternalVal, n:n, nM:nM, nE:nE, rev:rev, ch:ch, debt:debt, debtN:debtN, repay:repay, net:net, float:openingFloat, expected:expected, carry:d.carry, counted:counted, diff:diff};
   }
 
   function carryBefore(date, name){
@@ -1501,7 +1504,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     rows.push(['+', 'مبيعات الخبز', '<small class="n">' + m(c.n) + ' × ' + m(c.price) + '</small>', c.rev, 'pos']);
     if (c.debt) rows.push(['−', 'خبز بالدين', '<small class="n">' + m(c.debtN) + ' خبزة</small>', c.debt, 'neg']);
     if (c.outsideWorkBread.length) c.outsideWorkBread.forEach(function(entry){
-      rows.push(['•', 'العامل ' + esc(entry.name) + ' أخذ خارج فترة العمل', '<small class="n">' + m(entry.loaves) + ' خبزة · ' + (entry.paymentRequired === false ? 'غير مطالب بالدفع' : 'مطالب بالدفع') + '</small>', null, 'neg', entry.convertedToDebtId ? '<small class="pos">تم تحويلها لدين</small>' : (cloud.role==='owner' ? '<button class="receipt-debt" type="button" data-convert-outside="'+esc(entry.id)+'">حوّلها لدين</button>' : '')]);
+      rows.push(['•', 'العامل ' + esc(entry.name) + ' أخذ خارج فترة العمل', '<small class="n">' + m(entry.loaves) + ' خبزة · ' + money(num(entry.loaves)*c.price) + ' · ' + (entry.paymentRequired === false ? 'غير مطالب بالدفع' : 'مطالب بالدفع') + '</small>', num(entry.loaves)*c.price, 'neg', entry.convertedToDebtId ? '<small class="pos">تم تحويلها لدين</small>' : (cloud.role==='owner' ? '<button class="receipt-debt" type="button" data-convert-outside="'+esc(entry.id)+'">حوّلها لدين</button>' : '')]);
     });
     if (c.charity) rows.push(['−', 'خبز صدقة', '<small class="n">' + m(c.charity) + ' خبزة</small>', c.charityVal, 'neg']);
     if (c.breadN) rows.push(['−', 'خبز أخذه العمال معهم', '<small class="n">' + m(c.breadN) + ' خبزة</small>', c.breadVal, 'neg']);
