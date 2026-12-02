@@ -533,7 +533,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   var SUPABASE_URL = 'https://svbrddhkhoqwztwxlbhj.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_sFRbQrghlbwgFff_MJsoow_9xDHK-37';
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  var cloud = {uid:null, timer:null, ok:false, role:null, shops:[], deliveries:[], payments:[], channel:null, version:null, base:null, revision:0, syncedRevision:0, flushing:false, unbasedOffline:false};
+  var cloud = {uid:null, timer:null, pollTimer:null, ok:false, role:null, shops:[], deliveries:[], payments:[], channel:null, version:null, base:null, revision:0, syncedRevision:0, flushing:false, unbasedOffline:false};
   function setSync(t){ var el = $('#syncLbl'); if (el) el.textContent = t; }
   function cloneState(v){ return JSON.parse(JSON.stringify(v)); }
   function sameState(a,b){ return JSON.stringify(a) === JSON.stringify(b); }
@@ -632,7 +632,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if(error){setSync('تعذّر الحفظ السحابي — بيانات هذا الهاتف محفوظة محلياً');return;}
       if(data===true){
         cloud.base=sent; storeCloudBase(sent); cloud.syncedRevision=sentRevision;
-        const {data:latest,error:latestError}=await sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).maybeSingle();
+        const {data:latest,error:latestError}=await sb.rpc('get_bakery_app_state');
         if(latestError||!latest){setSync('حُفظت البيانات، لكن تعذّر تحديث رقم المزامنة.');return;}
         cloud.version=latest.updated_at;
         if(!sameState(latest.payload||{},sent)){
@@ -645,7 +645,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         else setSync('محفوظ ومشترك ✓');
         return;
       }
-      const {data:remote,error:readError}=await sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).maybeSingle();
+      const {data:remote,error:readError}=await sb.rpc('get_bakery_app_state');
       if(readError||!remote){setSync('تعارض في الحفظ؛ احتفظ بنسخة احتياطية قبل المتابعة');return;}
       S=normalizeState(cloud.unbasedOffline?mergeLocalAdditions(S,remote.payload||{}):mergeThreeWay(sentBase,S,remote.payload||{}));
       cloud.unbasedOffline=false;
@@ -686,12 +686,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
 
   async function loadShared(){
-    const {data,error}=await withTimeout(sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).maybeSingle(),15000,'تأخر تحميل بيانات المخبزة من قاعدة البيانات. تحقق من الاتصال ثم أعد المحاولة.');
+    const {data,error}=await withTimeout(sb.rpc('get_bakery_app_state'),15000,'تأخر تحميل بيانات المخبزة من قاعدة البيانات. تحقق من الاتصال ثم أعد المحاولة.');
     if(error) throw error;
     if(data && data.payload){
       var remoteState=normalizeState(data.payload);
       var localState=normalizeState(S);
       var previousBase=readCloudBase();
+      if(cloud.role==='seller'&&previousBase)previousBase=filterSellerState(previousBase);
       var hasRecoverableLocalChanges=previousBase?!sameState(localState,previousBase):!sameState(localState,normalizeState(DEF));
       S=previousBase
         ? normalizeState(mergeThreeWay(previousBase,localState,remoteState))
@@ -705,12 +706,31 @@ button:disabled{opacity:.56;cursor:not-allowed}
         scheduleFlush(250);
       }
     } else {
-      const {error:ins}=await sb.from('bakery_app_state').insert({id:1,payload:S,updated_by:cloud.uid});
-      if(ins && ins.code!=='23505') throw ins;
-      const {data:created,error:readError}=await sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).single();
+      const {data:created,error:saveError}=await sb.rpc('save_bakery_app_state',{p_payload:S,p_expected_updated_at:null});
+      if(saveError) throw saveError;
+      if(created!==true) throw new Error('تعذّر إنشاء سجل التشغيل المشترك الأول.');
+      const {data:createdState,error:readError}=await sb.rpc('get_bakery_app_state');
       if(readError) throw readError;
-      if(created){cloud.version=created.updated_at;S=normalizeState(created.payload||S);cloud.base=cloneState(created.payload||S);storeCloudBase(cloud.base);cloud.syncedRevision=cloud.revision;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+      if(createdState){cloud.version=createdState.updated_at;S=normalizeState(createdState.payload||S);cloud.base=cloneState(S);storeCloudBase(cloud.base);cloud.syncedRevision=cloud.revision;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
     }
+  }
+  function filterSellerState(value){
+    var source=normalizeState(value),today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca'}).format(new Date());
+    var previous=Object.keys(source.days).filter(function(key){return key<today;}).sort().pop(),days={};
+    if(previous){
+      var prior=source.days[previous]||{};
+      days[previous]={price:prior.price,float:prior.float};
+    }
+    if(source.days[today]){
+      days[today]=cloneState(source.days[today]);
+      delete days[today].snap;
+    }
+    return normalizeState({
+      settings:{price:source.settings.price,dough:source.settings.dough,cook:source.settings.cook,seller:source.settings.seller,float:source.settings.float},
+      days:days,
+      ledger:source.ledger,
+      workerNames:source.workerNames
+    });
   }
   function isNetworkUnavailable(error){
     return navigator.onLine===false || !!(error&&(error.name==='TypeError'||/failed to fetch|network|offline|load failed|networkerror/i.test(String(error.message||''))));
@@ -727,7 +747,6 @@ button:disabled{opacity:.56;cursor:not-allowed}
       cur = today;
       $('#date').value = today;
       setTab('day');
-      refreshDay();
     }
   }
   async function establishSession(session){
@@ -737,6 +756,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
     // Prevent duplicate initialization when signInWithPassword and SIGNED_IN both deliver the same session.
     if(cloud.uid===user.id && cloud.ok && cloud.channel) { showLogin(false); return; }
     cloud.uid=user.id; cloud.role=role; cloud.ok=true;
+    if(role==='seller'){
+      S=filterSellerState(S);
+      var cachedBase=readCloudBase();
+      if(cachedBase)storeCloudBase(filterSellerState(cachedBase));
+      try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+    }
     applyRoleAccess();
     window.__bakeryLoginStage='load-shared-state';
     try{
@@ -745,10 +770,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
       var cachedState=localStorage.getItem(KEY);
       if(!isNetworkUnavailable(loadError)||!cachedState)throw loadError;
       var cachedBase=readCloudBase();
+      if(cloud.role==='seller'&&cachedBase)cachedBase=filterSellerState(cachedBase);
       cloud.base=cachedBase||normalizeState(DEF);
       cloud.version=null;
       cloud.unbasedOffline=!cachedBase;
       if(!cachedBase||!sameState(S,cloud.base)){cloud.revision++;cloud.syncedRevision=0;}
+      try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
       setSync('وضع دون اتصال: بيانات هذا الهاتف محفوظة محلياً، وستُزامن تلقائياً عند عودة الإنترنت.');
     }
     // The daily view contains optional/dynamically rendered cells. A missing cell must
@@ -770,18 +797,30 @@ button:disabled{opacity:.56;cursor:not-allowed}
     await loadShops();
     window.__bakeryLoginStage='subscribe-realtime';
     if(cloud.channel){ await sb.removeChannel(cloud.channel); cloud.channel=null; }
-    cloud.channel=sb.channel('bakery-shared-state').on('postgres_changes',{event:'*',schema:'public',table:'bakery_app_state'},async()=>{
-      const {data}=await sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).maybeSingle();
-      if(!data||!data.payload||!data.updated_at||data.updated_at===cloud.version)return;
-      if(cloud.revision>cloud.syncedRevision){ scheduleFlush(150); return; }
-      S=normalizeState(data.payload); cloud.base=cloneState(data.payload); storeCloudBase(cloud.base); cloud.version=data.updated_at; cloud.syncedRevision=cloud.revision;
+    if(cloud.pollTimer)clearInterval(cloud.pollTimer);
+    cloud.pollTimer=setInterval(pullSharedState,8000);
+    var channel=sb.channel('bakery-shared-state');
+    if(cloud.role==='owner'){
+      channel=channel
+        .on('postgres_changes',{event:'*',schema:'public',table:'bakery_shops'},async()=>{if(tab==='shops')await loadShops();})
+        .on('postgres_changes',{event:'*',schema:'public',table:'bakery_shop_deliveries'},async()=>{if(tab==='shops')await loadShops();})
+        .on('postgres_changes',{event:'*',schema:'public',table:'bakery_shop_payments'},async()=>{if(tab==='shops')await loadShops();});
+    }
+    cloud.channel=channel.subscribe();
+  }
+  async function pullSharedState(){
+    if(!cloud.ok||!navigator.onLine||cloud.flushing)return;
+    if(cloud.revision!==cloud.syncedRevision){scheduleFlush(150);return;}
+    try{
+      const {data,error}=await sb.rpc('get_bakery_app_state');
+      if(error||!data||!data.payload||!data.updated_at||data.updated_at===cloud.version)return;
+      var remoteState=normalizeState(data.payload),base=cloud.base?cloneState(cloud.base):normalizeState(DEF);
+      S=normalizeState(mergeThreeWay(base,S,remoteState));
+      cloud.base=cloneState(remoteState);storeCloudBase(cloud.base);cloud.version=data.updated_at;cloud.syncedRevision=cloud.revision;
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
-      refreshDay();renderBadge(); if(tab==='debts')renderDebts();if(tab==='hist')renderHist();if(tab==='shops')loadShops();if(tab==='set')renderSettings();
-    })
-    .on('postgres_changes',{event:'*',schema:'public',table:'bakery_shops'},async()=>{if(tab==='shops')await loadShops();})
-    .on('postgres_changes',{event:'*',schema:'public',table:'bakery_shop_deliveries'},async()=>{if(tab==='shops')await loadShops();})
-    .on('postgres_changes',{event:'*',schema:'public',table:'bakery_shop_payments'},async()=>{if(tab==='shops')await loadShops();})
-    .subscribe();
+      if(!sameState(S,remoteState)){cloud.revision++;scheduleFlush(150);}
+      refreshDay();renderBadge();if(tab==='debts')renderDebts();if(tab==='hist')renderHist();if(tab==='shops'&&cloud.role==='owner')loadShops();if(tab==='set'&&cloud.role==='owner')renderSettings();
+    }catch(error){console.warn('Shared state refresh deferred:',error);}
   }
   window.addEventListener('online',function(){
     if(cloud.ok){
@@ -1579,7 +1618,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         return all;
       }
       const [state,shops,deliveries,payments]=await Promise.all([
-        sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).single(),
+        sb.rpc('get_bakery_app_state'),
         readAllRows('bakery_shops','*','created_at'),
         readAllRows('bakery_shop_deliveries','id,shop_id,quantity,unit_price_riyal,delivered_at,delivery_date,note,created_by,created_at','created_at'),
         readAllRows('bakery_shop_payments','id,shop_id,amount_riyal,paid_at,payment_date,note,created_by,created_at','created_at')
