@@ -1231,7 +1231,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
       ROLES.forEach(function(r){
         var rk = r[0], e = (sh[sk] && sh[sk][rk]) || {who:'', paid:'', bread:''};
         var who = String(e.who || '').trim(), owner = (who === OWNER), due = 0, bn = 0, bv = 0, cash = 0;
-        if (!owner){
+        var skippedFullDayEveningSeller = rk === 'seller' && sk === 'E' && sh.M && sh.M.seller && sh.M.seller.duration === 'full';
+        if (!owner && !skippedFullDayEveningSeller){
           if (rk === 'seller') due = started ? (sellerDueById[sk+'-seller'] || 0) : 0;
           else due = nShift[sk] * dayPrice * (rk === 'dough' ? s.dough : s.cook) / 100;
           bn = num(e.bread); bv = bn * dayPrice;
@@ -1823,9 +1824,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
     Object.keys(defaults).forEach(function(id){var el=$('#'+id);if(document.activeElement!==el)el.value=defaults[id];});
     ['handoverCash','handoverBread'].forEach(function(id){var el=$('#'+id);if(document.activeElement!==el)el.value=h[id==='handoverCash'?'cash':'bread'];});
     var status=$('#handoverStatus'),btn=$('#handoverConfirm');
+    var locked=h.status==='pending'||h.status==='accepted';
+    ['handoverFrom','handoverTo','handoverCash','handoverBread'].forEach(function(id){var field=$('#'+id);if(field)field.disabled=locked||cloud.role!=='seller'||!!d.closed;});
     if(h.status==='accepted'){
       status.textContent='وافق '+h.to+' على استلام المناوبة من '+h.from+' · '+m(h.cash)+' ريال · '+m(h.bread)+' خبزة';
-      status.className='hint pos';btn.textContent='إلغاء سجل التسليم';
+      status.className='hint pos';btn.textContent='تم قبول التسليم';
     }else if(h.status==='pending'){
       status.textContent='طلب تسليم من '+h.from+' إلى '+h.to+' بانتظار موافقة حساب '+h.to+'. يجب على المستلم تسجيل الدخول بنفسه والضغط على الموافقة.';
       status.className='hint neg';btn.textContent=me===h.to?'أوافق على استلام المناوبة':'بانتظار موافقة '+h.to;
@@ -1833,7 +1836,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       status.textContent='لا يوجد تسليم متفق عليه. يطلب البائع المُسلِّم المناوبة أولاً، ثم يوافق المستلم من حسابه.';
       status.className='hint';btn.textContent='إرسال طلب التسليم';
     }
-    btn.disabled=!!d.closed||(h.status==='pending'&&me!==h.to)||(h.status==='accepted'&&me!==h.from&&me!==h.to);
+    btn.disabled=!!d.closed||cloud.role!=='seller'||(h.status==='pending'&&me!==h.to)||(h.status==='accepted');
   }
   ['handoverFrom','handoverTo','handoverCash','handoverBread'].forEach(function(id){
     $('#'+id).addEventListener('input',function(){
@@ -1843,16 +1846,26 @@ button:disabled{opacity:.56;cursor:not-allowed}
       h[key]=this.value;renderHandover();commit();
     });
   });
-  $('#handoverConfirm').addEventListener('click',function(){
-    var h=ensureHandover(D()),me=cloud.username||'';
+  $('#handoverConfirm').addEventListener('click',async function(){
+    var h=ensureHandover(D()),me=cloud.username||'',button=this;
     if(h.status==='pending'){
-      if(me!==h.to){$('#handoverStatus').textContent='يجب أن يسجل العامل المستلِم الدخول بحسابه للموافقة.';return;}
-      h.status='accepted';h.confirmed=true;h.confirmedAt=new Date().toISOString();h.confirmedBy=cloud.uid||null;h.acceptedBy=cloud.uid||null;
-      commit();renderHandover();return;
+      if(cloud.role!=='seller'||me!==h.to){$('#handoverStatus').textContent='يجب أن يسجل العامل المستلِم الدخول بحسابه للموافقة.';return;}
+      button.disabled=true;button.textContent='جارٍ التحقق من الاستلام…';
+      try{
+        await flushBeforeSignOut();
+        const result=await sb.rpc('accept_bakery_handover',{p_day:cur});
+        if(result.error)throw result.error;
+        if(result.data!==true)throw new Error('لم يؤكد الخادم قبول المناوبة.');
+        await loadShared();refreshDay();renderHandover(D());
+        setSync('تم توثيق قبول المناوبة من حساب العامل المستلِم ✓');
+      }catch(error){
+        $('#handoverStatus').textContent=(error&&error.message)||'تعذّر قبول المناوبة. لم يُسجّل القبول.';
+        renderHandover(D());
+      }
+      return;
     }
     if(h.status==='accepted'){
-      if(!confirm('إلغاء سجل التسليم؟'))return;
-      h.status='';h.confirmed=false;delete h.confirmedAt;delete h.confirmedBy;delete h.acceptedBy;commit();renderHandover();return;
+      $('#handoverStatus').textContent='تم قبول التسليم وتوثيقه، والسجل محفوظ ولا يمكن إلغاؤه.';return;
     }
     var to=$('#handoverTo').value.trim(),cashRaw=$('#handoverCash').value.trim(),breadRaw=$('#handoverBread').value.trim();
     var cash=num(cashRaw),bread=num(breadRaw);
