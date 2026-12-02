@@ -20,7 +20,7 @@ No production rows, policies, functions, grants, migrations, or Auth accounts ar
 
 ## Live backup/restore implementation
 
-The production implementation is tracked in `supabase/migrations/20261202152221_safe_full_backup_restore.sql` and `supabase/migrations/20261202152700_tighten_backup_rpc_surface.sql`, and is exercised by `backup-restore-contracts.sql`.
+The production implementation is tracked in `supabase/migrations/20261202152221_safe_full_backup_restore.sql` and `supabase/migrations/20261202152902_tighten_backup_rpc_surface.sql`, and is exercised by `backup-restore-contracts.sql`.
 
 The production design provides:
 - A single transaction-snapshot export RPC for app state, shops, deliveries, and payments.
