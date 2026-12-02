@@ -161,6 +161,21 @@ fieldset{border:0; padding:0; margin:0; min-width:0}
 .movement-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
 .movement-row small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .movement-row button{min-height:40px;padding:4px 12px;flex:0 0 auto}
+.owner-movements-card{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+.owner-movements-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.owner-movements-head h2{margin:0}
+.owner-cash-panel{padding:12px;border-radius:13px;background:var(--field);border:1px solid var(--line)}
+.owner-cash-form{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+.owner-cash-form button{width:100%}
+.owner-bread-field{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.shop-method{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 8px;font-size:12px;font-weight:700;white-space:nowrap}
+.shop-method.cash{background:color-mix(in srgb,var(--pos) 12%,transparent);color:var(--pos)}
+.shop-method.debt{background:color-mix(in srgb,var(--neg) 10%,transparent);color:var(--neg)}
+.shop-delivery-edit{display:grid;gap:9px;padding:11px;margin:8px 0;border:1px solid var(--accent);border-radius:12px;background:var(--field)}
+.shop-delivery-edit label{display:grid;gap:4px;font-size:13px;font-weight:700}
+.shop-delivery-edit input,.shop-delivery-edit select{width:100%;min-width:0}
+.shop-history-row{align-items:flex-start}
+.shop-history-row .chips{margin-top:6px}
 .add2 button{padding:0 16px}
 .errbar{background:var(--neg); color:#fff; border-radius:10px; padding:8px 12px; margin-bottom:10px; font-size:14px; direction:ltr; text-align:left; overflow-wrap:anywhere}
 [hidden]{display:none!important}
@@ -384,21 +399,25 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     <!-- السحوبات والاستهلاك ضمن صفحة اليوم -->
   
     <div class="card">
-      <h2>حركات صاحب العمل والخزنة</h2>
-      
-      <div class="seg" id="ownerCashType">
-        <button class="on" data-cash="take">سحب من الخزنة</button>
-        <button data-cash="add">إضافة إلى الخزنة</button>
+      <div class="owner-movements-card">
+      <div class="owner-movements-head"><h2>حركات صاحب العمل</h2><span class="hint">السحب والداخلة والخبز</span></div>
+      <div class="owner-cash-panel">
+        <div class="seg" id="ownerCashType">
+          <button class="on" data-cash="take">↗ سحب من الخزنة</button>
+          <button data-cash="add">↙ داخلة</button>
+        </div>
+        <div class="owner-cash-form">
+          <input id="ownerCashAmount" type="text" inputmode="decimal" placeholder="المبلغ بالريال" aria-label="مبلغ الحركة بالريال">
+          <input id="ownerCashNote" type="text" placeholder="ملاحظة اختيارية" aria-label="ملاحظة الحركة الاختيارية">
+          <button class="primary" id="ownerCashAdd">تسجيل الحركة</button>
+        </div>
       </div>
-      <div class="add2">
-        <input id="ownerCashAmount" type="text" inputmode="decimal" placeholder="المبلغ بالريال">
-        <input id="ownerCashNote" type="text" placeholder="ملاحظة (اختياري)">
-        <button class="primary" id="ownerCashAdd">تسجيل الحركة</button>
-      </div>
-      <div class="field">
+      <div class="field owner-bread-field">
         <label for="ownerBreadQty">خبز أخذه صاحب العمل</label>
         <div class="add2"><input id="ownerBreadQty" type="text" inputmode="numeric" placeholder="عدد الخبز"><button id="ownerBreadAdd">تسجيل الخبز</button></div>
-      </div><div id="ownerMovementList" class="movement-list" aria-live="polite"></div>
+      </div>
+      <div id="ownerMovementList" class="movement-list" aria-live="polite"></div>
+    </div>
     </div>
     <div class="card">
       <h2>الدار — منزل صاحب العمل</h2>
@@ -1173,22 +1192,34 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
       setSync('تعذّر الاتصال بالمحلات؛ عُرضت النسخة المحلية والإضافات المعلقة دون حذفها.');
     }
   }
+  var editingShopDeliveryId=null;
+  function activeShopDeliveries(shopId){
+    var rows=cloud.deliveries.filter(function(v){return v.shop_id===shopId;});
+    var superseded={};rows.forEach(function(v){if(v.supersedes_id)superseded[v.supersedes_id]=true;});
+    return rows.filter(function(v){return !superseded[v.id];});
+  }
   function shopHistory(shop){
-    const ds=cloud.deliveries.filter(v=>v.shop_id===shop.id);
+    const ds=activeShopDeliveries(shop.id);
     const ps=cloud.payments.filter(v=>v.shop_id===shop.id);
-    const rows=ds.map(v=>({at:v.delivered_at,html:'<span class="tag debt">تسليم</span> '+esc(String(v.quantity))+' خبزة × '+m(Number(v.unit_price_riyal))+' = <b>'+money(Number(v.total_riyal||Number(v.quantity)*Number(v.unit_price_riyal)))+'</b> · '+(v.payment_method==='cash'?'<span class="pos">دفع عند الاستلام</span>':'<span class="neg">دين</span>')+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:''})).concat(ps.map(v=>({at:v.paid_at,html:'<span class="tag pay">دفعة</span> <b>'+money(Number(v.amount_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:''}))).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+    const rows=ds.map(v=>{
+      const id=esc(v.id),editing=editingShopDeliveryId===v.id;
+      const method=v.payment_method==='cash'?'<span class="shop-method cash"><span aria-hidden="true">💵</span> نقداً عند الاستلام</span>':'<span class="shop-method debt"><span aria-hidden="true">📒</span> دين</span>';
+      const detail='<span class="tag debt">تسليم</span> '+m(Number(v.quantity))+' خبزة × '+m(Number(v.unit_price_riyal))+' = <b>'+money(Number(v.total_riyal||Number(v.quantity)*Number(v.unit_price_riyal)))+'</b> · '+method+(v.note?' <small>'+esc(v.note)+'</small>':'')+(v.supersedes_id?' <span class="tag pay">معدّل</span>':'');
+      const edit=editing?'<div class="shop-delivery-edit"><label>الكمية<input data-edit-delivery-qty="'+id+'" type="number" min="1" step="1" value="'+esc(String(v.quantity))+'"></label><label>ثمن الخبزة (ريال)<input data-edit-delivery-price="'+id+'" type="number" min="0" step="1" value="'+esc(String(v.unit_price_riyal))+'"></label><label>طريقة الدفع<select data-edit-delivery-method="'+id+'"><option value="cash" '+(v.payment_method==='cash'?'selected':'')+'>💵 نقداً عند الاستلام</option><option value="debt" '+(v.payment_method==='debt'?'selected':'')+'>📒 دين</option></select></label><label>ملاحظة (اختياري)<input data-edit-delivery-note="'+id+'" type="text" value="'+esc(v.note||'')+'" placeholder="ملاحظة التسليم"></label><div class="chips"><button class="primary" data-delivery-edit-save="'+id+'">حفظ التعديل</button><button data-delivery-edit-cancel>إلغاء</button></div><small class="hint">سيُحفظ التعديل كسجل تصحيحي مع الاحتفاظ بالنسخة السابقة.</small></div>':'<div class="chips"><button data-shop-delivery-edit="'+id+'" aria-label="تعديل التسليم">✎ تعديل</button></div>';
+      return {at:v.delivered_at,html:editing?edit:detail,actions:editing?'':edit};
+    }).concat(ps.map(v=>({at:v.paid_at,html:'<span class="tag pay">دفعة</span> <b>'+money(Number(v.amount_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':''),actions:''}))).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
     if(!rows.length)return '<p class="hint">لا توجد عمليات مسجلة لهذا المحل.</p>';
-    return rows.slice(0,30).map(v=>'<div class="line"><div>'+v.html+'<small>'+new Date(v.at).toLocaleString('ar-MA',{dateStyle:'medium',timeStyle:'short'})+'</small><div class="chips">'+v.actions+'</div></div></div>').join('');
+    return rows.slice(0,30).map(v=>'<div class="line shop-history-row"><div>'+v.html+'<small>'+new Date(v.at).toLocaleString('ar-MA',{dateStyle:'medium',timeStyle:'short'})+'</small><div class="chips">'+(v.actions||'')+'</div></div></div>').join('');
   }
   function renderShops(){
     const host=$('#shopsList'); if(!host)return;
     if(!cloud.shops.length){host.innerHTML='<div class="card empty">لا توجد محلات بعد. أضف أول محل.</div>';return;}
     host.innerHTML=cloud.shops.map(x=>{
-      const ds=cloud.deliveries.filter(v=>v.shop_id===x.id), ps=cloud.payments.filter(v=>v.shop_id===x.id);
+      const ds=activeShopDeliveries(x.id), ps=cloud.payments.filter(v=>v.shop_id===x.id);
       const due=ds.reduce((a,v)=>a+Number(v.total_riyal||Number(v.quantity)*Number(v.unit_price_riyal)),0),paid=ps.reduce((a,v)=>a+Number(v.amount_riyal),0)+ds.filter(v=>v.payment_method==='cash').reduce((a,v)=>a+Number(v.total_riyal||Number(v.quantity)*Number(v.unit_price_riyal)),0);
       const disabled=x.is_active?'':' disabled';
       return '<div class="card"><div class="line"><b>'+esc(x.name)+'</b><span class="hint">'+(x.is_active?'نشط':'متوقف')+'</span></div>'+
-        '<div class="add2"><input data-delivery-qty="'+x.id+'" type="number" min="1" placeholder="عدد الخبز"'+disabled+'><select data-delivery-method="'+x.id+'" aria-label="طريقة دفع المحل" required'+disabled+'><option value="" selected>اختر طريقة الدفع</option><option value="cash">دفع عند الاستلام</option><option value="debt">دين</option></select><button class="primary" data-delivery="'+x.id+'"'+disabled+'>تسجيل تسليم</button></div>'+
+        '<div class="add2"><input data-delivery-qty="'+x.id+'" type="number" min="1" step="1" placeholder="عدد الخبز"'+disabled+'><select data-delivery-method="'+x.id+'" aria-label="طريقة دفع المحل" required'+disabled+'><option value="" selected>اختر طريقة الدفع</option><option value="cash">💵 نقداً عند الاستلام</option><option value="debt">📒 دين</option></select><button class="primary" data-delivery="'+x.id+'"'+disabled+'>＋ تسجيل تسليم</button></div>'+
         '<div class="field" style="margin-top:8px"><label>دفعة بالريال</label><div class="add2"><input data-payment-amount="'+x.id+'" type="number" min="1" step="1" placeholder="المبلغ بالريال"'+disabled+'><button data-payment="'+x.id+'"'+disabled+'>تسجيل دفعة</button></div></div>'+
         '<div class="hint">إجمالي التسليمات: '+money(due)+' · المدفوع: '+money(paid)+' · المتبقي: <b class="'+(due-paid>0?'neg':'pos')+'">'+money(due-paid)+'</b></div>'+
         '<div class="chips"><button data-shop-edit="'+x.id+'">تعديل الاسم</button><button data-shop-toggle="'+x.id+'">'+(x.is_active?'إيقاف المحل':'إعادة تفعيل')+'</button></div>'+
@@ -1203,9 +1234,27 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     }catch(error){alert(error.message||'تعذّرت إضافة المحل محلياً.');}
   });
   $('#shopsList').addEventListener('click',async e=>{
+    const deliveryEdit=e.target.closest('[data-shop-delivery-edit]');
+    if(deliveryEdit){editingShopDeliveryId=deliveryEdit.dataset.shopDeliveryEdit;renderShops();return;}
+    const deliveryCancel=e.target.closest('[data-delivery-edit-cancel]');
+    if(deliveryCancel){editingShopDeliveryId=null;renderShops();return;}
+    const deliverySave=e.target.closest('[data-delivery-edit-save]');
+    if(deliverySave){
+      const current=cloud.deliveries.find(v=>v.id===deliverySave.dataset.deliveryEditSave);
+      if(!current||!activeShopDeliveries(current.shop_id).some(v=>v.id===current.id)){alert('هذا التسليم لم يعد النسخة الحالية. حدّث القائمة وحاول مجدداً.');return;}
+      const id=current.id,qty=Number($('[data-edit-delivery-qty="'+id+'"]').value),price=Number($('[data-edit-delivery-price="'+id+'"]').value),method=$('[data-edit-delivery-method="'+id+'"]').value,note=$('[data-edit-delivery-note="'+id+'"]').value.trim();
+      if(!Number.isSafeInteger(qty)||qty<1){alert('أدخل كمية خبز صحيحة.');return;}
+      if(!Number.isSafeInteger(price)||price<0){alert('أدخل ثمناً صحيحاً بالريال الكامل.');return;}
+      if(!['cash','debt'].includes(method)){alert('حدد طريقة الدفع.');return;}
+      const now=new Date().toISOString();
+      const revision={id:newUuid(),shop_id:current.shop_id,quantity:qty,unit_price_riyal:price,payment_method:method,note:note||null,created_by:cloud.uid,delivered_at:current.delivered_at,delivery_date:current.delivery_date,created_at:now,supersedes_id:current.id};
+      try{
+        if(queueShopInsert('bakery_shop_deliveries',revision)){editingShopDeliveryId=null;renderShops();setSync('تم حفظ تصحيح التسليم؛ حُدّثت الكمية وطريقة الدفع والحسابات دون حذف النسخة السابقة.');}
+      }catch(error){alert(error.message||'تعذّر حفظ تعديل التسليم.');}
+      return;
+    }
     const edit=e.target.closest('[data-shop-edit]'); if(edit){const x=cloud.shops.find(v=>v.id===edit.dataset.shopEdit);const name=prompt('الاسم الجديد للمحل:',x.name);if(name===null)return;if(!name.trim())return alert('اكتب اسماً صحيحاً.');const {error}=await sb.from('bakery_shops').update({name:name.trim()}).eq('id',x.id);if(error)alert('تعذّر تعديل الاسم.');else await loadShops();return;}
     const t=e.target.closest('[data-shop-toggle]'); if(t){const x=cloud.shops.find(v=>v.id===t.dataset.shopToggle);const {error}=await sb.from('bakery_shops').update({is_active:!x.is_active}).eq('id',x.id);if(error)alert('تعذّر تحديث حالة المحل.');else await loadShops();return;}
-    // Posted shop deliveries and payments are immutable; corrections are separate future records.
     const d=e.target.closest('[data-delivery]');if(d){
       const id=d.dataset.delivery,qty=Number($('[data-delivery-qty="'+id+'"]').value),method=$('[data-delivery-method="'+id+'"]').value;
       if(!Number.isInteger(qty)||qty<1){alert('أدخل كمية خبز صحيحة.');return;}
@@ -1228,7 +1277,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
       try{
         if(queueShopInsert('bakery_shop_payments',{id:newUuid(),shop_id:id,amount_riyal:amount,created_by:cloud.uid,paid_at:paidIso,payment_date:paidDate,created_at:paidIso}))
           $('[data-payment-amount="'+id+'"]').value='';
-      }catch(error){alert(error.message||'تعذّر حفظ الدفعة محلياً.');}
+      }catch(error){alert(error.message||'تعذّر حفظ الدفعة.');}
     }
   });
 
@@ -1556,7 +1605,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     if (c.ownerBread) rows.push(['−', 'خبز أخذه صاحب العمل', '<small class="n">' + m(c.ownerBread) + ' خبزة</small>', c.ownerBreadVal, 'neg']);
     if (c.houseBread) rows.push(['−', 'خبز الدار', '<small class="n">' + m(c.houseBread) + ' خبزة</small>', c.houseBreadVal, 'neg']);
     if (c.workerInternal) rows.push(['−', 'استهلاك العمال داخل المخبزة', '<small class="n">' + m(c.workerInternal) + ' خبزة</small>', c.workerInternalVal, 'neg']);
-    if (c.ownerCash) rows.push([c.ownerCash > 0 ? '+' : '−', c.ownerCash > 0 ? 'داخلة إلى الخزنة' : 'سحب من الخزنة', (d.extras||[]).filter(function(x){return x.kind==='owner_cash'&&x.direction==='add'&&!x.superseded;}).map(function(x){return x.note?'<small>'+esc(x.note)+'</small>':'';}).join(''), Math.abs(c.ownerCash), c.ownerCash > 0 ? 'pos' : 'neg']);
+    (d.extras||[]).filter(function(x){return x.kind==='owner_cash'&&!x.superseded;}).forEach(function(x){rows.push([x.direction==='add'?'+':'−',x.direction==='add'?'داخلة إلى الخزنة':'سحب من الخزنة',x.note?'<small>'+esc(x.note)+'</small>':'',num(x.amount),x.direction==='add'?'pos':'neg']);});
     if (c.houseCash) rows.push(['−', 'مبلغ أخذته الدار', '', c.houseCash, 'neg']);
     if (c.wasteN) rows.push(['−', 'خبز ملغي', '<small class="n">' + m(c.wasteN) + ' خبزة</small>', c.wasteVal, 'neg']);
     if (c.repay) rows.push(['+', 'ديون مسترجعة', '', c.repay, 'pos']);    rows.push(['−', 'المصاريف', '', c.ch, 'neg']);
@@ -1652,7 +1701,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
       var selected=rows.filter(function(x){return kinds.indexOf(x.kind)>=0;});
       return selected.length?selected.map(function(x){
         var bread=['owner_bread','house_bread','worker_internal'].indexOf(x.kind)>=0;
-        var label=x.kind==='owner_cash'?(x.direction==='add'?'إضافة إلى الخزنة':'سحب من الخزنة'):x.kind==='owner_bread'?'خبز أخذه صاحب العمل':x.kind==='house_bread'?'خبز الدار':x.kind==='house_cash'?'مبلغ الدار':'استهلاك العمال';
+        var label=x.kind==='owner_cash'?(x.direction==='add'?'داخلة إلى الخزنة':'سحب من الخزنة'):x.kind==='owner_bread'?'خبز أخذه صاحب العمل':x.kind==='house_bread'?'خبز الدار':x.kind==='house_cash'?'مبلغ الدار':'استهلاك العمال';
         var value=bread?m(x.loaves)+' خبزة':money(x.amount);
         var note=x.note?'<small>'+esc(x.note)+'</small>':'';
         return '<div class="movement-row"><span class="grow"><b>'+label+'</b><small>المسجل: <strong>'+value+'</strong></small>'+note+'</span>'+(cloud.role==='owner'?'<button class="x" type="button" data-delete-record="extras" data-record-id="'+esc(x.id)+'" title="حذف نهائي">×</button>':'')+'<button type="button" data-edit-extra="'+esc(x.id)+'" '+(d.closed?'disabled':'')+'>تعديل</button></div>';
