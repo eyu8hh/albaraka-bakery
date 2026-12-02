@@ -469,7 +469,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var out={
       settings:Object.assign({},DEF.settings,src.settings&&typeof src.settings==='object'?src.settings:{}),
       days:src.days&&typeof src.days==='object'?src.days:{},
-      ledger:asList(src.ledger)
+      ledger:asList(src.ledger),
+      workerNames:Array.isArray(src.workerNames)?Array.from(new Set(src.workerNames.map(function(n){return String(n||'').trim();}).filter(Boolean))):[]
     };
     Object.keys(out.days).forEach(function(date){
       var d=out.days[date];
@@ -985,6 +986,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
   function knownNames(){
     var set = {};
+    (S.workerNames||[]).forEach(function(n){if(String(n||'').trim() && String(n).trim()!==OWNER)set[String(n).trim()]=1;});
     Object.keys(S.days).forEach(function(k){
       var d = S.days[k];
       if (d.snap && d.snap.p) Object.keys(d.snap.p).forEach(function(n){ set[n] = 1; });
@@ -1117,7 +1119,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
         'اليوم: يستحق ' + money(p.due) + '، أخذ ' + money(p.paid) + '' +
         '<br>بعد اليوم: <b class="' + (bal < -0.004 ? 'neg' : '') + '">' + balText(bal) + '</b></div>';
     }).join('') : '';
-    $('#wnames').innerHTML = [OWNER].concat(knownNames()).map(function(n){ return '<option value="' + esc(n) + '">'; }).join('');
+    // Avoid replacing the datalist while Android's keyboard is editing a worker name.
+    if(!document.activeElement || !document.activeElement.matches('[data-who]')) renderWorkerNameOptions();
 
     var rows = [];
     rows.push(['+', 'مبيعات الخبز', '<small class="n">' + m(c.n) + ' × ' + m(c.price) + '</small>', c.rev, 'pos']);
@@ -1508,8 +1511,22 @@ button:disabled{opacity:.56;cursor:not-allowed}
       }).join('') + '</div>';
   }).join('') + '<datalist id="wnames"></datalist><div id="people"></div>';
   function shiftEntry(id){ var a = id.split('-'); var d = D(); return d.shifts[a[0]][a[1]]; }
-  $$('[data-who]').forEach(function(i){
+  function renderWorkerNameOptions(){
+    var list=$('#wnames'); if(!list)return;
+    list.innerHTML=[OWNER].concat(knownNames()).map(function(n){return '<option value="'+esc(n)+'">';}).join('');
+  }
+  function rememberWorkerName(value){
+    var name=String(value||'').trim();
+    if(!name || name===OWNER)return;
+    if(!Array.isArray(S.workerNames))S.workerNames=[];
+    if(S.workerNames.some(function(n){return String(n).trim().toLocaleLowerCase()===name.toLocaleLowerCase();}))return;
+    S.workerNames.push(name);
+    save();
+  }
+  $('[data-who]').forEach(function(i){
     i.addEventListener('input', function(){ shiftEntry(i.dataset.who).who = i.value; commit(); });
+    i.addEventListener('change',function(){rememberWorkerName(i.value);});
+    i.addEventListener('blur',renderWorkerNameOptions);
   });
   $$('[data-seller-duration]').forEach(function(i){
     i.addEventListener('change',function(){shiftEntry(i.dataset.sellerDuration).duration=i.value==='full'?'full':i.value==='half'?'half':'';commit();});
