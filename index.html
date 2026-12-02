@@ -61,6 +61,7 @@ input[type=date]{width:auto; direction:ltr; text-align:center}
 :focus-visible{outline:3px solid var(--accent); outline-offset:2px}
 button{cursor:pointer; border:1px solid var(--line); background:var(--paper); border-radius:10px; min-height:44px; padding:0 14px}
 button.primary{background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:600}
+.section-save{width:100%;margin-top:12px}.section-save:disabled{opacity:.65;cursor:wait}
 button.danger{background:var(--neg); color:#fff; border-color:var(--neg)}
 .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;background:var(--paper);padding:5px;border-radius:14px;border:1px solid var(--line);margin-bottom:16px}
 .tabs button{border:0; background:transparent; min-height:42px; padding:0 4px; border-radius:9px; color:var(--muted); font-weight:500; font-size:15px}
@@ -268,12 +269,16 @@ button:disabled{opacity:.56;cursor:not-allowed}
         <button class="primary" id="cAdd">إضافة</button>
       </div>
       <div class="total"><span>مجموع المصاريف</span><span id="chargeTotal"></span></div>
+      <button class="primary section-save" id="saveCharges" type="button">حفظ المصاريف</button>
+      <p class="hint" id="chargesSaveStatus" role="status" aria-live="polite"></p>
     </div>
 
     <div class="card">
       <h2>أجور العمال</h2>
       <div id="workers"><div class="shift"><div class="shh"><b>الصباح</b><span class="hint" style="margin:0" id="sl-M"></span></div><div class="wg wgh"><span>الاسم</span><span>خبز</span><span>أخذ (ريال)</span><span>يستحق</span></div><div class="wrl">العجّان</div><div class="wg"><input id="wn-M-dough" data-who="M-dough" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="العجّان الصباح"><input id="wb-M-dough" data-bread="M-dough" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-M-dough" data-pay="M-dough" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-M-dough"></div></div><div class="wrl">الطاهي</div><div class="wg"><input id="wn-M-cook" data-who="M-cook" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="الطاهي الصباح"><input id="wb-M-cook" data-bread="M-cook" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-M-cook" data-pay="M-cook" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-M-cook"></div></div><div class="wrl">البائع</div><div class="wg"><input id="wn-M-seller" data-who="M-seller" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="البائع الصباح"><input id="wb-M-seller" data-bread="M-seller" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-M-seller" data-pay="M-seller" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-M-seller"></div></div></div><div class="shift"><div class="shh"><b>المساء</b><span class="hint" style="margin:0" id="sl-E"></span></div><div class="wg wgh"><span>الاسم</span><span>خبز</span><span>أخذ (ريال)</span><span>يستحق</span></div><div class="wrl">العجّان</div><div class="wg"><input id="wn-E-dough" data-who="E-dough" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="العجّان المساء"><input id="wb-E-dough" data-bread="E-dough" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-E-dough" data-pay="E-dough" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-E-dough"></div></div><div class="wrl">الطاهي</div><div class="wg"><input id="wn-E-cook" data-who="E-cook" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="الطاهي المساء"><input id="wb-E-cook" data-bread="E-cook" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-E-cook" data-pay="E-cook" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-E-cook"></div></div><div class="wrl">البائع</div><div class="wg"><input id="wn-E-seller" data-who="E-seller" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="البائع المساء"><input id="wb-E-seller" data-bread="E-seller" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-E-seller" data-pay="E-seller" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-E-seller"></div></div></div><datalist id="wnames"></datalist><div id="people"></div></div>
       <p class="hint">لكل فترة اكتب اسم العامل وما أخذه. اتركه فارغا إذا أخذ مستحقه كاملا. خانة «خبز» لعدد الخبز الذي أخذه معه: لا يُخصم من مستحقه، لكن ثمنه يُخصم من الصافي لأنه لم يُبَع. إذا كتبتَ «أنا» (صاحب المخبزة) فلا أجر لتلك الخانة. ما بقي للعامل أو أخذه زيادة يُرحَّل لليوم التالي.</p>
+      <button class="primary section-save" id="saveWages" type="button">حفظ الأجور</button>
+      <p class="hint" id="wagesSaveStatus" role="status" aria-live="polite"></p>
     </div>
 
     <div class="card">
@@ -607,6 +612,36 @@ button:disabled{opacity:.56;cursor:not-allowed}
       setSync('تم دمج التعديلات المتزامنة؛ جارٍ إعادة الحفظ…'); scheduleFlush(150);
     } finally { cloud.flushing=false; }
   }
+  async function saveSectionNow(button, status, successText){
+    if(button.disabled)return;
+    button.disabled=true;
+    var original=button.textContent;
+    status.textContent='جارٍ حفظ التغييرات…';
+    try{
+      commit();
+      if(!cloud.ok){
+        status.textContent='حُفظت التغييرات على هذا الجهاز فقط. سجّل الدخول وانتظر الاتصال لحفظها في الحساب المشترك.';
+        return;
+      }
+      clearTimeout(cloud.timer);
+      var deadline=Date.now()+20000;
+      while(Date.now()<deadline){
+        if(!cloud.flushing && cloud.syncedRevision===cloud.revision){
+          status.textContent=successText+' — تم تأكيد الحفظ في الحساب المشترك ✓';
+          return;
+        }
+        if(!cloud.flushing) await flush();
+        await new Promise(function(resolve){setTimeout(resolve,120);});
+      }
+      throw new Error('لم يصل تأكيد الحفظ السحابي خلال المهلة. أبقِ الصفحة مفتوحة ولا تسجّل الخروج، ثم أعد المحاولة.');
+    }catch(error){
+      status.textContent=(error&&error.message)||'تعذّر تأكيد الحفظ السحابي. حاول مرة أخرى.';
+    }finally{
+      button.disabled=false;
+      button.textContent=original;
+    }
+  }
+
   async function loadShared(){
     const {data,error}=await withTimeout(sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).maybeSingle(),15000,'تأخر تحميل بيانات المخبزة من قاعدة البيانات. تحقق من الاتصال ثم أعد المحاولة.');
     if(error) throw error;
@@ -1381,6 +1416,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     renderCharges(); commit(); $('#cLabel').focus();
   }
   $('#cAdd').addEventListener('click', addCharge);
+  $('#saveCharges').addEventListener('click',function(){saveSectionNow(this,$('#chargesSaveStatus'),'تم حفظ المصاريف');});
   $('#cAmt').addEventListener('keydown', function(e){ if (e.key === 'Enter') addCharge(); });
 
   // Operational and financial records are append-only: no delete action is exposed.
@@ -1574,9 +1610,10 @@ button:disabled{opacity:.56;cursor:not-allowed}
     commit();renderHandover();
   });
   $('#charity').addEventListener('input', function(e){ D().charity = e.target.value; commit(); });
-  $$('[data-pay]').forEach(function(i){
+  $('[data-pay]').forEach(function(i){
     i.addEventListener('input', function(){ shiftEntry(i.dataset.pay).paid = i.value; commit(); });
   });
+  $('#saveWages').addEventListener('click',function(){saveSectionNow(this,$('#wagesSaveStatus'),'تم حفظ الأجور');});
 
   /* ---------- waste ---------- */
   $('#wReason').addEventListener('change',function(e){
