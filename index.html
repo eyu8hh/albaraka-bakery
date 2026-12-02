@@ -738,7 +738,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function showLogin(show){ $('#loginGate').style.display=show?'grid':'none'; $('#developerTag').hidden=show; }
   function applyRoleAccess(){
     var seller = cloud.role === 'seller';
-    $('[data-tab]').forEach(function(button){
+    $$('[data-tab]').forEach(function(button){
       button.hidden = seller && !['day','debts'].includes(button.dataset.tab);
     });
     $('#date').disabled = seller;
@@ -1465,7 +1465,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     el.textContent='موعد التذكير التالي بعد نحو '+hours+' ساعة. آخر تنزيل: '+new Date(last).toLocaleString('ar-MA')+'.';
   }
   function renderSettings(){
-    $('[data-k]').forEach(function(i){ i.value = S.settings[i.dataset.k]; });
+    $$('[data-k]').forEach(function(i){ i.value = S.settings[i.dataset.k]; });
     updateBackupReminder();
   }
 
@@ -1578,7 +1578,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if (d){ e.preventDefault(); setSync('حذف السجلات غير مسموح؛ تُحفظ التصحيحات كسجلات إضافية.'); }
   });
 
-  $('[data-k]').forEach(function(i){
+  $$('[data-k]').forEach(function(i){
     var key=i.dataset.k;
     var persist=function(){
       var value=num(i.value);
@@ -1746,7 +1746,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
   $('#charityAdd').addEventListener('click',addCharity);
   $('#charityAmount').addEventListener('keydown',function(e){if(e.key==='Enter')addCharity();});
-  $('[data-pay]').forEach(function(i){
+  $$('[data-pay]').forEach(function(i){
     i.addEventListener('input', function(){ shiftEntry(i.dataset.pay).paid = i.value; commit(); });
   });
   $('#saveWages').addEventListener('click',function(){saveSectionNow(this,$('#wagesSaveStatus'),'تم حفظ الأجور');});
