@@ -505,8 +505,8 @@ BEGIN
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
   SELECT count(*) INTO n FROM bakery_next.attendance
-  WHERE business_date=today;
-  IF n<>1 THEN RAISE EXCEPTION 'Exactly one morning attendance must exist per day'; END IF;
+  WHERE business_date=(now() AT TIME ZONE 'Africa/Casablanca')::date;
+  IF n<>1 THEN RAISE EXCEPTION 'Exactly one morning attendance must exist per day; found % for %',n,today; END IF;
 END $$;
 
 -- Only the designated recipient accepts; acceptance transfers, rather than adds,
