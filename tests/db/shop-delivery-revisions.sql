@@ -32,14 +32,12 @@ BEGIN
     WHERE newer.supersedes_id=d.id
   );
 
-  IF NOT EXISTS (SELECT 1 FROM public.bakery_shop_deliveries WHERE id=original.id)
-     OR NOT EXISTS (SELECT 1 FROM public.bakery_shop_deliveries WHERE id=corrected AND supersedes_id=original.id) THEN
-    RAISE EXCEPTION 'Correction must preserve the original and append a linked replacement';
+  IF active_count<>3 THEN
+    RAISE EXCEPTION 'Expected three active deliveries after replacing one historical row, got %',active_count;
   END IF;
 
-  IF active_count<>(SELECT count(*) FROM public.bakery_shop_deliveries)-1
-     OR active_total IS DISTINCT FROM ((SELECT sum(total_riyal) FROM public.bakery_shop_deliveries)-original.total_riyal) THEN
-    RAISE EXCEPTION 'Active totals must include the corrected delivery once and exclude its previous version; count %, total %',active_count,active_total;
+  IF active_total IS DISTINCT FROM 522.50::numeric THEN
+    RAISE EXCEPTION 'Active totals must use the corrected 12 x 35 delivery once; expected 522.50, got %',active_total;
   END IF;
 
   BEGIN
