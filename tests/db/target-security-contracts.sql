@@ -390,7 +390,21 @@ ALTER TABLE bakery_next.shops DISABLE TRIGGER shop_audit_after_insert;
 INSERT INTO bakery_next.shops(id,name) VALUES ('00000000-0000-4000-8000-000000000099','Shop Before');
 ALTER TABLE bakery_next.shops ENABLE TRIGGER shop_audit_after_insert;
 
--- Seller A: may see/insert own today operation and debts; no owner data.
+-- Verify server-derived full-day wage independently on a second fixture date.
+-- This seed runs as postgres; sellers cannot create attendance for another date.
+DO $$
+DECLARE tomorrow date := (now() AT TIME ZONE 'Africa/Casablanca')::date + 1; n integer;
+BEGIN
+  INSERT INTO bakery_next.attendance(business_date,worker_id)
+  VALUES(tomorrow,'00000000-0000-4000-8000-000000000011');
+  INSERT INTO bakery_next.shift_decisions(business_date,worker_id,decision,wage_riyal)
+  VALUES(tomorrow,'00000000-0000-4000-8000-000000000011','full',1);
+  SELECT wage_riyal INTO n FROM bakery_next.shift_decisions
+  WHERE business_date=tomorrow AND worker_id='00000000-0000-4000-8000-000000000011';
+  IF n<>1000 THEN RAISE EXCEPTION 'Full-day wage must be server-derived as 1000'; END IF;
+END $$;
+
+-- Seller A: may read/insert own current-day operations and debts; cannot access owner data.
 SET ROLE authenticated;
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000011","app_metadata":{"bakery_role":"seller"}}';
 DO $$
@@ -419,16 +433,17 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
-  INSERT INTO bakery_next.attendance(business_date,worker_id) VALUES(today,auth.uid());
-  INSERT INTO bakery_next.shift_decisions(business_date,worker_id,decision,wage_riyal)
-  VALUES(today,auth.uid(),'full',1);
-  SELECT wage_riyal INTO n FROM bakery_next.shift_decisions WHERE business_date=today;
-  IF n<>1000 THEN RAISE EXCEPTION 'Full-day wage must be server-derived as 1000'; END IF;
+  BEGIN
+    INSERT INTO bakery_next.attendance(business_date,worker_id)
+    VALUES(today,'00000000-0000-4000-8000-000000000012');
+    RAISE EXCEPTION 'Seller must not register attendance for another worker';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 
   BEGIN
     INSERT INTO bakery_next.handover_requests(business_date,from_worker_id,to_worker_id,cash_riyal,bread_quantity)
     VALUES(today,auth.uid(),'00000000-0000-4000-8000-000000000012',500,30);
-    RAISE EXCEPTION 'Full-day worker must not be required or allowed to hand over';
+    RAISE EXCEPTION 'Worker without active attendance and half-day decision cannot hand over';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
@@ -436,13 +451,6 @@ BEGIN
     INSERT INTO bakery_next.today_operations(business_date,worker_id,note)
     VALUES(today-1,auth.uid(),'yesterday');
     RAISE EXCEPTION 'Seller must not create a past day operation';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
-
-  BEGIN
-    INSERT INTO bakery_next.attendance(business_date,worker_id)
-    VALUES(today,'00000000-0000-4000-8000-000000000012');
-    RAISE EXCEPTION 'Seller must not register attendance for another worker';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
@@ -458,12 +466,18 @@ BEGIN
   END;
 END $$;
 
--- Seller B works half-day (500 rials) and creates a handover to A.
+-- Seller B registers first in the morning, becomes the only active worker,
+-- decides half-day at midday, and requests a complete cash/bread handover.
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000012","app_metadata":{"bakery_role":"seller"}}';
 DO $$
 DECLARE request_id uuid; n integer; today date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
 BEGIN
   INSERT INTO bakery_next.attendance(business_date,worker_id) VALUES(today,auth.uid());
+  IF NOT EXISTS (SELECT 1 FROM bakery_next.active_shifts
+    WHERE business_date=today AND current_worker_id=auth.uid()) THEN
+    RAISE EXCEPTION 'Morning attendance must atomically assign the active worker';
+  END IF;
+
   INSERT INTO bakery_next.shift_decisions(business_date,worker_id,decision,wage_riyal)
   VALUES(today,auth.uid(),'half',9999);
   SELECT wage_riyal INTO n FROM bakery_next.shift_decisions
@@ -480,10 +494,25 @@ BEGIN
   END;
 END $$;
 
--- Only seller A, the designated recipient, can accept the pending handover.
+-- A second worker cannot register attendance once today's shift is claimed.
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000011","app_metadata":{"bakery_role":"seller"}}';
 DO $$
-DECLARE request_id uuid; n integer;
+DECLARE today date := (now() AT TIME ZONE 'Africa/Casablanca')::date; n integer;
+BEGIN
+  BEGIN
+    INSERT INTO bakery_next.attendance(business_date,worker_id) VALUES(today,auth.uid());
+    RAISE EXCEPTION 'A second worker must not claim the same business day';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
+  SELECT count(*) INTO n FROM bakery_next.attendance
+  WHERE business_date=today;
+  IF n<>1 THEN RAISE EXCEPTION 'Exactly one morning attendance must exist per day'; END IF;
+END $$;
+
+-- Only the designated recipient accepts; acceptance transfers, rather than adds,
+-- the exact full cash float and remaining bread to the active-shift record.
+DO $$
+DECLARE request_id uuid; n integer; today date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
 BEGIN
   SELECT id INTO request_id FROM bakery_next.handover_requests
   WHERE to_worker_id=auth.uid();
@@ -492,9 +521,11 @@ BEGIN
   SELECT count(*) INTO n FROM bakery_next.handover_acceptances WHERE accepted_by=auth.uid();
   IF n<>1 THEN RAISE EXCEPTION 'Recipient acceptance was not recorded'; END IF;
   IF NOT EXISTS (SELECT 1 FROM bakery_next.active_shifts
-    WHERE business_date=(now() AT TIME ZONE 'Africa/Casablanca')::date
-      AND current_worker_id=auth.uid()) THEN
-    RAISE EXCEPTION 'Active shift was not transferred to recipient';
+    WHERE business_date=today
+      AND current_worker_id=auth.uid()
+      AND cash_riyal=500
+      AND bread_quantity=30) THEN
+    RAISE EXCEPTION 'Handover must transfer the exact cash and bread balances';
   END IF;
   BEGIN
     PERFORM bakery_next.accept_handover(request_id);
