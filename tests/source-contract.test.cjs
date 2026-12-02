@@ -433,8 +433,11 @@ test('house, owner and bakery-consumption movements show recorded quantities and
 });
 
 test('worker management accepts six-character passwords, preloads the requested worker and supports safe disable/reactivation', () => {
-  assert.match(html, /value="يوسف حمو"/);
-  assert.match(html, /value="YSF"/);
+  assert.match(html, /id="workerName" type="text" placeholder="اكتب اسم العامل الجديد" autocomplete="off"><\/input>|id="workerName" type="text" placeholder="اكتب اسم العامل الجديد" autocomplete="off"/);
+  assert.match(html, /id="workerUsername" type="text" placeholder="مثال: YSF" autocomplete="off"/);
+  assert.match(html, /id="workerSave" type="button" style="width:100%">إضافة عامل جديد<\/button>/);
+  assert.doesNotMatch(html, /id="workerName"[^>]*value="يوسف حمو"/);
+  assert.doesNotMatch(html, /id="workerUsername"[^>]*value="YSF"/);
   assert.match(html, /id="workerPassword" type="password" placeholder="6 أحرف على الأقل"/);
   assert.doesNotMatch(html, /202600/);
   assert.match(html, /password&&password\.length<6/);
