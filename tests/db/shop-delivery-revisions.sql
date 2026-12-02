@@ -1,5 +1,5 @@
 -- Contract tests for owner-only, append-only shop delivery corrections.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 SET ROLE authenticated;
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000002","app_metadata":{"bakery_role":"owner"}}';
