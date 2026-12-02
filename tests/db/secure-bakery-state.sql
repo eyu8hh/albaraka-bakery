@@ -58,12 +58,14 @@ DECLARE
   v_expected timestamptz;
 BEGIN
   BEGIN
-    PERFORM count(*) FROM public.bakery_app_state;
+    EXECUTE 'SELECT count(*) FROM public.bakery_app_state';
     RAISE EXCEPTION 'seller must not read the raw shared-state table';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
+  RAISE NOTICE 'seller scope: read rpc';
   SELECT public.get_bakery_app_state() INTO v_state;
+  RAISE NOTICE 'seller scope: read rpc ok';
   v_payload:=v_state->'payload';
   IF v_payload->'days' ? '2026-11-01' THEN RAISE EXCEPTION 'seller received unrelated historical days'; END IF;
   IF NOT (v_payload->'days' ? v_today) OR NOT (v_payload->'days' ? v_previous) THEN
@@ -83,7 +85,9 @@ BEGIN
     jsonb_build_object('id','new-debt','date',v_today,'name','Another customer','type','debt','amt',50)
   ),true);
   v_payload:=jsonb_set(v_payload,'{workerNames}',(v_payload->'workerNames')||jsonb_build_array('New worker'),true);
+  RAISE NOTICE 'seller scope: save append-only';
   v_ok:=public.save_bakery_app_state(v_payload,v_expected);
+  RAISE NOTICE 'seller scope: save append-only ok';
   IF v_ok IS DISTINCT FROM true THEN RAISE EXCEPTION 'seller append-only save should succeed'; END IF;
 
   v_state:=public.get_bakery_app_state();
@@ -224,7 +228,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   BEGIN
-    PERFORM count(*) FROM public.bakery_app_state;
+    EXECUTE 'SELECT count(*) FROM public.bakery_app_state';
     RAISE EXCEPTION 'anon must not read raw bakery state';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
