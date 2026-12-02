@@ -1911,7 +1911,9 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     var record=list.find(function(x){return x&&String(x.id)===String(id);});if(!record)return;
     var label=collection==='ledger'?(record.type==='debt'?'الدين':'الدفعة'):collection==='charges'?'المصروف':collection==='charityEntries'?'الصدقة':collection==='waste'?'الخبز الملغي':collection==='outsideWorkBread'?'خبز العامل خارج فترة العمل':'الحركة المالية';
     if(!confirm('حذف نهائي لـ '+label+'؟\\nسيُحذف السجل من البيانات والحسابات ولا يمكن التراجع عن ذلك.'))return;
-    var related=[String(record.id)],changed=true;
+    var related=[String(record.id)],ancestor=record;
+    while(ancestor&&ancestor.supersedes){var previous=list.find(function(x){return String(x.id)===String(ancestor.supersedes);});if(!previous)break;related.push(String(previous.id));ancestor=previous;}
+    var changed=true;
     while(changed){changed=false;list.forEach(function(x){if(x&&x.supersedes&&related.indexOf(String(x.supersedes))>=0&&related.indexOf(String(x.id))<0){related.push(String(x.id));changed=true;}});}
     if(collection==='outsideWorkBread')S.ledger=S.ledger.filter(function(x){return !(x.source==='outside_work_bread'&&related.indexOf(String(x.sourceId))>=0);});
     for(var ri=list.length-1;ri>=0;ri--)if(list[ri]&&related.indexOf(String(list[ri].id))>=0)list.splice(ri,1);
