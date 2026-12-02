@@ -1034,7 +1034,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       const workers=data.workers||[];
       cloud.workers=workers;
       list.innerHTML=workers.length?workers.map(w=>'<div class="line"><span><b>'+esc(w.name||w.username)+'</b><small>اسم الدخول: '+esc(w.username)+' · '+(w.active?'نشط':'معطّل')+'</small></span><span style="display:flex;gap:5px;flex-wrap:wrap"><button type="button" data-edit-worker="'+esc(w.username)+'">تعديل</button><button type="button" class="'+(w.active?'danger':'')+'" data-toggle-worker="'+esc(w.username)+'" data-active="'+(!w.active)+'">'+(w.active?'تعطيل':'تفعيل')+'</button></span></div>').join(''):'<p class="hint">لا يوجد عمال مضافون بعد.</p>';
-      const opts=workers.map(w=>'<option value="'+esc(w.username)+'">'+esc(w.name||w.username)+'</option>').join('');
+      const opts=workers.filter(w=>w.active).map(w=>'<option value="'+esc(w.username)+'">'+esc(w.name||w.username)+'</option>').join('');
       const dl=$('#workerNames'); if(dl)dl.innerHTML=opts;
     }catch(e){list.textContent=e.message||'تعذّر تحميل العمال.';}
   }
@@ -1935,7 +1935,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }
     var to=$('#handoverTo').value.trim(),cashRaw=$('#handoverCash').value.trim(),breadRaw=$('#handoverBread').value.trim();
     var cash=num(cashRaw),bread=num(breadRaw);
-    var activeWorkers=(cloud.workers||[]).map(function(w){return w.username;});
+    var activeWorkers=(cloud.workers||[]).filter(function(w){return w.active;}).map(function(w){return w.username;});
     if(!activeWorkers.includes(me)){$('#handoverStatus').textContent='هذا الإجراء متاح لحسابات العمال النشطين فقط.';return;}
     if(!activeWorkers.includes(to)||to===me){$('#handoverStatus').textContent='اختر عاملاً آخر من قائمة العمال النشطين.';return;}
     if(cashRaw===''||!Number.isSafeInteger(cash)||cash<0){flag($('#handoverCash'));$('#handoverStatus').textContent='أدخل رصيد الخزنة المستلَم كاملاً بالريال.';return;}
