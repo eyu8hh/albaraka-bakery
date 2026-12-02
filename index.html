@@ -217,6 +217,43 @@ button:disabled{opacity:.56;cursor:not-allowed}
 }
 #sl-E[data-duration]::after{content:" · نصف يوم";font-size:11px;color:var(--accent);font-weight:700}
 .tabs button{display:flex;align-items:center;justify-content:center;gap:5px}.tab-icon{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.tabs button.on .tab-icon{stroke-width:2}
+
+/* Refined bakery visual system: warm, calm, clear and touch-first */
+:root{--accent:#8B4A0B;--accent-soft:#F7E8CB;--bg:#FFF8E9;--paper:#FFFEFA;--line:#E9DCC4;--ink:#422512;--muted:#80664E;--shadow:0 5px 18px rgba(74,43,15,.055);--shadow-strong:0 8px 24px rgba(74,43,15,.09)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1D1711;--paper:#2A2119;--line:#51402F;--ink:#FFF3DF;--muted:#CBB89E;--accent:#E3A62C;--accent-soft:#46341D;--shadow:0 5px 18px rgba(0,0,0,.18);--shadow-strong:0 8px 24px rgba(0,0,0,.25)}}
+:root[data-theme="dark"]{--bg:#1D1711;--paper:#2A2119;--line:#51402F;--ink:#FFF3DF;--muted:#CBB89E;--accent:#E3A62C;--accent-soft:#46341D;--shadow:0 5px 18px rgba(0,0,0,.18);--shadow-strong:0 8px 24px rgba(0,0,0,.25)}
+body{background:var(--bg);letter-spacing:.005em}
+.app{padding-top:16px}
+header{padding:4px 2px 12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.brand-logo{border:1px solid var(--line);box-shadow:var(--shadow);padding:3px;background:var(--paper)}
+.card{border-radius:16px;box-shadow:var(--shadow);transition:box-shadow .16s ease,border-color .16s ease}
+.card:focus-within{border-color:color-mix(in srgb,var(--accent) 42%,var(--line))}
+.card>h2{display:flex;align-items:center;gap:9px;margin-bottom:13px;color:var(--ink);font-size:15px}
+.section-heading-icon{width:32px;height:32px;display:inline-grid;place-items:center;flex:0 0 32px;border-radius:10px;background:var(--accent-soft);color:var(--accent)}
+.section-heading-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs{gap:6px;padding:6px;border-radius:16px;box-shadow:var(--shadow)}
+.tabs button{gap:6px;border-radius:11px;font-weight:600}
+.tabs button .tab-icon{width:18px;height:18px;padding:2px;border-radius:7px;box-sizing:content-box;background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.tabs button.on{background:var(--accent);color:#fff;box-shadow:0 3px 9px rgba(139,74,11,.2)}
+.tabs button.on .tab-icon{background:rgba(255,255,255,.15)}
+button{border-radius:11px;font-weight:500}
+button.primary{box-shadow:0 2px 5px rgba(91,49,9,.12)}
+button.primary:active:not(:disabled){transform:translateY(1px)}
+.hero{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 20%,var(--line))}
+.hero input{background:var(--paper);border:1px solid color-mix(in srgb,var(--accent) 16%,var(--line));color:var(--ink)}
+input[type=date],input[type=number],input[type=text],input:not([type]),textarea,.seller-duration select{border-radius:11px}
+.rline{padding:7px 0;border-bottom:1px dashed color-mix(in srgb,var(--line) 80%,transparent)}
+.rline:last-of-type{border-bottom:0}
+.receipt{box-shadow:var(--shadow);border-radius:16px 16px 0 0}
+.receipt-debt{min-height:34px;padding:4px 10px}
+.outside-review-row{padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--field)}
+.outside-review-main{display:grid;gap:5px}
+.outside-review-main>span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.outside-decision{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.outside-decision button{font-size:13px;padding:5px 8px}
+.outside-status{color:var(--pos);font-weight:600;font-size:13px}
+.movement-row{border-radius:11px}
+@media(max-width:600px){.app{padding-top:10px}.tabs{gap:3px;padding:4px}.tabs button{gap:3px}.tabs button .tab-icon{width:16px;height:16px}.section-heading-icon{width:30px;height:30px;flex-basis:30px}.card{box-shadow:var(--shadow)}}
 </style>
 </head>
 <body>
@@ -311,10 +348,6 @@ button:disabled{opacity:.56;cursor:not-allowed}
       <div class="add">
         <input id="outsideBreadName" type="text" list="names" placeholder="اسم العامل" autocomplete="off">
         <input id="outsideBreadQty" type="text" inputmode="numeric" placeholder="عدد الخبز">
-        <select id="outsideBreadDemand" aria-label="هل العامل مطالب بالدفع؟">
-          <option value="yes">مطالب بالدفع</option>
-          <option value="no">غير مطالب بالدفع</option>
-        </select>
         <button class="primary" id="outsideBreadAdd" type="button">تسجيل</button>
       </div>
       <div id="outsideBreadList" class="movement-list" aria-live="polite"></div>
@@ -384,6 +417,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
     </div>
 
     <div class="receipt" id="receipt"></div>
+
+    <div class="card" id="outsideBreadReviewCard" hidden>
+      <h2>مراجعة خبز خارج فترة العمل</h2>
+      <p class="hint">قبل إنهاء اليوم، حدد لكل كمية هل ستطالب العامل بقيمتها. لا يُسجل أي دين قبل هذه المراجعة.</p>
+      <div id="outsideBreadReviewList" class="movement-list"></div>
+    </div>
 
     <div class="card">
       <h2>الخزنة مساء</h2>
@@ -1504,7 +1543,9 @@ button:disabled{opacity:.56;cursor:not-allowed}
     rows.push(['+', 'مبيعات الخبز', '<small class="n">' + m(c.n) + ' × ' + m(c.price) + '</small>', c.rev, 'pos']);
     if (c.debt) rows.push(['−', 'خبز بالدين', '<small class="n">' + m(c.debtN) + ' خبزة</small>', c.debt, 'neg']);
     if (c.outsideWorkBread.length) c.outsideWorkBread.forEach(function(entry){
-      rows.push(['•', 'العامل ' + esc(entry.name) + ' أخذ خارج فترة العمل', '<small class="n">' + m(entry.loaves) + ' خبزة · ' + money(num(entry.loaves)*c.price) + ' · ' + (entry.paymentRequired === false ? 'غير مطالب بالدفع' : 'مطالب بالدفع') + '</small>', num(entry.loaves)*c.price, 'neg', entry.convertedToDebtId ? '<small class="pos">تم تحويلها لدين</small>' : (cloud.role==='owner' ? '<button class="receipt-debt" type="button" data-convert-outside="'+esc(entry.id)+'">حوّلها لدين</button>' : '')]);
+      var decision=entry.paymentDecision||(entry.convertedToDebtId?'demand':entry.paymentRequired===false?'no_demand':'pending');
+      var decisionLabel=entry.convertedToDebtId?'تم تحويلها لدين':decision==='demand'?'ستُسجل كدين عند الإغلاق':decision==='no_demand'?'غير مطالب بالدفع':'بانتظار مراجعة الإغلاق';
+      rows.push(['•', 'العامل ' + esc(entry.name) + ' أخذ خارج فترة العمل', '<small class="n">' + m(entry.loaves) + ' خبزة · ' + money(num(entry.loaves)*c.price) + ' · ' + decisionLabel + '</small>', num(entry.loaves)*c.price, 'neg']);
     });
     if (c.charity) rows.push(['−', 'خبز صدقة', '<small class="n">' + m(c.charity) + ' خبزة</small>', c.charityVal, 'neg']);
     if (c.breadN) rows.push(['−', 'خبز أخذه العمال معهم', '<small class="n">' + m(c.breadN) + ' خبزة</small>', c.breadVal, 'neg']);
@@ -1546,43 +1587,58 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if ($('#workerUseList')) renderExtras();
   }
 
-  $('#receipt').addEventListener('click',function(e){
-    var b=e.target.closest('[data-convert-outside]');if(!b||cloud.role!=='owner')return;
-    var day=D(),entry=(day.outsideWorkBread||[]).find(function(x){return x.id===b.dataset.convertOutside;});
-    if(!entry||entry.convertedToDebtId||entry.paymentRequired===false)return;
-    if(day.closed){alert('اليوم منتهٍ؛ لا يمكن تحويل السجل الآن.');return;}
-    var amount=Number(entry.loaves)*Number(day.price||S.settings.price);
-    if(!Number.isSafeInteger(amount)||amount<0){alert('تعذّر حساب قيمة الدين.');return;}
-    var debtId=uid();
-    S.ledger.push({id:debtId,date:cur,name:entry.name,type:'debt',loaves:Number(entry.loaves),amt:amount,source:'outside_work_bread',sourceId:entry.id});
-    entry.convertedToDebtId=debtId;entry.convertedAt=new Date().toISOString();
-    if(commit()){renderDList();renderDebts();setSync('تم تحويل خبز '+entry.name+' إلى دين بقيمة '+money(amount)+'.');}
-  });
-
+  function outsideBreadDecision(entry){
+    if(entry.paymentDecision==='demand'||entry.paymentDecision==='no_demand')return entry.paymentDecision;
+    if(entry.convertedToDebtId)return 'demand';
+    if(entry.paymentRequired===false)return 'no_demand';
+    return 'pending';
+  }
+  function renderOutsideBreadReview(){
+    var d=D(),list=activeRecords(Array.isArray(d.outsideWorkBread)?d.outsideWorkBread:[]);
+    var card=$('#outsideBreadReviewCard');
+    if(!card)return;
+    card.hidden=!list.length||d.closed||cloud.role!=='owner';
+    $('#outsideBreadReviewList').innerHTML=list.length?list.slice().reverse().map(function(entry){
+      var decision=outsideBreadDecision(entry),amount=num(entry.loaves)*Number(d.price||S.settings.price);
+      var status=entry.convertedToDebtId?'تم إنشاء الدين وحفظه':decision==='demand'?'سيُسجل دين عند تأكيد الإغلاق':decision==='no_demand'?'لن يُطالب العامل بالدفع':'لم يُحدد القرار بعد';
+      var controls=decision==='pending'?'<div class="outside-decision"><button type="button" class="primary" data-outside-decision="demand" data-outside-id="'+esc(entry.id)+'">مطالب بالدفع</button><button type="button" data-outside-decision="no_demand" data-outside-id="'+esc(entry.id)+'">غير مطالب</button></div>':'<small class="outside-status">'+status+'</small>';
+      return '<div class="outside-review-row"><div class="outside-review-main"><b>'+esc(entry.name)+'</b><span>'+m(entry.loaves)+' خبزة · '+money(amount)+'</span>'+controls+'</div></div>';
+    }).join(''):'';
+  }
   function renderOutsideWorkBread(){
-    var d=D(), list=Array.isArray(d.outsideWorkBread)?d.outsideWorkBread:[];
+    var d=D(), list=activeRecords(Array.isArray(d.outsideWorkBread)?d.outsideWorkBread:[]);
     $('#outsideBreadList').innerHTML=list.length?list.slice().reverse().map(function(entry){
-      return '<div class="movement-row"><span class="grow"><b>العامل '+esc(entry.name)+' أخذ '+m(entry.loaves)+' من الخبز</b><small>'+(entry.paymentRequired===false?'غير مطالب بالدفع':'مطالب بالدفع')+(entry.convertedToDebtId?' · تم تحويلها لدين':'')+'</small></span><button type="button" data-edit-outside-bread="'+esc(entry.id)+'" '+(d.closed?'disabled':'')+'>تصحيح</button></div>';
+      return '<div class="movement-row"><span class="grow"><b>العامل '+esc(entry.name)+' أخذ '+m(entry.loaves)+' من الخبز</b><small>'+m(num(entry.loaves)*Number(d.price||S.settings.price))+' ريال · '+(outsideBreadDecision(entry)==='pending'?'قرار الدفع عند إغلاق اليوم':outsideBreadDecision(entry)==='demand'?'مطالب بالدفع':outsideBreadDecision(entry)==='no_demand'?'غير مطالب بالدفع':'')+'</small></span><button type="button" data-edit-outside-bread="'+esc(entry.id)+'" '+(d.closed||entry.convertedToDebtId?'disabled':'')+'>تصحيح</button></div>';
     }).join(''):'<p class="hint">لا توجد كميات مسجلة خارج فترة العمل.</p>';
-    ['outsideBreadName','outsideBreadQty','outsideBreadDemand','outsideBreadAdd'].forEach(function(id){var el=$('#'+id);if(el)el.disabled=!!d.closed;});
+    ['outsideBreadName','outsideBreadQty','outsideBreadAdd'].forEach(function(id){var el=$('#'+id);if(el)el.disabled=!!d.closed;});
+    renderOutsideBreadReview();
   }
   $('#outsideBreadAdd').addEventListener('click',function(){
     var d=D(),name=$('#outsideBreadName').value.trim(),qty=num($('#outsideBreadQty').value);
     if(d.closed){alert('هذا اليوم منتهٍ. أعد فتح اليوم قبل إضافة حركة.');return;}
     if(!name){flag($('#outsideBreadName'));return;}
     if(!Number.isSafeInteger(qty)||qty<=0){flag($('#outsideBreadQty'));return;}
-    d.outsideWorkBread.push({id:uid(),name:name,loaves:qty,paymentRequired:$('#outsideBreadDemand').value!=='no',at:new Date().toISOString()});
+    d.outsideWorkBread.push({id:uid(),name:name,loaves:qty,paymentDecision:null,at:new Date().toISOString()});
     if(commit()){ $('#outsideBreadName').value='';$('#outsideBreadQty').value='';renderOutsideWorkBread(); }
+  });
+  $('#outsideBreadReviewList').addEventListener('click',function(e){
+    var b=e.target.closest('[data-outside-decision]');if(!b||cloud.role!=='owner')return;
+    var d=D(),old=activeRecords(d.outsideWorkBread).find(function(x){return x.id===b.dataset.outsideId;});
+    if(!old||d.closed||old.convertedToDebtId)return;
+    var decision=b.dataset.outsideDecision;
+    if(decision!=='demand'&&decision!=='no_demand')return;
+    d.outsideWorkBread.push(Object.assign({},old,{id:uid(),paymentDecision:decision,at:new Date().toISOString(),supersedes:old.id,corrects:old.id}));
+    if(commit()){renderOutsideWorkBread();setSync(decision==='demand'?'تم تحديد المطالبة بقيمة الخبز عند إغلاق اليوم.':'تم تحديد عدم مطالبة العامل بالدفع.');}
   });
   $('#outsideBreadList').addEventListener('click',function(e){
     var b=e.target.closest('[data-edit-outside-bread]');if(!b)return;
-    var d=D(),old=d.outsideWorkBread.find(function(x){return x.id===b.dataset.editOutsideBread;});
+    var d=D(),old=activeRecords(d.outsideWorkBread).find(function(x){return x.id===b.dataset.editOutsideBread;});
     if(!old||d.closed)return;
+    if(old.convertedToDebtId){alert('تم إنشاء الدين عن هذه الكمية، لذلك لا يمكن تصحيحها مباشرة.');return;}
     var name=prompt('صحح اسم العامل:',old.name);if(name===null)return;name=name.trim();if(!name){alert('الاسم لا يمكن أن يكون فارغاً.');return;}
     var raw=prompt('صحح عدد الخبز المأخوذ:',String(old.loaves));if(raw===null)return;
     var qty=num(raw);if(!Number.isSafeInteger(qty)||qty<0){alert('أدخل عدداً صحيحاً غير سالب.');return;}
-    var demand=confirm('هل العامل مطالب بالدفع عن هذه الكمية؟ اضغط موافق للمطالبة وإلغاء لعدم المطالبة.');
-    d.outsideWorkBread.push(Object.assign({},old,{id:uid(),name:name,loaves:qty,paymentRequired:demand,at:new Date().toISOString(),supersedes:old.id,corrects:old.id}));
+    d.outsideWorkBread.push(Object.assign({},old,{id:uid(),name:name,loaves:qty,paymentDecision:null,at:new Date().toISOString(),supersedes:old.id,corrects:old.id}));
     if(commit()){renderOutsideWorkBread();setSync('تم حفظ التصحيح مع الاحتفاظ بالسجل الأصلي.');}
   });
 
@@ -2114,16 +2170,25 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var morningSeller=d.shifts.M&&d.shifts.M.seller||{};
     var missingSellerDuration=String(morningSeller.who||'').trim()!==''&&String(morningSeller.who||'').trim()!==OWNER&&!['half','full'].includes(morningSeller.duration);
     if (c.n <= 0){ msg.textContent = 'أدخل عدد الخبز أولا.'; el = $('#loavesM'); }
+    else if (cloud.role==='owner'&&activeRecords(d.outsideWorkBread||[]).some(function(entry){return outsideBreadDecision(entry)==='pending';})){ msg.textContent = 'راجع خبز العامل المأخوذ خارج فترة العمل وحدد قرار المطالبة قبل إنهاء اليوم.'; el = $('#outsideBreadReviewCard'); } 
     else if (c.counted === null){ msg.textContent = 'أدخل المبلغ الموجود فعليا في الخزنة أولا.'; el = $('#counted'); }
     else if (!/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(String(d.carry===undefined?'':d.carry)) || num(d.carry)<0){ msg.textContent = 'حدد المبلغ الذي سيبقى في الخزنة لليوم الموالي.'; el = $('#floatCarry'); }
     else if (missingSellerDuration){ msg.textContent = 'حدد مدة عمل العامل صباحاً.'; el = $('#seller-duration-M'); }
     else if (morningSeller.duration==='half'&&!String((d.shifts.E&&d.shifts.E.seller&&d.shifts.E.seller.who)||'').trim()){ msg.textContent = 'أدخل اسم العامل الثاني للمساء.'; el = $('#wn-E-seller'); }
     else if (morningSeller.duration==='half'&&ensureHandover(d).status!=='accepted'){ msg.textContent = 'أكمل تسليم المناوبة وقبولها.'; el = $('#handoverTo'); }
-    if (el){ el.scrollIntoView({block:'center'}); flag(el); return; }
+    if (el){ el.scrollIntoView({block:'center'}); if(el.id!=='outsideBreadReviewCard')flag(el); return; }
     armed(btn, async function(){
       var done = cur, previousLabel = btn.textContent;
       btn.disabled = true; btn.textContent = 'جارٍ تأكيد حفظ إنهاء اليوم…';
       if(!d.compensationRates)d.compensationRates={dough:Number(S.settings.doughPerLoaf),cook:Number(S.settings.cookPerLoaf)};
+      activeRecords(d.outsideWorkBread||[]).forEach(function(entry){
+        if(outsideBreadDecision(entry)!=='demand'||entry.convertedToDebtId)return;
+        var amount=Number(entry.loaves)*Number(d.price||S.settings.price);
+        if(!Number.isSafeInteger(amount)||amount<0)throw new Error('تعذّر حساب قيمة خبز العامل '+entry.name+'؛ لم يتم إنهاء اليوم.');
+        var debtId=uid(),updated=Object.assign({},entry,{id:uid(),convertedToDebtId:debtId,convertedAt:new Date().toISOString(),supersedes:entry.id,corrects:entry.id});
+        S.ledger.push({id:debtId,date:cur,name:entry.name,type:'debt',loaves:Number(entry.loaves),amt:amount,source:'outside_work_bread',sourceId:entry.id});
+        d.outsideWorkBread.push(updated);
+      });
       d.closed = true; d.closedAt = Date.now(); commit();
       try{
         if (!cloud.ok) throw new Error('لا يوجد اتصال بالحساب المشترك؛ لم يتم تأكيد إنهاء اليوم. تحقق من الاتصال ثم أعد المحاولة.');
@@ -2139,6 +2204,38 @@ button:disabled{opacity:.56;cursor:not-allowed}
       }
     }, 'اضغط مرة أخرى لتأكيد الإنهاء');
   });
+
+
+  function decorateBakeryIcons(){
+    var icons=[
+      [/المصاريف من الخزنة/,'<path d="M4 7h16v13H4zM7 7V4h10v3M8 12h8M8 16h4"/>'],
+      [/أجور العمال/,'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.5-5 6-5s6 2 6 5M17 8h4m-2-2v4"/>'],
+      [/الديون/,'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-13 5h4"/>'],
+      [/خبز أخذه العامل خارج فترة العمل|مراجعة خبز خارج فترة العمل/,'<path d="M4 13c0-5 3-9 8-9s8 4 8 9v5H4zM8 11h.01M12 9h.01M16 11h.01"/>'],
+      [/صدقة/,'<path d="M12 20s-8-4.5-8-10a4.5 4.5 0 0 1 8-2 4.5 4.5 0 0 1 8 2c0 5.5-8 10-8 10z"/>'],
+      [/الخبز الملغي/,'<path d="M5 5l14 14M8 4h8l4 4v8M4 8v8l4 4h8"/>'],
+      [/حركات صاحب العمل والخزنة/,'<path d="M4 7h16v13H4zM7 7V4h10v3M8 12h8m-8 4h5"/>'],
+      [/الدار — منزل صاحب العمل/,'<path d="m3 11 9-7 9 7v9H3zM9 20v-6h6v6"/>'],
+      [/استهلاك العمال داخل المخبزة/,'<path d="M5 4v6m4-6v6M7 10v10m9-16v16m0-16c3 2 3 6 0 8"/>'],
+      [/الخزنة مساء/,'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 8h.01M18 16h.01"/>'],
+      [/تسليم المناوبة/,'<path d="M4 8h13m-4-4 4 4-4 4M20 16H7m4-4-4 4 4 4"/>'],
+      [/الأسعار وأجور الخبزة/,'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="17" r="2"/>'],
+      [/الحساب والأمان/,'<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v2"/>'],
+      [/إضافة محل/,'<path d="M3 10h18l-2-6H5l-2 6Zm2 0v10h14V10M9 20v-6h6v6"/>']
+    ];
+    document.querySelectorAll('.card>h2').forEach(function(h){
+      if(h.querySelector('.section-heading-icon'))return;
+      var label=h.textContent.trim(),match=icons.find(function(item){return item[0].test(label);});
+      if(!match)return;
+      var wrap=document.createElement('span');wrap.className='section-heading-icon';wrap.setAttribute('aria-hidden','true');
+      wrap.innerHTML='<svg viewBox="0 0 24 24">'+match[1]+'</svg>';h.insertBefore(wrap,h.firstChild);
+    });
+  }
+  decorateBakeryIcons();
+  if(typeof MutationObserver!=='undefined'){
+    var iconObserver=new MutationObserver(function(){decorateBakeryIcons();});
+    iconObserver.observe(document.body,{childList:true,subtree:true});
+  }
 
   /* ---------- mobile keyboard helpers ---------- */
   window.addEventListener('error', function(e){ var b = $('#err'); b.hidden = false; b.textContent = 'Error: ' + e.message; });
