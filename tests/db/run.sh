@@ -24,7 +24,7 @@ fi
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/bootstrap.sql
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/contracts.sql
 
-# The backup/restore prototype still exercises the pre-migration fixture and is not a live feature.
+# Legacy prototype: compatibility fixture only. The production implementation and contracts run below.
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/backup-restore-prototype.sql
 
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/migrations/20261202102910_secure_bakery_app_state_and_shop_history.sql
