@@ -365,7 +365,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
 
     <div class="card">
       <h2>الخزنة مساء</h2>
-      <div class="field"><label for="floatCarry">المبلغ الذي سيبقى في الخزنة لليوم الموالي (قابل للتعديل حسب اليوم)</label><input id="floatCarry" type="text" inputmode="decimal" placeholder="المبلغ بالريال"></div>
+      <div class="field"><label for="floatCarry">المبلغ الذي سيبقى في الخزنة لليوم الموالي</label><input id="floatCarry" type="text" inputmode="decimal" placeholder="أدخل المبلغ الذي ستتركه غداً"></div>
+      <p class="hint">هذا اختيار لرصيد الغد فقط، ولا يغيّر رصيد افتتاح اليوم أو حساباته.</p>
       <div class="float" id="floatBox"></div>
       <div class="line"><span>المتوقع في الخزنة الآن</span><b id="expected"></b></div>
       <div class="field" style="margin-top:8px">
@@ -1165,7 +1166,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       ROLES.forEach(function(r){ if (!d.shifts[sx[0]][r[0]]) d.shifts[sx[0]][r[0]] = {who:'', paid:'', bread:''}; if (d.shifts[sx[0]][r[0]].bread === undefined) d.shifts[sx[0]][r[0]].bread = ''; });
     });
   }
-  function blank(){ return {loavesM:'', loavesE:'', charity:'', charityEntries:[], waste:[], charges:[], counted:'', shifts:blankShifts(), extras:[], handover:{from:'',to:'',cash:'',bread:'',confirmed:false}}; }
+  function blank(){ return {loavesM:'', loavesE:'', charity:'', charityEntries:[], waste:[], charges:[], counted:'', carry:'', shifts:blankShifts(), extras:[], handover:{from:'',to:'',cash:'',bread:'',confirmed:false}}; }
   function ensureHandover(d){
     if(!d.handover || typeof d.handover!=='object') d.handover={from:'',to:'',cash:'',bread:'',confirmed:false};
     ['from','to','cash','bread'].forEach(function(k){if(d.handover[k]===undefined)d.handover[k]='';});
@@ -1176,7 +1177,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if (!S.days[cur]){
       var b = blank(), prev = Object.keys(S.days).filter(function(k){ return k < cur; }).sort().pop();
       b.price = Number(S.settings.price);
-      b.float = prev && S.days[prev].float !== undefined ? num(S.days[prev].float) : num(S.settings.float);
+      b.float = prev && S.days[prev].carry !== undefined && S.days[prev].carry !== '' ? num(S.days[prev].carry) : prev && S.days[prev].float !== undefined ? num(S.days[prev].float) : num(S.settings.float);
       if (prev && S.days[prev].shifts) SHIFTS.forEach(function(sx){ ROLES.forEach(function(r){
         var e = S.days[prev].shifts[sx[0]] && S.days[prev].shifts[sx[0]][r[0]];
         if (e) b.shifts[sx[0]][r[0]].who = e.who || '';
@@ -1195,7 +1196,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }
     if (S.days[cur].float === undefined){
       var prior = Object.keys(S.days).filter(function(k){ return k < cur && S.days[k].float !== undefined; }).sort().pop();
-      S.days[cur].float = prior ? num(S.days[prior].float) : num(S.settings.float);
+      S.days[cur].float = prior ? (S.days[prior].carry !== undefined && S.days[prior].carry !== '' ? num(S.days[prior].carry) : num(S.days[prior].float)) : num(S.settings.float);
     }
     ensureShifts(S.days[cur]);
     if (!Array.isArray(S.days[cur].extras)) S.days[cur].extras = [];
@@ -1264,11 +1265,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
     });
     var ownerBreadVal = ownerBread * dayPrice, houseBreadVal = houseBread * dayPrice, workerInternalVal = workerInternal * dayPrice;
     var net = rev - debt - charityVal - wasteVal - breadVal + repay - ch - cashPaid + ownerCash - houseCash - ownerBreadVal - houseBreadVal - workerInternalVal;
-    var carryFloat = num(d.float !== undefined ? d.float : s.float);
-    var expected = carryFloat + net;
+    var openingFloat = num(d.float !== undefined ? d.float : s.float);
+    var expected = openingFloat + net;
     var counted = (d.counted === undefined || !/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(String(d.counted))) ? null : num(d.counted);
     var diff = counted === null ? null : counted - expected;
-    return {price:dayPrice, started:!!started, rows:rows, persons:persons, shiftPaid:shiftPaid, shiftTaken:shiftTaken, shiftDue:shiftDue, cashPaid:cashPaid, breadVal:breadVal, breadN:breadN, charity:charity, charityVal:charityVal, wasteBy:wasteBy, wasteN:wasteN, wasteVal:wasteVal, ownerCash:ownerCash, ownerBread:ownerBread, ownerBreadVal:ownerBreadVal, houseCash:houseCash, houseBread:houseBread, houseBreadVal:houseBreadVal, workerInternal:workerInternal, workerInternalVal:workerInternalVal, n:n, nM:nM, nE:nE, rev:rev, ch:ch, debt:debt, debtN:debtN, repay:repay, net:net, float:carryFloat, expected:expected, counted:counted, diff:diff};
+    return {price:dayPrice, started:!!started, rows:rows, persons:persons, shiftPaid:shiftPaid, shiftTaken:shiftTaken, shiftDue:shiftDue, cashPaid:cashPaid, breadVal:breadVal, breadN:breadN, charity:charity, charityVal:charityVal, wasteBy:wasteBy, wasteN:wasteN, wasteVal:wasteVal, ownerCash:ownerCash, ownerBread:ownerBread, ownerBreadVal:ownerBreadVal, houseCash:houseCash, houseBread:houseBread, houseBreadVal:houseBreadVal, workerInternal:workerInternal, workerInternalVal:workerInternalVal, n:n, nM:nM, nE:nE, rev:rev, ch:ch, debt:debt, debtN:debtN, repay:repay, net:net, float:openingFloat, expected:expected, carry:d.carry, counted:counted, diff:diff};
   }
 
   function carryBefore(date, name){
@@ -1452,10 +1453,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }).join('') +
     '<div class="rnet"><span>الصافي الذي يجب إدخاله</span><span class="v ' + (c.net < 0 ? 'neg' : '') + '">' + money(c.net) + '</span></div>' +
     (c.net < 0 ? '<p class="hint neg">المصاريف والأجور أكبر من المبيعات اليوم.</p>' : '') +
-    (c.counted!==null ? '<div class="rline"><span></span><span>المبلغ الموجود فعلياً</span><b>'+money(c.counted)+'</b></div><div class="rline"><span></span><span>فرق الخزنة</span><b class="'+(Math.abs(c.diff)<0.005?'pos':c.diff>0?'pos':'neg')+'">'+money(c.diff)+'</b></div>' : '<p class="hint sum">أدخل المبلغ الفعلي لإتمام البون اليومي.</p>');
+    (c.counted!==null ? '<div class="rline"><span></span><span>المبلغ الموجود فعلياً</span><b>'+money(c.counted)+'</b></div><div class="rline"><span></span><span>فرق الخزنة</span><b class="'+(Math.abs(c.diff)<0.005?'pos':c.diff>0?'pos':'neg')+'">'+money(c.diff)+'</b></div>' : '<p class="hint sum">أدخل المبلغ الفعلي لإتمام البون اليومي.</p>') +
+    '<div class="rline"><span></span><span>الرصيد الافتتاحي اليوم</span><b>'+money(c.float)+'</b></div><div class="rline"><span></span><span>المتوقع في الخزنة قبل العد</span><b>'+money(c.expected)+'</b></div>' +
+    (d.carry!==undefined && String(d.carry).trim()!=='' ? '<div class="rline"><span></span><span>المبلغ المرحّل إلى الغد</span><b>'+money(num(d.carry))+'</b></div>' : '<p class="hint sum">حدد المبلغ الذي سيبقى لغد.</p>');
 
-    if (document.activeElement !== $('#floatCarry')) $('#floatCarry').value = m(c.float);
-    $('#floatBox').innerHTML = '<span>المبلغ الإجمالي المرحّل لليوم التالي</span><strong class="n">' + m(c.float) + ' ريال</strong>';
+    if (document.activeElement !== $('#floatCarry')) $('#floatCarry').value = d.carry===undefined?'':d.carry;
+    $('#floatBox').innerHTML = '<span>الرصيد الافتتاحي للخزنة اليوم</span><strong class="n">' + m(c.float) + ' ريال</strong>';
     $('#expected').innerHTML = money(c.expected);
 
     var dl = $('#diffLine');
@@ -1637,7 +1640,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   $('#loavesM').addEventListener('input', function(e){ D().loavesM = e.target.value; commit(); });
   $('#loavesE').addEventListener('input', function(e){ D().loavesE = e.target.value; commit(); });
   $('#counted').addEventListener('input', function(e){ D().counted = e.target.value; commit(); });
-  $('#floatCarry').addEventListener('input', function(e){ D().float = e.target.value; commit(); });
+  $('#floatCarry').addEventListener('input', function(e){ D().carry = e.target.value; commit(); });
 
   $('#chips').innerHTML = CHIPS.map(function(c){ return '<button type="button" data-chip="' + c + '">' + c + '</button>'; }).join('');
   $('#chips').addEventListener('click', function(e){
@@ -1936,6 +1939,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var missingSellerDuration=String(morningSeller.who||'').trim()!==''&&String(morningSeller.who||'').trim()!==OWNER&&!['half','full'].includes(morningSeller.duration);
     if (c.n <= 0){ msg.textContent = 'أدخل عدد الخبز أولا.'; el = $('#loavesM'); }
     else if (c.counted === null){ msg.textContent = 'أدخل المبلغ الموجود فعليا في الخزنة أولا.'; el = $('#counted'); }
+    else if (!/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(String(d.carry===undefined?'':d.carry)) || num(d.carry)<0){ msg.textContent = 'حدد المبلغ الذي سيبقى في الخزنة لليوم الموالي.'; el = $('#floatCarry'); }
     else if (missingSellerDuration){ msg.textContent = 'حدد مدة عمل العامل صباحاً.'; el = $('#seller-duration-M'); }
     else if (morningSeller.duration==='half'&&!String((d.shifts.E&&d.shifts.E.seller&&d.shifts.E.seller.who)||'').trim()){ msg.textContent = 'أدخل اسم العامل الثاني للمساء.'; el = $('#wn-E-seller'); }
     else if (morningSeller.duration==='half'&&ensureHandover(d).status!=='accepted'){ msg.textContent = 'أكمل تسليم المناوبة وقبولها.'; el = $('#handoverTo'); }

@@ -114,14 +114,22 @@ test('new operating days snapshot the configured direct-sale bread price', () =>
   assert.match(html, /b\.price = Number\(S\.settings\.price\)/);
 });
 
-test('the first operating day starts with 8200 rial opening cash and later days carry forward the previous closing float', () => {
+test('first-day opening cash is 8200 rial and next-day carry is separate from today opening cash', () => {
   assert.match(html, /settings:\{price:40, shopPrice:34, dough:10, cook:10, seller:1000, float:8200, openingBalanceInitialized:false\}/);
   assert.match(html, /if \(!S\.settings\.openingBalanceInitialized\)/);
   assert.match(html, /if\(!hasEarlierOperatingDay\)S\.days\[cur\]\.float=8200/);
   assert.match(html, /S\.settings\.openingBalanceInitialized=true;\s*save\(\);/);
   assert.match(html, /openingBalanceInitialized:source\.settings\.openingBalanceInitialized/);
-  assert.match(html, /var carryFloat = num\(d\.float !== undefined \? d\.float : s\.float\)/);
-  assert.match(html, /b\.float = prev && S\.days\[prev\]\.float !== undefined \? num\(S\.days\[prev\]\.float\) : num\(S\.settings\.float\)/);
+  assert.match(html, /var openingFloat = num\(d\.float !== undefined \? d\.float : s\.float\)/);
+  assert.match(html, /var expected = openingFloat \+ net/);
+  assert.match(html, /carry:d\.carry/);
+  assert.match(html, /b\.float = prev && S\.days\[prev\]\.carry !== undefined && S\.days\[prev\]\.carry !== '' \? num\(S\.days\[prev\]\.carry\)/);
+  assert.match(html, /D\(\)\.carry = e\.target\.value/);
+  assert.match(html, /المبلغ الذي سيبقى في الخزنة لليوم الموالي/);
+  assert.match(html, /لا يغيّر رصيد افتتاح اليوم أو حساباته/);
+  assert.match(html, /الرصيد الافتتاحي للخزنة اليوم/);
+  assert.match(html, /المبلغ المرحّل إلى الغد/);
+  assert.match(html, /حدد المبلغ الذي سيبقى في الخزنة لليوم الموالي/);
 });
 
 test('all daily bread-value calculations use the day price snapshot', () => {
