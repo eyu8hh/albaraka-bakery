@@ -52,9 +52,8 @@ The server then:
 2. Creates a complete server-side checkpoint of the live dataset before changing it.
 3. Replaces the four datasets in one PostgreSQL transaction.
 4. Rebuilds delivery revision chains parent-first, preserving historical creator UUIDs and generated totals.
-5. Verifies restored row counts and the singleton app-state row.
-6. Writes a private audit event containing actor, timestamp, digest, checkpoint ID, and counts.
-7. Returns success only if the entire transaction commits. Any validation, foreign-key, trigger, or insertion failure rolls the transaction back.
+5. Writes a private audit event containing actor, timestamp, digest, checkpoint ID, and counts.
+6. Returns success only if the entire transaction commits. Any validation, foreign-key, trigger, or insertion failure rolls the transaction back.
 
 The checkpoint is retained in the non-exposed `private` schema. After restore, the owner can download the checkpoint using the dedicated UI control. This file can be selected again to restore the previous dataset. Checkpoint retrieval is restricted to the owner who performed that restore.
 
