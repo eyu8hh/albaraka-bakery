@@ -402,3 +402,24 @@ test('shop deliveries require an explicit cash or debt payment method and debts 
   assert.match(html, /<h2>ديون المحلات<\/h2>/);
   assert.match(html, /<h2>ديون المخبزة<\/h2>/);
 });
+
+
+test('house, owner and bakery-consumption movements show recorded quantities and support append-only corrections', () => {
+  assert.match(html, /id="ownerMovementList"/);
+  assert.match(html, /id="houseMovementList"/);
+  assert.match(html, /id="workerUseList" class="movement-list"/);
+  assert.match(html, /data-edit-extra=/);
+  assert.match(html, /function activeExtras\(records\)/);
+  assert.match(html, /supersedes:original\.id,corrects:original\.id/);
+  assert.match(html, /تم حفظ التصحيح مع الاحتفاظ بالحركة الأصلية في سجل المراجعة/);
+});
+
+test('worker management accepts six-character passwords, preloads the requested worker and supports safe disable/reactivation', () => {
+  assert.match(html, /value="يوسف حمو"/);
+  assert.match(html, /value="YSF"/);
+  assert.match(html, /value="202600"/);
+  assert.match(html, /password&&password\.length<6/);
+  assert.match(html, /data-toggle-worker=/);
+  assert.match(html, /set-worker-status/);
+  assert.match(html, /اسم الدخول ثابت للحفاظ على ربط الحساب/);
+});

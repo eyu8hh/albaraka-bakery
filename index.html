@@ -156,6 +156,10 @@ fieldset{border:0; padding:0; margin:0; min-width:0}
 .seg button.on::before{content:"✓ "}
 .seg.bad{outline:2px solid var(--neg)}
 .add2{display:grid; grid-template-columns:1fr auto; gap:8px}
+.movement-list{display:grid;gap:7px;margin-top:10px}
+.movement-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+.movement-row small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.movement-row button{min-height:40px;padding:4px 12px;flex:0 0 auto}
 .add2 button{padding:0 16px}
 .errbar{background:var(--neg); color:#fff; border-radius:10px; padding:8px 12px; margin-bottom:10px; font-size:14px; direction:ltr; text-align:left; overflow-wrap:anywhere}
 [hidden]{display:none!important}
@@ -343,13 +347,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
       <div class="field">
         <label for="ownerBreadQty">خبز أخذه صاحب العمل</label>
         <div class="add2"><input id="ownerBreadQty" type="text" inputmode="numeric" placeholder="عدد الخبز"><button id="ownerBreadAdd">تسجيل الخبز</button></div>
-      </div>
+      </div><div id="ownerMovementList" class="movement-list" aria-live="polite"></div>
     </div>
     <div class="card">
       <h2>الدار — منزل صاحب العمل</h2>
       
       <div class="field"><label for="houseBreadQty">عدد الخبز المأخوذ إلى الدار</label><div class="add2"><input id="houseBreadQty" type="text" inputmode="numeric" placeholder="عدد الخبز"><button id="houseBreadAdd">تسجيل الخبز</button></div></div>
-      <div class="field"><label for="houseCashAmount">مبلغ مأخوذ إلى الدار بالريال</label><div class="add2"><input id="houseCashAmount" type="text" inputmode="decimal" placeholder="المبلغ"><button id="houseCashAdd">تسجيل المبلغ</button></div></div>
+      <div class="field"><label for="houseCashAmount">مبلغ مأخوذ إلى الدار بالريال</label><div class="add2"><input id="houseCashAmount" type="text" inputmode="decimal" placeholder="المبلغ"><button id="houseCashAdd">تسجيل المبلغ</button></div></div><div id="houseMovementList" class="movement-list" aria-live="polite"></div>
     </div>
     <div class="card">
       <h2>استهلاك العمال داخل المخبزة</h2>
@@ -358,7 +362,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         <input id="workerUseQty" type="text" inputmode="numeric" placeholder="عدد الخبز">
         <button class="primary" id="workerUseAdd">تسجيل</button>
       </div>
-      <div id="workerUseList"></div>
+      <div id="workerUseList" class="movement-list" aria-live="polite"></div>
     </div>
 
     <div class="receipt" id="receipt"></div>
@@ -434,11 +438,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
       <button class="primary" id="changePassword">تغيير كلمة مروري</button>
       <div id="workerAdmin" hidden style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
         <h2>إدارة العمال</h2>
-        <p class="hint">أضف العامل باسمه واسم دخوله وكلمة مروره. جميع العمال لهم الصلاحيات نفسها. حذف الحساب يمنع صاحبه من الدخول ولا يحذف السجلات السابقة.</p>
-        <div class="field"><label for="workerName">اسم العامل الظاهر</label><input id="workerName" type="text" placeholder="الاسم الكامل أو الاسم الذي تعرفونه"></div>
-        <div class="field"><label for="workerUsername">اسم الدخول</label><input id="workerUsername" type="text" placeholder="مثال: YSF" autocomplete="off"></div>
-        <div class="field"><label for="workerPassword">كلمة المرور</label><input id="workerPassword" type="password" placeholder="8 أحرف على الأقل" autocomplete="new-password"></div>
-        <button class="primary" id="workerSave" type="button" style="width:100%">إضافة العامل</button>
+        <p class="hint">أضف العامل أو عدّل بياناته من النموذج. التعطيل يمنع الدخول ويحافظ على الحساب وكل السجلات السابقة، ويمكن إعادة تفعيله لاحقاً.</p>
+        <div class="field"><label for="workerName">اسم العامل الظاهر</label><input id="workerName" type="text" placeholder="الاسم الكامل أو الاسم الذي تعرفونه" value="يوسف حمو"></div>
+        <div class="field"><label for="workerUsername">اسم الدخول</label><input id="workerUsername" type="text" placeholder="مثال: YSF" autocomplete="off" value="YSF"></div>
+        <div class="field"><label for="workerPassword">كلمة المرور</label><input id="workerPassword" type="password" placeholder="6 أحرف على الأقل" autocomplete="new-password" value="202600"></div>
+        <button class="primary" id="workerSave" type="button" style="width:100%">إضافة يوسف حمو</button><button id="workerCancelEdit" type="button" hidden style="width:100%;margin-top:6px">إلغاء التعديل</button>
         <div id="workerList" style="margin-top:12px"></div>
       </div>
       <button id="signOut" style="width:100%;margin-top:8px">تسجيل الخروج</button>
@@ -1029,46 +1033,45 @@ button:disabled{opacity:.56;cursor:not-allowed}
       const data=await workerAdminRequest({action:'list-workers'});
       const workers=data.workers||[];
       cloud.workers=workers;
-      list.innerHTML=workers.length?workers.map(w=>'<div class="line"><span><b>'+esc(w.name||w.username)+'</b><small>اسم الدخول: '+esc(w.username)+'</small></span><span style="display:flex;gap:5px"><button type="button" data-edit-worker="'+esc(w.username)+'">تعديل</button><button type="button" class="danger" data-remove-worker="'+esc(w.username)+'">إزالة</button></span></div>').join(''):'<p class="hint">لا يوجد عمال مضافون بعد.</p>';
-      const opts=workers.map(w=>'<option value="'+esc(w.username)+'">'+esc(w.name||w.username)+'</option>').join('');
+      list.innerHTML=workers.length?workers.map(w=>'<div class="line"><span><b>'+esc(w.name||w.username)+'</b><small>اسم الدخول: '+esc(w.username)+' · '+(w.active?'نشط':'معطّل')+'</small></span><span style="display:flex;gap:5px;flex-wrap:wrap"><button type="button" data-edit-worker="'+esc(w.username)+'">تعديل</button><button type="button" class="'+(w.active?'danger':'')+'" data-toggle-worker="'+esc(w.username)+'" data-active="'+(!w.active)+'">'+(w.active?'تعطيل':'تفعيل')+'</button></span></div>').join(''):'<p class="hint">لا يوجد عمال مضافون بعد.</p>';
+      const opts=workers.filter(w=>w.active).map(w=>'<option value="'+esc(w.username)+'">'+esc(w.name||w.username)+'</option>').join('');
       const dl=$('#workerNames'); if(dl)dl.innerHTML=opts;
     }catch(e){list.textContent=e.message||'تعذّر تحميل العمال.';}
   }
+  let editingWorker=null;
+  function resetWorkerForm(){editingWorker=null;$('#workerName').value='';$('#workerUsername').value='';$('#workerUsername').disabled=false;$('#workerPassword').value='';$('#workerPassword').placeholder='6 أحرف على الأقل';$('#workerSave').textContent='إضافة العامل';$('#workerCancelEdit').hidden=true;}
+  $('#workerCancelEdit').addEventListener('click',resetWorkerForm);
   $('#workerSave').addEventListener('click',async()=>{
     const name=$('#workerName').value.trim(),username=$('#workerUsername').value.trim().toUpperCase(),password=$('#workerPassword').value;
     if(!name){flag($('#workerName'));return;}
     if(!/^[A-Z0-9._-]{2,32}$/.test(username)){flag($('#workerUsername'));$('#authMsg').textContent='اسم الدخول: من 2 إلى 32 حرفاً إنجليزياً أو رقماً أو . _ -';return;}
-    if(password.length<8){flag($('#workerPassword'));return;}
+    if(password&&password.length<6){flag($('#workerPassword'));$('#authMsg').textContent='كلمة المرور يجب أن تكون 6 أحرف على الأقل.';return;}
+    if(!editingWorker&&!password){flag($('#workerPassword'));$('#authMsg').textContent='كلمة المرور مطلوبة للعامل الجديد.';return;}
     const btn=$('#workerSave');if(btn.disabled)return;
     btn.disabled=true;btn.textContent='جارٍ حفظ العامل…';$('#authMsg').textContent='يُرسل طلب الإضافة؛ لا تغلق الصفحة.';
     try{
-      await workerAdminRequest({action:'save-worker',name,username,password});
-      $('#workerName').value='';$('#workerUsername').value='';$('#workerPassword').value='';
+      await workerAdminRequest({action:'save-worker',name,username,password:password||undefined});
+      resetWorkerForm();
       $('#authMsg').textContent='تم حفظ حساب العامل بنجاح. جارٍ تحديث القائمة…';
       await loadWorkers();
       $('#authMsg').textContent='تم حفظ حساب العامل وتحديث القائمة بنجاح.';
     }catch(e){
       $('#authMsg').textContent=(e.message||'تعذّرت إضافة العامل.')+' احتفظنا بالبيانات المدخلة؛ افحص القائمة قبل إعادة المحاولة.';
       try{await loadWorkers();}catch(refreshError){}
-    }finally{btn.disabled=false;btn.textContent='إضافة العامل';}
+    }finally{btn.disabled=false;btn.textContent=editingWorker?'حفظ التعديل':'إضافة العامل';}
   });
   $('#workerList').addEventListener('click',async e=>{
     const edit=e.target.closest('[data-edit-worker]');
-    const remove=e.target.closest('[data-remove-worker]');
+    const toggle=e.target.closest('[data-toggle-worker]');
     if(edit){
       const username=edit.dataset.editWorker,worker=(cloud.workers||[]).find(w=>w.username===username);if(!worker)return;
-      const name=prompt('الاسم الظاهر للعامل:',worker.name||username);if(name===null)return;
-      const password=prompt('كلمة مرور جديدة (اتركها فارغة للإبقاء على الحالية):');if(password===null)return;
-      if(password && password.length<8){alert('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');return;}
-      try{await workerAdminRequest({action:'save-worker',username,name:name.trim(),password:password||undefined});$('#authMsg').textContent='تم تحديث بيانات العامل.';await loadWorkers();}
-      catch(err){$('#authMsg').textContent=err.message||'تعذّر تحديث العامل.';}
-      return;
+      editingWorker=username;$('#workerName').value=worker.name||username;$('#workerUsername').value=username;$('#workerUsername').disabled=true;$('#workerPassword').value='';$('#workerPassword').placeholder='اتركها فارغة للإبقاء على كلمة المرور';$('#workerSave').textContent='حفظ تعديل '+username;$('#workerCancelEdit').hidden=false;$('#workerName').focus();$('#authMsg').textContent='عدّل الاسم أو كلمة المرور ثم احفظ. اسم الدخول ثابت للحفاظ على ربط الحساب.';return;
     }
-    if(remove){
-      const username=remove.dataset.removeWorker;
-      if(!confirm('إزالة حساب '+username+'؟ لن يستطيع العامل تسجيل الدخول بعد ذلك. السجلات السابقة ستبقى محفوظة.'))return;
-      try{await workerAdminRequest({action:'remove-worker',username});$('#authMsg').textContent='تمت إزالة حساب '+username+'.';await loadWorkers();}
-      catch(err){$('#authMsg').textContent=err.message||'تعذّرت إزالة العامل.';}
+    if(toggle){
+      const username=toggle.dataset.toggleWorker,active=toggle.dataset.active==='true';
+      if(!confirm((active?'تفعيل':'تعطيل')+' حساب '+username+'؟ '+(active?'سيتمكن العامل من الدخول مجدداً.':'سيُمنع العامل من الدخول مع الاحتفاظ بكل سجلاته.')))return;
+      try{await workerAdminRequest({action:'set-worker-status',username,active});$('#authMsg').textContent=active?'تم تفعيل حساب '+username+'.':'تم تعطيل حساب '+username+' مع الاحتفاظ بالسجلات.';await loadWorkers();}
+      catch(err){$('#authMsg').textContent=err.message||'تعذّر تغيير حالة العامل.';}
     }
   });
   async function loadShops(){
@@ -1211,6 +1214,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
     return S.days[cur];
   }
 
+  function activeExtras(records){
+    var list=Array.isArray(records)?records:[], superseded={};
+    list.forEach(function(x){if(x.supersedes)superseded[x.supersedes]=true;});
+    return list.filter(function(x){return !superseded[x.id];});
+  }
+
   function calc(date){
     var d = S.days[date] || blank(), s = S.settings;
     var dayPrice = Number(d.price || s.price);
@@ -1220,7 +1229,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var debt = led.filter(function(e){ return e.type === 'debt'; }).reduce(function(a,e){ return a + e.amt; }, 0);
     var debtN = led.filter(function(e){ return e.type === 'debt'; }).reduce(function(a,e){ return a + (e.loaves || 0); }, 0);
     var repay = led.filter(function(e){ return e.type === 'pay'; }).reduce(function(a,e){ return a + e.amt; }, 0);
-    var extras = Array.isArray(d.extras) ? d.extras : [];
+    var extras = activeExtras(Array.isArray(d.extras) ? d.extras : []);
     var charityEntries=Array.isArray(d.charityEntries)?d.charityEntries:[];
     var started = (d.loavesM !== undefined ? d.loavesM !== '' : d.loaves !== '') || (d.loavesE !== undefined && d.loavesE !== '') || d.charges.length > 0 || led.length > 0 || extras.length > 0 || (d.charity !== undefined && d.charity !== '') || charityEntries.length>0 || (d.waste && d.waste.length > 0);
     var wasteBy = {burnt:0, dropped:0, left:0}, wasteN = 0;
@@ -1483,16 +1492,41 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
 
   function renderExtras(){
-    var d=D(), c=calc(cur);
-    var rows=d.extras.filter(function(x){return x.kind==='worker_internal';}).slice().reverse();
-    $('#workerUseList').innerHTML=rows.length?rows.map(function(x){
-      var note=String(x.note||x.name||'').trim();
-      return '<div class="item"><span class="grow">'+(note?esc(note):'استهلاك داخل المخبزة')+'</span><span class="n">'+m(x.loaves)+' خبزات</span></div>';
-    }).join(''):'<p class="hint">لا يوجد استهلاك مسجل.</p>';
+    var d=D(), rows=activeExtras(d.extras).slice().reverse();
+    function movementRows(kinds){
+      var selected=rows.filter(function(x){return kinds.indexOf(x.kind)>=0;});
+      return selected.length?selected.map(function(x){
+        var bread=['owner_bread','house_bread','worker_internal'].indexOf(x.kind)>=0;
+        var label=x.kind==='owner_cash'?(x.direction==='add'?'إضافة إلى الخزنة':'سحب من الخزنة'):x.kind==='owner_bread'?'خبز أخذه صاحب العمل':x.kind==='house_bread'?'خبز الدار':x.kind==='house_cash'?'مبلغ الدار':'استهلاك العمال';
+        var value=bread?m(x.loaves)+' خبزة':money(x.amount);
+        var note=x.note?'<small>'+esc(x.note)+'</small>':'';
+        return '<div class="movement-row"><span class="grow"><b>'+label+'</b><small>المسجل: <strong>'+value+'</strong></small>'+note+'</span><button type="button" data-edit-extra="'+esc(x.id)+'" '+(d.closed?'disabled':'')+'>تعديل</button></div>';
+      }).join(''):'<p class="hint">لا توجد حركات مسجلة.</p>';
+    }
+    $('#ownerMovementList').innerHTML=movementRows(['owner_cash','owner_bread']);
+    $('#houseMovementList').innerHTML=movementRows(['house_cash','house_bread']);
+    $('#workerUseList').innerHTML=movementRows(['worker_internal']);
     var locked=!!d.closed;
     ['ownerCashAmount','ownerBreadQty','houseBreadQty','houseCashAmount','workerUseName','workerUseQty','ownerCashAdd','ownerBreadAdd','houseBreadAdd','houseCashAdd','workerUseAdd'].forEach(function(id){var el=$('#'+id);if(el)el.disabled=locked;});
-    $$('#ownerCashType button').forEach(function(b){b.disabled=locked;});
+    document.querySelectorAll('#ownerCashType button').forEach(function(b){b.disabled=locked;});
   }
+  function correctExtra(id){
+    var d=D(), original=(d.extras||[]).find(function(x){return x.id===id;});
+    if(!original||d.closed)return;
+    var bread=['owner_bread','house_bread','worker_internal'].indexOf(original.kind)>=0;
+    var current=bread?num(original.loaves):num(original.amount);
+    var raw=prompt(bread?'صحح عدد الخبز المأخوذ:':'صحح المبلغ بالريال:',String(current));
+    if(raw===null)return;
+    var value=num(raw);
+    if(value<0||!Number.isFinite(value)||(bread&&!Number.isInteger(value))){alert(bread?'أدخل عدداً صحيحاً غير سالب.':'أدخل مبلغاً صحيحاً غير سالب.');return;}
+    var correction=Object.assign({},original,{id:uid(),at:new Date().toISOString(),supersedes:original.id,corrects:original.id});
+    if(bread)correction.loaves=value;else correction.amount=value;
+    d.extras.push(correction);
+    if(commit()){renderCalc();renderExtras();setSync('تم حفظ التصحيح مع الاحتفاظ بالحركة الأصلية في سجل المراجعة.');}
+  }
+  ['ownerMovementList','houseMovementList','workerUseList'].forEach(function(id){
+    $('#'+id).addEventListener('click',function(e){var b=e.target.closest('[data-edit-extra]');if(b)correctExtra(b.dataset.editExtra);});
+  });
   function addExtra(kind,data){
     var d=D();
     if(d.closed){alert('هذا اليوم منتهٍ. أعد فتح اليوم قبل إضافة أو تعديل الحركات.');return false;}
@@ -1901,7 +1935,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }
     var to=$('#handoverTo').value.trim(),cashRaw=$('#handoverCash').value.trim(),breadRaw=$('#handoverBread').value.trim();
     var cash=num(cashRaw),bread=num(breadRaw);
-    var activeWorkers=(cloud.workers||[]).map(function(w){return w.username;});
+    var activeWorkers=(cloud.workers||[]).filter(function(w){return w.active;}).map(function(w){return w.username;});
     if(!activeWorkers.includes(me)){$('#handoverStatus').textContent='هذا الإجراء متاح لحسابات العمال النشطين فقط.';return;}
     if(!activeWorkers.includes(to)||to===me){$('#handoverStatus').textContent='اختر عاملاً آخر من قائمة العمال النشطين.';return;}
     if(cashRaw===''||!Number.isSafeInteger(cash)||cash<0){flag($('#handoverCash'));$('#handoverStatus').textContent='أدخل رصيد الخزنة المستلَم كاملاً بالريال.';return;}
