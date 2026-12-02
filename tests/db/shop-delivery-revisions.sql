@@ -38,7 +38,7 @@ BEGIN
   END IF;
 
   IF active_count<>(SELECT count(*) FROM public.bakery_shop_deliveries)-1
-     OR active_total IS DISTINCT FROM ((SELECT sum(total_riyal) FROM public.bakery_shop_deliveries)-original.total_riyal+420::numeric) THEN
+     OR active_total IS DISTINCT FROM ((SELECT sum(total_riyal) FROM public.bakery_shop_deliveries)-original.total_riyal) THEN
     RAISE EXCEPTION 'Active totals must include the corrected delivery once and exclude its previous version; count %, total %',active_count,active_total;
   END IF;
 
