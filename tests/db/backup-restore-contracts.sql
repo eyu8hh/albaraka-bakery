@@ -19,8 +19,16 @@ DECLARE
   result_value jsonb;
   shop_name text;
   n integer;
+  revision_index integer;
 BEGIN
   snapshot:=public.export_bakery_backup();
+  SELECT (entry.ordinality-1)::integer INTO revision_index
+  FROM jsonb_array_elements(snapshot->'data'->'deliveries') WITH ORDINALITY AS entry(value,ordinality)
+  WHERE entry.value->>'supersedes_id' IS NOT NULL LIMIT 1;
+  IF revision_index IS NULL THEN RAISE EXCEPTION 'test snapshot must include a delivery correction'; END IF;
+  snapshot:=jsonb_set(snapshot,ARRAY['data','deliveries',revision_index::text,'created_by'],to_jsonb('00000000-0000-4000-8000-000000000003'::text),true);
+  digest_value:=encode(extensions.digest(convert_to((snapshot->'data')::text,'UTF8'),'sha256'),'hex');
+  snapshot:=jsonb_set(snapshot,'{integrity,digest}',to_jsonb(digest_value),true);
   IF snapshot->>'format'<>'kawthar-bakery-backup'
      OR snapshot->>'version'<>'1'
      OR snapshot->>'source_project_ref'<>'svbrddhkhoqwztwxlbhj'
