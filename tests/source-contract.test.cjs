@@ -277,6 +277,7 @@ test('backup restore migration serializes every write path and retains a pre-res
   assert.match(migration,/extensions\.digest/);
   assert.match(migration,/TRUNCATE TABLE/);
   assert.match(migration,/REVOKE ALL ON FUNCTION public\.restore_bakery_backup/);
+  assert.match(migration,/get_bakery_restore_checkpoint/);
 });
 test('cash expenses and worker wages each have explicit save controls with confirmed shared sync', () => {
   assert.match(html, /id="saveCharges"[^>]*>حفظ المصاريف<\/button>/);
