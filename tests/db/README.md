@@ -55,7 +55,7 @@ These are database contract tests for a proposed model, not proof that the exist
 
 ## Live-app security migration contract
 
-The production-shaped fixture now applies `supabase/migrations/20261202101500_secure_bakery_app_state_and_shop_history.sql` after the legacy compatibility checks, then runs `secure-bakery-state.sql`.
+The production-shaped fixture now applies `supabase/migrations/20261202102910_secure_bakery_app_state_and_shop_history.sql` after the legacy compatibility checks, then runs `secure-bakery-state.sql`.
 
 It verifies that:
 - Raw shared JSONB state is not directly readable or writable through PostgREST table privileges.
