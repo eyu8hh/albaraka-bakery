@@ -473,6 +473,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
 (function(){
   var KEY = 'bakery_v1';
   var BASE_KEY = KEY + '_cloud_base';
+  var compensationMigrationNeeded=false;
   var DEF = { settings:{price:40, shopPrice:34, dough:10, cook:10, doughPerLoaf:5, cookPerLoaf:5, compensationModel:"per-loaf-v1", seller:1000, float:8200, openingBalanceInitialized:false}, days:{}, ledger:[], workerNames:[] };
   function asList(value){
     if(Array.isArray(value)) return value;
@@ -501,6 +502,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if(!d.shifts||typeof d.shifts!=='object'||Array.isArray(d.shifts)) d.shifts={};
     });
     if(migrateLegacyCompensation){
+      compensationMigrationNeeded=true;
       Object.keys(out.days).forEach(function(date){
         var day=out.days[date];
         if(day&&day.closed){
@@ -888,6 +890,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if(!cachedBase||!sameState(S,cloud.base)){cloud.revision++;cloud.syncedRevision=0;}
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
       setSync('وضع دون اتصال: بيانات هذا الهاتف محفوظة محلياً، وستُزامن تلقائياً عند عودة الإنترنت.');
+    }
+    if(compensationMigrationNeeded&&navigator.onLine){
+      compensationMigrationNeeded=false;
+      cloud.revision++;
+      scheduleFlush(250);
     }
     // The daily view contains optional/dynamically rendered cells. A missing cell must
     // never prevent an otherwise valid authenticated session from opening.
