@@ -25,7 +25,20 @@ SET payload = jsonb_build_object(
 updated_by='00000000-0000-4000-8000-000000000003'
 WHERE id=1;
 
-DO $$
+DO $
+DECLARE
+  v_backup_count integer;
+BEGIN
+  SELECT count(*) INTO v_backup_count FROM private.bakery_predeploy_backup_20261202;
+  IF v_backup_count<>1 THEN RAISE EXCEPTION 'pre-deployment snapshot must contain exactly one row'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM private.bakery_predeploy_backup_20261202
+    WHERE app_state->>'id'='1' AND jsonb_typeof(shops)='array'
+      AND jsonb_typeof(deliveries)='array' AND jsonb_typeof(payments)='array'
+  ) THEN RAISE EXCEPTION 'pre-deployment snapshot is incomplete'; END IF;
+END $;
+
+DO $
 DECLARE
   v_public_get_definer boolean;
   v_private_get_definer boolean;
