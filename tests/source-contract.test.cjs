@@ -488,6 +488,7 @@ test('outside-work bread remains a single net deduction whether or not a debt is
 test('bakery UI uses a consistent icon and surface system without external icon dependencies', () => {
   assert.match(html, /function decorateBakeryIcons\(\)/);
   assert.match(html, /section-heading-icon/);
+  assert.match(html, /\\[\\/حركات صاحب العمل\\//);
   assert.match(html, /--shadow-strong/);
   assert.match(html, /tabs button\.on\{background:var\(--accent\)/);
 });
