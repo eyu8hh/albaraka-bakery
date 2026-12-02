@@ -559,22 +559,39 @@ button:disabled{opacity:.56;cursor:not-allowed}
   async function syncPendingShopOps(){
     if(!cloud.ok||cloud.role!=='owner'||!navigator.onLine||cloud.shopSyncing)return;
     cloud.shopSyncing=true;
-    var changed=false;
+    var changed=false,failed=false;
     try{
       var ops=readShopOps();
       for(var i=0;i<ops.length;i++){
-        var op=ops[i],result=await sb.from(op.table).insert(op.payload);
-        if(result.error&&result.error.code!=='23505'){
-          setSync('بقيت عملية محل محفوظة محلياً؛ ستُعاد محاولتها عند استقرار الاتصال.');
-          break;
+        var op=ops[i];
+        if(!op||!['bakery_shops','bakery_shop_deliveries','bakery_shop_payments'].includes(op.table)||!op.payload||!op.payload.id){
+          setSync('توجد عملية محلية غير مكتملة؛ بقيت محفوظة ولم تُرسل.');
+          failed=true;break;
         }
-        ops=ops.filter(function(item){return !(item.payload&&item.payload.id===op.payload.id);});
-        if(!storeShopOps(ops))break;
+        var result=await sb.from(op.table).insert(op.payload);
+        if(result.error){
+          if(result.error.code==='23505'){
+            var check=await sb.from(op.table).select('id').eq('id',op.payload.id).maybeSingle();
+            if(check.error||!check.data){
+              setSync('تعذّرت إضافة سجل المحل (قد يكون الاسم مستخدماً)؛ بقيت العملية محفوظة محلياً.');
+              failed=true;break;
+            }
+          }else{
+            setSync('بقيت عملية محل محفوظة محلياً؛ ستُعاد محاولتها عند استقرار الاتصال.');
+            failed=true;break;
+          }
+        }
+        var currentOps=readShopOps();
+        currentOps=currentOps.filter(function(item){return !(item.payload&&item.payload.id===op.payload.id);});
+        if(!storeShopOps(currentOps)){failed=true;break;}
         changed=true;
       }
       if(changed){setSync('تمت مزامنة إضافات المحلات والدفعات ✓');await loadShops();}
-    }catch(error){setSync('تعذّرت مزامنة بعض إضافات المحلات؛ بقيت محفوظة محلياً.');}
-    finally{cloud.shopSyncing=false;}
+    }catch(error){failed=true;setSync('تعذّرت مزامنة بعض إضافات المحلات؛ بقيت محفوظة محلياً.');}
+    finally{
+      cloud.shopSyncing=false;
+      if(!failed&&navigator.onLine&&readShopOps().length)setTimeout(syncPendingShopOps,350);
+    }
   }
   var nf = new Intl.NumberFormat('en-US', {maximumFractionDigits:2});
   var m = function(v){ return nf.format(Math.round(v*100)/100); };
