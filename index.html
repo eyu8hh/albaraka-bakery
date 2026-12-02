@@ -344,7 +344,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
 
     <div class="card">
       <h2>خبز أخذه العامل خارج فترة العمل</h2>
-      <p class="hint">يُعرض في البون اليومي فقط، ولا يُضاف إلى سجل الديون أو أرصدة العمال.</p>
+      <p class="hint">يُخصم من صافي اليوم، ويُحدد قرار المطالبة بالدفع عند مراجعة الإغلاق فقط.</p>
       <div class="add">
         <input id="outsideBreadName" type="text" list="names" placeholder="اسم العامل" autocomplete="off">
         <input id="outsideBreadQty" type="text" inputmode="numeric" placeholder="عدد الخبز">
@@ -2167,6 +2167,8 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     var d = D(), btn = this, msg = $('#closeMsg'); msg.textContent = '';
     if (d.closed){ d.closed = false; delete d.closedAt; commit(); return; }
     var c = calc(cur), el;
+    var invalidOutside=activeRecords(d.outsideWorkBread||[]).find(function(entry){return outsideBreadDecision(entry)==='demand'&&!Number.isSafeInteger(Number(entry.loaves)*Number(d.price||S.settings.price));});
+    if(invalidOutside){msg.textContent='تعذّر حساب قيمة الخبز المسجل للعامل '+invalidOutside.name+'. صحح الكمية أو السعر قبل الإغلاق.';el=$('#outsideBreadReviewCard');el.scrollIntoView({block:'center'});return;}
     var morningSeller=d.shifts.M&&d.shifts.M.seller||{};
     var missingSellerDuration=String(morningSeller.who||'').trim()!==''&&String(morningSeller.who||'').trim()!==OWNER&&!['half','full'].includes(morningSeller.duration);
     if (c.n <= 0){ msg.textContent = 'أدخل عدد الخبز أولا.'; el = $('#loavesM'); }
