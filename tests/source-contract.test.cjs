@@ -52,7 +52,7 @@ test('shop payment amount must be a positive whole rial amount', () => {
 });
 
 test('shop balances use persisted delivery totals and payment amounts', () => {
-  assert.match(html, /Number\(v\.total_riyal\)/);
+  assert.match(html, /Number\(v\.total_riyal(?:\|\|)/);
   assert.match(html, /Number\(v\.amount_riyal\)/);
 });
 
