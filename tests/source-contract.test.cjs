@@ -190,7 +190,7 @@ test('full cloud backup uses one transactional server snapshot with checksum and
   assert.match(html, /sb\.rpc\('restore_bakery_backup',\{p_snapshot:pendingBakeryBackup\}\)/);
   assert.match(html, /source_project_ref/);
   assert.match(html, /SHA-256/);
-  assert.match(html, /server will revalidate/);
+  assert.match(html, /سيعيد الخادم التحقق/);
   assert.doesNotMatch(html, /readAllRows\('bakery_shops'/);
 });
 test('restore is owner-only, requires a validated same-project file and warns before full replacement', () => {
