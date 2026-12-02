@@ -599,7 +599,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   var SUPABASE_URL = 'https://svbrddhkhoqwztwxlbhj.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_sFRbQrghlbwgFff_MJsoow_9xDHK-37';
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  var cloud = {uid:null, timer:null, pollTimer:null, shopSyncing:false, ok:false, role:null, shops:[], deliveries:[], payments:[], channel:null, version:null, base:null, revision:0, syncedRevision:0, flushing:false, unbasedOffline:false};
+  var cloud = {uid:null, timer:null, pollTimer:null, shopSyncing:false, lastFlushError:false, ok:false, role:null, shops:[], deliveries:[], payments:[], channel:null, version:null, base:null, revision:0, syncedRevision:0, flushing:false, unbasedOffline:false};
   function setSync(t){ var el = $('#syncLbl'); if (el) el.textContent = t; }
   function cloneState(v){ return JSON.parse(JSON.stringify(v)); }
   function sameState(a,b){ return JSON.stringify(a) === JSON.stringify(b); }
@@ -884,6 +884,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         .on('postgres_changes',{event:'*',schema:'public',table:'bakery_shop_payments'},async()=>{if(tab==='shops')await loadShops();});
     }
     cloud.channel=channel.subscribe();
+    if(cloud.role==='owner')syncPendingShopOps();
   }
   async function pullSharedState(){
     if(!cloud.ok||!navigator.onLine||cloud.flushing)return;
@@ -1474,7 +1475,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var d=D();
     if(d.closed){alert('هذا اليوم منتهٍ. أعد فتح اليوم قبل إضافة أو تعديل الحركات.');return false;}
     d.extras.push(Object.assign({id:uid(),kind:kind,at:new Date().toISOString()},data||{}));
-    commit(); return true;
+    return commit();
   }
   $('#ownerCashType').addEventListener('click',function(e){
     var b=e.target.closest('[data-cash]');if(!b||D().closed)return;
@@ -1637,8 +1638,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var label = $('#cLabel').value.trim(), amt = num($('#cAmt').value);
     if (!label || amt <= 0){ flag(label ? $('#cAmt') : $('#cLabel')); return; }
     D().charges.push({id:uid(), label:label, amt:amt});
-    $('#cLabel').value = ''; $('#cAmt').value = '';
-    renderCharges(); commit(); $('#cLabel').focus();
+    var persisted=commit();renderCharges();
+    if(persisted){$('#cLabel').value='';$('#cAmt').value='';$('#cLabel').focus();}
   }
   $('#cAdd').addEventListener('click', addCharge);
   $('#saveCharges').addEventListener('click',function(){saveSectionNow(this,$('#chargesSaveStatus'),'تم حفظ المصاريف');});
@@ -1661,8 +1662,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if (v <= 0){ flag($('#dVal')); return; }
     if (dtype === 'debt') S.ledger.push({id:uid(), date:cur, name:name, type:'debt', loaves:v, amt:v * (D().price || S.settings.price)});
     else S.ledger.push({id:uid(), date:cur, name:name, type:'pay', amt:v});
-    $('#dName').value = ''; $('#dVal').value = '';
-    renderDList(); renderDPreview(); commit();
+    var persisted=commit();renderDList();renderDPreview();
+    if(persisted){$('#dName').value='';$('#dVal').value='';}
   }
   $('#dAdd').addEventListener('click', addEntry);
   $('#dVal').addEventListener('keydown', function(e){ if (e.key === 'Enter') addEntry(); });
@@ -1872,7 +1873,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if (!wreason){ var g = $('#wReason'); g.classList.add('bad'); setTimeout(function(){ g.classList.remove('bad'); }, 1800); return; }
     if (n <= 0){ flag($('#wVal')); return; }
     D().waste.push({id:uid(), n:n, reason:wreason});
-    $('#wVal').value = ''; wreason=''; $('#wReason').querySelectorAll('input').forEach(function(input){input.checked=false;}); renderWaste(); commit();
+    var persisted=commit();renderWaste();
+    if(persisted){$('#wVal').value='';wreason='';$('#wReason').querySelectorAll('input').forEach(function(input){input.checked=false;});}
   }
   $('#wAdd').addEventListener('click', addWaste);
   $('#wVal').addEventListener('keydown', function(e){ if (e.key === 'Enter') addWaste(); });
