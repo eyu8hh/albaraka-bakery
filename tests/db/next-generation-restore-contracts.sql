@@ -296,8 +296,8 @@ BEGIN
   END IF;
   SELECT count(*) INTO v_source_count FROM bakery_next.active_shifts;
   SELECT count(*) INTO v_stage_count FROM bakery_restore.active_shifts;
-  IF v_source_count<>v_stage_count OR v_stage_count<>1 THEN
-    RAISE EXCEPTION 'active shift was not fully restored';
+  IF v_source_count<>v_stage_count OR v_stage_count<>2 THEN
+    RAISE EXCEPTION 'active shifts for both fixture dates were not fully restored';
   END IF;
   SELECT count(*) INTO v_source_count FROM bakery_next.handover_requests;
   SELECT count(*) INTO v_stage_count FROM bakery_restore.handover_requests;
@@ -319,9 +319,14 @@ BEGIN
     SELECT 1 FROM bakery_restore.active_shifts a
     JOIN bakery_restore.handover_acceptances h ON h.accepted_by=a.current_worker_id
     JOIN bakery_restore.handover_requests r ON r.id=h.request_id
-    WHERE a.business_date=r.business_date AND a.current_worker_id=r.to_worker_id
+    WHERE a.business_date=r.business_date
+      AND a.current_worker_id=r.to_worker_id
+      AND a.cash_riyal=r.cash_riyal
+      AND a.bread_quantity=r.bread_quantity
+      AND a.cash_riyal=500
+      AND a.bread_quantity=30
   ) THEN
-    RAISE EXCEPTION 'restored active shift and handover acceptance are inconsistent';
+    RAISE EXCEPTION 'restored active shift, balances, and handover acceptance are inconsistent';
   END IF;
 
   -- A staging target is one-shot. Re-running the same restore cannot silently replace it.
