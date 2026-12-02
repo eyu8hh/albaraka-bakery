@@ -1095,7 +1095,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function shopHistory(shop){
     const ds=cloud.deliveries.filter(v=>v.shop_id===shop.id);
     const ps=cloud.payments.filter(v=>v.shop_id===shop.id);
-    const rows=ds.map(v=>({at:v.delivered_at,html:'<span class="tag debt">تسليم</span> '+esc(String(v.quantity))+' خبزة × '+m(Number(v.unit_price_riyal))+' = <b>'+money(Number(v.total_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:''})).concat(ps.map(v=>({at:v.paid_at,html:'<span class="tag pay">دفعة</span> <b>'+money(Number(v.amount_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:''}))).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+    const rows=ds.map(v=>({at:v.delivered_at,html:'<span class="tag debt">تسليم</span> '+esc(String(v.quantity))+' خبزة × '+m(Number(v.unit_price_riyal))+' = <b>'+money(Number(v.total_riyal||Number(v.quantity)*Number(v.unit_price_riyal)))+'</b> · '+(v.payment_method==='cash'?'<span class="pos">دفع عند الاستلام</span>':'<span class="neg">دين</span>')+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:''})).concat(ps.map(v=>({at:v.paid_at,html:'<span class="tag pay">دفعة</span> <b>'+money(Number(v.amount_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:''}))).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
     if(!rows.length)return '<p class="hint">لا توجد عمليات مسجلة لهذا المحل.</p>';
     return rows.slice(0,30).map(v=>'<div class="line"><div>'+v.html+'<small>'+new Date(v.at).toLocaleString('ar-MA',{dateStyle:'medium',timeStyle:'short'})+'</small><div class="chips">'+v.actions+'</div></div></div>').join('');
   }
@@ -1762,7 +1762,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       const [state,shops,deliveries,payments]=await Promise.all([
         sb.rpc('get_bakery_app_state'),
         readAllRows('bakery_shops','*','created_at'),
-        readAllRows('bakery_shop_deliveries','id,shop_id,quantity,unit_price_riyal,delivered_at,delivery_date,note,created_by,created_at','created_at'),
+        readAllRows('bakery_shop_deliveries','id,shop_id,quantity,unit_price_riyal,total_riyal,payment_method,delivered_at,delivery_date,note,created_by,created_at','created_at'),
         readAllRows('bakery_shop_payments','id,shop_id,amount_riyal,paid_at,payment_date,note,created_by,created_at','created_at')
       ]);
       if(state.error)throw state.error;
