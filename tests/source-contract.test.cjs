@@ -491,3 +491,31 @@ test('bakery UI uses a consistent icon and surface system without external icon 
   assert.match(html, /--shadow-strong/);
   assert.match(html, /tabs button\.on\{background:var\(--accent\)/);
 });
+
+test('owner cash movements include an incoming-to-till entry with an optional note and receipt detail', () => {
+  assert.match(html, /data-cash="add">↙ داخلة/);
+  assert.match(html, /id="ownerCashNote"[^>]*placeholder="ملاحظة اختيارية"/);
+  assert.match(html, /addExtra\('owner_cash',\{amount:amount,direction:direction,note:\$\('#ownerCashNote'\)\.value\.trim\(\)\}\)/);
+  assert.match(html, /x\.direction === 'add' \? num\(x\.amount\) : -num\(x\.amount\)/);
+  assert.match(html, /داخلة إلى الخزنة/);
+  assert.match(html, /owner-movements-card/);
+});
+
+test('shop delivery edits are owner-only append-only revisions and all shop totals exclude superseded versions', () => {
+  assert.match(html, /function activeShopDeliveries\(shopId\)/);
+  assert.match(html, /supersedes_id\)\{superseded\[v\.supersedes_id\]=true;\}/);
+  assert.match(html, /data-shop-delivery-edit=/);
+  assert.match(html, /data-edit-delivery-qty=/);
+  assert.match(html, /data-edit-delivery-price=/);
+  assert.match(html, /data-edit-delivery-method=/);
+  assert.match(html, /data-delivery-edit-save=/);
+  assert.match(html, /supersedes_id:current\.id/);
+  assert.match(html, /var deliveries=activeShopDeliveries\(shop\.id\)/);
+  assert.match(html, /const ds=activeShopDeliveries\(x\.id\)/);
+  assert.match(html, /💵 نقداً عند الاستلام/);
+  assert.match(html, /📒 دين/);
+  const migration = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261202150000_add_shop_delivery_revision_chain.sql'), 'utf8');
+  assert.match(migration, /bakery_shop_deliveries_one_revision_per_record/);
+  assert.match(migration, /Only the bakery owner may correct shop deliveries/);
+  assert.match(migration, /ON DELETE RESTRICT/);
+});
