@@ -203,6 +203,19 @@ test('owner receives a three-day backup export reminder scoped transparently to 
   assert.match(html, /لا يوفّر استعادة كاملة مجرّبة/);
 });
 
+test('cash expenses and worker wages each have explicit save controls with confirmed shared sync', () => {
+  assert.match(html, /id="saveCharges"[^>]*>حفظ المصاريف<\/button>/);
+  assert.match(html, /id="saveWages"[^>]*>حفظ الأجور<\/button>/);
+  assert.match(html, /id="chargesSaveStatus"/);
+  assert.match(html, /id="wagesSaveStatus"/);
+  assert.match(html, /async function saveSectionNow\(button, status, successText\)/);
+  assert.match(html, /commit\(\);[\s\S]*?if\(!cloud\.ok\)[\s\S]*?حُفظت التغييرات على هذا الجهاز فقط/);
+  assert.match(html, /cloud\.syncedRevision===cloud\.revision/);
+  assert.match(html, /تم تأكيد الحفظ في الحساب المشترك/);
+  assert.match(html, /$('#saveCharges')\.addEventListener\('click'/);
+  assert.match(html, /$('#saveWages')\.addEventListener\('click'/);
+});
+
 test('all inline application scripts parse as valid JavaScript', () => {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1])
