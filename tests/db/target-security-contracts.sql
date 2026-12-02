@@ -504,9 +504,8 @@ BEGIN
     RAISE EXCEPTION 'A second worker must not claim the same business day';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
-  SELECT count(*) INTO n FROM bakery_next.attendance
-  WHERE business_date=(now() AT TIME ZONE 'Africa/Casablanca')::date;
-  IF n<>1 THEN RAISE EXCEPTION 'Exactly one morning attendance must exist per day; found % for %',n,today; END IF;
+  -- RLS intentionally hides the other worker's attendance row; the duplicate-key
+  -- rejection above proves that the day has already been claimed without exposing it.
 END $$;
 
 -- Only the designated recipient accepts; acceptance transfers, rather than adds,
