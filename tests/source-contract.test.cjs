@@ -81,9 +81,11 @@ test('owner and seller retain distinct home tabs with shared role acceptance', (
   assert.match(html, /if\(role==='owner'\) setTab\('shops'\); else setTab\('day'\);/);
 });
 
-test('seller duration placeholder remains unselected instead of silently recording a half day', () => {
-  assert.ok(html.includes("duration=i.value==='full'?'full':i.value==='half'?'half':''"));
-  assert.match(html, /!\['half','full'\]\.includes\(seller\.duration\)/);
+test('morning seller duration controls evening seller visibility and half-day status', () => {
+  assert.match(html, /<select id="seller-duration-M" data-seller-duration="M-seller"/);
+  assert.match(html, /duration=i\.value==='full'\?'full':i\.value==='half'\?'half':''/);
+  assert.match(html, /if\(duration==='half'\) eveningEntry\.duration='half';/);
+  assert.match(html, /evening\.hidden=full\|\|duration!=='half'/);
 });
 
 test('daily close still requires bread activity and a physical cash count', () => {
@@ -144,14 +146,13 @@ test('the visible application identity consistently uses مخبزة الكوثر
   assert.doesNotMatch(html, /مخبزة البركة/);
 });
 
-test('full data export includes all current datasets and clearly warns about non-atomic export and unsupported full restore', () => {
-  assert.match(html, /تصدير البيانات يجمع بيانات التشغيل والأيام والديون/);
-  assert.match(html, /تُقرأ مجموعات البيانات بطلبات منفصلة/);
-  assert.match(html, /لا تتوفر بعد خاصية استيراد هذه النسخة كاملة/);
-  assert.match(html, /زر الاستيراد أدناه مخصص للنسخ الجزئية القديمة/);
+test('full data export includes operating state, shops, deliveries and payments while restore stays disabled', () => {
+  assert.match(html, /id="bShow" class="primary">تنزيل تصدير البيانات/);
+  assert.match(html, /id="bLoad" disabled/);
   assert.ok(html.includes("readAllRows('bakery_shops'"));
   assert.ok(html.includes("readAllRows('bakery_shop_deliveries'"));
   assert.ok(html.includes("readAllRows('bakery_shop_payments'"));
+  assert.match(html, /schemaVersion:2/);
   assert.match(html, /format:'kawthar-bakery-backup'/);
   assert.match(html, /JSON\.stringify\(backup,null,2\)/);
 });
