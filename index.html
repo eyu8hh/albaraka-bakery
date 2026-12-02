@@ -174,6 +174,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
 }
 
 /* Responsive layout refinements */
+ .worker-role[hidden]{display:none!important}
+
 .seller-duration{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px;margin:5px 0 12px;padding:8px 10px;background:var(--field);border:1px solid var(--line);border-radius:10px}
 .seller-duration label{font-size:13px;color:var(--muted)}
 .seller-duration select{width:100%;min-height:42px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:inherit}
@@ -276,7 +278,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     <div class="card">
       <h2>أجور العمال</h2>
       <div id="workers"><div class="shift"><div class="shh"><b>الصباح</b><span class="hint" style="margin:0" id="sl-M"></span></div><div class="wg wgh"><span>الاسم</span><span>خبز</span><span>أخذ (ريال)</span><span>يستحق</span></div><div class="wrl">العجّان</div><div class="wg"><input id="wn-M-dough" data-who="M-dough" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="العجّان الصباح"><input id="wb-M-dough" data-bread="M-dough" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-M-dough" data-pay="M-dough" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-M-dough"></div></div><div class="wrl">الطاهي</div><div class="wg"><input id="wn-M-cook" data-who="M-cook" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="الطاهي الصباح"><input id="wb-M-cook" data-bread="M-cook" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-M-cook" data-pay="M-cook" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-M-cook"></div></div><div class="wrl">البائع</div><div class="wg"><input id="wn-M-seller" data-who="M-seller" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="البائع الصباح"><input id="wb-M-seller" data-bread="M-seller" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-M-seller" data-pay="M-seller" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-M-seller"></div></div></div><div class="shift"><div class="shh"><b>المساء</b><span class="hint" style="margin:0" id="sl-E"></span></div><div class="wg wgh"><span>الاسم</span><span>خبز</span><span>أخذ (ريال)</span><span>يستحق</span></div><div class="wrl">العجّان</div><div class="wg"><input id="wn-E-dough" data-who="E-dough" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="العجّان المساء"><input id="wb-E-dough" data-bread="E-dough" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-E-dough" data-pay="E-dough" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-E-dough"></div></div><div class="wrl">الطاهي</div><div class="wg"><input id="wn-E-cook" data-who="E-cook" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="الطاهي المساء"><input id="wb-E-cook" data-bread="E-cook" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-E-cook" data-pay="E-cook" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-E-cook"></div></div><div class="wrl">البائع</div><div class="wg"><input id="wn-E-seller" data-who="E-seller" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="البائع المساء"><input id="wb-E-seller" data-bread="E-seller" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-E-seller" data-pay="E-seller" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-E-seller"></div></div></div><datalist id="wnames"></datalist><div id="people"></div></div>
-      <p class="hint">لكل فترة اكتب اسم العامل وما أخذه. اتركه فارغا إذا أخذ مستحقه كاملا. خانة «خبز» لعدد الخبز الذي أخذه معه: لا يُخصم من مستحقه، لكن ثمنه يُخصم من الصافي لأنه لم يُبَع. إذا كتبتَ «أنا» (صاحب المخبزة) فلا أجر لتلك الخانة. ما بقي للعامل أو أخذه زيادة يُرحَّل لليوم التالي.</p>
+      
       <button class="primary section-save" id="saveWages" type="button">حفظ الأجور</button>
       <p class="hint" id="wagesSaveStatus" role="status" aria-live="polite"></p>
     </div>
@@ -299,7 +301,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
 
     <div class="card">
       <h2>صدقة</h2>
-      <p class="hint">أضف كل صدقة على حدة. يسجل التطبيق تاريخ ووقت الإضافة تلقائياً، ولا يمكن حذف السجلات.</p>
+      
       <div class="add2">
         <input id="charityAmount" type="text" inputmode="numeric" placeholder="عدد الخبز">
         <button class="primary" id="charityAdd" type="button">إضافة صدقة</button>
@@ -328,7 +330,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   
     <div class="card">
       <h2>حركات صاحب العمل والخزنة</h2>
-      <p class="hint">سجّل أي مبلغ يأخذه صاحب العمل من الخزنة أو يضيفه إليها. الإضافة تزيد رصيد الخزنة والسحب ينقصه.</p>
+      
       <div class="seg" id="ownerCashType">
         <button class="on" data-cash="take">سحب من الخزنة</button>
         <button data-cash="add">إضافة إلى الخزنة</button>
@@ -344,13 +346,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
     </div>
     <div class="card">
       <h2>الدار — منزل صاحب العمل</h2>
-      <p class="hint">سجّل ما تأخذه الدار من خبز أو مال، بشكل منفصل عن سحوبات صاحب العمل الشخصية.</p>
+      
       <div class="field"><label for="houseBreadQty">عدد الخبز المأخوذ إلى الدار</label><div class="add2"><input id="houseBreadQty" type="text" inputmode="numeric" placeholder="عدد الخبز"><button id="houseBreadAdd">تسجيل الخبز</button></div></div>
       <div class="field"><label for="houseCashAmount">مبلغ مأخوذ إلى الدار بالريال</label><div class="add2"><input id="houseCashAmount" type="text" inputmode="decimal" placeholder="المبلغ"><button id="houseCashAdd">تسجيل المبلغ</button></div></div>
     </div>
     <div class="card">
       <h2>استهلاك العمال داخل المخبزة</h2>
-      <p class="hint">هذا للخبز الذي يأكله العامل أثناء العمل أو الفطور داخل المخبزة. وهو منفصل عن خانة خبز العامل الذي يأخذه معه إلى الخارج في قسم أجور العمال.</p>
+      
       <div class="add">
         <input id="workerUseName" type="text" placeholder="اسم العامل (اختياري)" autocomplete="off">
         <input id="workerUseQty" type="text" inputmode="numeric" placeholder="عدد الخبز">
@@ -379,7 +381,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
 
     <div class="card" id="handoverCard">
       <h2>تسليم المناوبة للبائع الثاني</h2>
-      <p class="hint">وثّق تسليم كامل رصيد الخزنة والخبز المتبقي إلى البائع الثاني. هذا سجل استلام فقط، ولا يضيف المبلغ أو الخبز مرة ثانية إلى حساب الصافي.</p>
+      
       <div class="field"><label for="handoverFrom">البائع الذي يسلّم</label><input id="handoverFrom" type="text" placeholder="اسم بائع الصباح" autocomplete="off"></div>
       <div class="field"><label for="handoverTo">البائع المستلِم</label><input id="handoverTo" type="text" list="workerNames" placeholder="اختر اسم دخول العامل المستلِم" autocomplete="off"><datalist id="workerNames"></datalist></div>
       <div class="two">
@@ -412,7 +414,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     <div class="card">
       <h2>إضافة محل</h2>
       <div class="add2"><input id="shopName" type="text" placeholder="اسم المحل"><button class="primary" id="shopAdd">إضافة</button></div>
-      <p class="hint">سجّل تسليمات الخبز والدفعات لكل محل. السعر يُحفظ وقت التسليم ولا يتغير بتغيير السعر لاحقاً.</p>
+      
     </div>
     <div id="shopsList"></div>
   </section>
@@ -447,8 +449,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
     </div>
     <div class="card">
       <h2>النسخ الاحتياطي والاستعادة</h2>
-      <p class="hint" style="margin-top:0">تصدير البيانات يجمع بيانات التشغيل والأيام والديون، إضافة إلى المحلات وتسليمات الخبز ودفعاتها من السحابة بعد اكتمال مزامنة بيانات التشغيل.</p><p class="hint" style="margin-top:0">تنبيه: تُقرأ مجموعات البيانات بطلبات منفصلة، لذلك قد لا تمثل لحظة واحدة متزامنة إذا جرى تعديل البيانات أثناء التنزيل. هذا ملف تصدير شامل للأقسام الحالية، وليس استعادة كاملة مجرّبة؛ لا تتوفر بعد خاصية استيراد هذه النسخة كاملة.</p>
-      <p class="hint">زر الاستيراد أدناه مخصص للنسخ الجزئية القديمة (الإعدادات والأيام والديون) فقط؛ لا يستعيد بيانات المحلات. لن تُحذف سجلات المحلات أو عملياتها عند الاستيراد.</p>
+      
+      
       <p class="hint" id="backupReminder" role="status" aria-live="polite">تذكير تنزيل تصدير البيانات كل 3 أيام — خاص بهذا الجهاز، ولا يغني التصدير الحالي عن استعادة كاملة مجرّبة</p>
       <textarea id="backup" spellcheck="false" aria-label="ملف النسخة الاحتياطية الجزئية القديمة"></textarea>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px">
@@ -1155,7 +1157,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   var SHIFTS = [['M','الصباح'],['E','المساء']];
   function blankShifts(){
     var o = {};
-    SHIFTS.forEach(function(sx){ o[sx[0]] = {}; ROLES.forEach(function(r){ o[sx[0]][r[0]] = {who:'', paid:'', bread:''}; if(r[0]==='seller') o[sx[0]][r[0]].duration='half'; }); });
+    SHIFTS.forEach(function(sx){ o[sx[0]] = {}; ROLES.forEach(function(r){ o[sx[0]][r[0]] = {who:'', paid:'', bread:''}; if(r[0]==='seller') o[sx[0]][r[0]].duration=''; }); });
     return o;
   }
   function ensureShifts(d){
@@ -1212,25 +1214,15 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var charity = num(d.charity) + charityEntries.reduce(function(total,entry){return total+num(entry.n);},0), charityVal = charity * dayPrice;
     var sh = d.shifts || blankShifts(), nShift = {M:nM, E:nE};
     var sellerDueById = {}, sellerGroups = {};
-    var hasSellerDuration = SHIFTS.some(function(sx){
-      var seller=sh[sx[0]]&&sh[sx[0]].seller||{};
-      return seller.duration==='half'||seller.duration==='full';
-    });
-    if(hasSellerDuration){
-      SHIFTS.forEach(function(sx){
-        var seller=sh[sx[0]]&&sh[sx[0]].seller||{},sellerName=String(seller.who||'').trim();
-        if(sellerName&&sellerName!==OWNER){
-          var group=sellerGroups[sellerName]||(sellerGroups[sellerName]=[]);
-          group.push({id:sx[0]+'-seller',duration:seller.duration==='full'?'full':'half'});
-        }
-      });
-      Object.keys(sellerGroups).forEach(function(name){
-        var entries=sellerGroups[name],full=entries.find(function(entry){return entry.duration==='full';});
-        if(full)sellerDueById[full.id]=s.seller;
-        else entries.forEach(function(entry){sellerDueById[entry.id]=s.seller/2;});
-      });
+    var morningSeller=sh.M&&sh.M.seller||{}, morningDuration=morningSeller.duration;
+    if(morningDuration==='full'){
+      sellerDueById['M-seller']=s.seller;
+      sellerDueById['E-seller']=0;
+    }else if(morningDuration==='half'){
+      sellerDueById['M-seller']=s.seller/2;
+      sellerDueById['E-seller']=String((sh.E&&sh.E.seller&&sh.E.seller.who)||'').trim()===OWNER?0:s.seller/2;
     }else{
-      // Legacy days keep their original per-shift half-day calculation.
+      // Preserve the historic calculation for days created before morning duration selection.
       SHIFTS.forEach(function(sx){sellerDueById[sx[0]+'-seller']=s.seller/2;});
     }
     var rows = [], persons = {}, cashPaid = 0, breadVal = 0, breadN = 0, shiftPaid = {M:0, E:0}, shiftTaken = {M:0, E:0}, shiftDue = {M:0, E:0};
@@ -1335,11 +1327,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if (whoInput) whoInput.value = e.who;
       if (payInput) payInput.value = e.paid;
       if (breadInput) breadInput.value = e.bread;
-      if(r[0]==='seller'){var duration=$('#seller-duration-'+sx[0]);if(duration)duration.value=e.duration==='full'?'full':e.duration==='half'?'half':'';}
+      if(r[0]==='seller'&&sx[0]==='M'){var duration=$('#seller-duration-M');if(duration)duration.value=e.duration==='full'?'full':e.duration==='half'?'half':'';}
     }); });
     $('#loavesM').value = d.loavesM;
     $('#loavesE').value = d.loavesE;
     $('#counted').value = d.counted;
+    updateEveningSellerVisibility();
   }
 
   function renderCharges(){
@@ -1787,12 +1780,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
       '<div class="wg wgh"><span>الاسم</span><span>خبز</span><span>أخذ (ريال)</span><span>يستحق</span></div>' +
       ROLES.map(function(r){
         var id = sx[0] + '-' + r[0];
-        return '<div class="wrl">' + r[1] + '</div><div class="wg">' +
+        return '<div class="worker-role" data-worker-shift="' + sx[0] + '" data-worker-role="' + r[0] + '"><div class="wrl">' + r[1] + '</div><div class="wg">' +
           '<input id="wn-' + id + '" data-who="' + id + '" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="' + r[1] + ' ' + sx[1] + '">' +
           '<input id="wb-' + id + '" data-bread="' + id + '" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه">' +
           '<input id="wp-' + id + '" data-pay="' + id + '" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه">' +
           '<div class="due" id="wd-' + id + '"></div></div>' +
-          (r[0] === 'seller' ? '<div class="seller-duration"><label for="seller-duration-' + sx[0] + '">مدة عمل البائع</label><select id="seller-duration-' + sx[0] + '" data-seller-duration="' + id + '" aria-label="مدة عمل البائع ' + sx[1] + '"><option value="">اختر مدة العمل</option><option value="half">نصف يوم</option><option value="full">يوم كامل</option></select></div>' : '');
+          (r[0] === 'seller' && sx[0] === 'M' ? '<div class="seller-duration"><label for="seller-duration-M">مدة العامل</label><select id="seller-duration-M" data-seller-duration="M-seller" aria-label="مدة عمل العامل"><option value="">مدة العمل</option><option value="half">نصف يوم</option><option value="full">يوم كامل</option></select></div>' : '') + '</div>';
       }).join('') + '</div>';
   }).join('') + '<datalist id="wnames"></datalist><div id="people"></div>';
   function renderWorkerNameOptions(){
@@ -1812,8 +1805,14 @@ button:disabled{opacity:.56;cursor:not-allowed}
     i.addEventListener('change',function(){rememberWorkerName(i.value);});
     i.addEventListener('blur',renderWorkerNameOptions);
   });
-  $$('[data-seller-duration]').forEach(function(i){
-    i.addEventListener('change',function(){shiftEntry(i.dataset.sellerDuration).duration=i.value==='full'?'full':i.value==='half'?'half':'';commit();});
+  function updateEveningSellerVisibility(){
+    var duration=String(shiftEntry('M-seller').duration||''),full=duration==='full';
+    var evening=$('[data-worker-shift="E"][data-worker-role="seller"]');
+    if(evening)evening.hidden=full;
+    var handover=$('#handoverCard');if(handover)handover.hidden=full;
+  }
+  $('[data-seller-duration]').forEach(function(i){
+    i.addEventListener('change',function(){shiftEntry('M-seller').duration=i.value==='full'?'full':i.value==='half'?'half':'';updateEveningSellerVisibility();commit();});
   });
   $$('[data-bread]').forEach(function(i){
     i.addEventListener('input', function(){ shiftEntry(i.dataset.bread).bread = i.value; commit(); });
@@ -1906,14 +1905,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var d = D(), btn = this, msg = $('#closeMsg'); msg.textContent = '';
     if (d.closed){ d.closed = false; delete d.closedAt; commit(); return; }
     var c = calc(cur), el;
-    var missingSellerDuration = SHIFTS.find(function(sx){
-      var seller=d.shifts[sx[0]]&&d.shifts[sx[0]].seller||{},name=String(seller.who||'').trim();
-      return name && name!==OWNER && !['half','full'].includes(seller.duration);
-    });
+    var morningSeller=d.shifts.M&&d.shifts.M.seller||{};
+    var missingSellerDuration=String(morningSeller.who||'').trim()!==''&&String(morningSeller.who||'').trim()!==OWNER&&!['half','full'].includes(morningSeller.duration);
     if (c.n <= 0){ msg.textContent = 'أدخل عدد الخبز أولا.'; el = $('#loavesM'); }
     else if (c.counted === null){ msg.textContent = 'أدخل المبلغ الموجود فعليا في الخزنة أولا.'; el = $('#counted'); }
-    else if (missingSellerDuration){ msg.textContent = 'حدد هل عمل البائع '+missingSellerDuration[1]+' نصف يوم أم يوماً كاملاً.'; el = $('#seller-duration-'+missingSellerDuration[0]); }
-    else if (ensureHandover(d).status!=='accepted'){ msg.textContent = 'لا يمكن إنهاء اليوم قبل موافقة العامل المستلِم من حسابه على تسليم الخزنة والخبز.'; el = $('#handoverTo'); }
+    else if (missingSellerDuration){ msg.textContent = 'حدد مدة عمل العامل صباحاً.'; el = $('#seller-duration-M'); }
+    else if (morningSeller.duration==='half'&&!String((d.shifts.E&&d.shifts.E.seller&&d.shifts.E.seller.who)||'').trim()){ msg.textContent = 'أدخل اسم العامل الثاني للمساء.'; el = $('#wn-E-seller'); }
+    else if (morningSeller.duration==='half'&&ensureHandover(d).status!=='accepted'){ msg.textContent = 'أكمل تسليم المناوبة وقبولها.'; el = $('#handoverTo'); }
     if (el){ el.scrollIntoView({block:'center'}); flag(el); return; }
     armed(btn, async function(){
       var done = cur, previousLabel = btn.textContent;
