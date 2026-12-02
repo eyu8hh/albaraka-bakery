@@ -323,6 +323,39 @@ END
 $function$;
 REVOKE ALL ON FUNCTION private.restore_bakery_backup(jsonb) FROM PUBLIC, anon, authenticated;
 
+CREATE OR REPLACE FUNCTION private.get_bakery_restore_checkpoint(p_checkpoint_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE snapshot_value jsonb;
+BEGIN
+  IF auth.uid() IS NULL OR COALESCE(auth.jwt()->'app_metadata'->>'bakery_role','') <> 'owner' THEN
+    RAISE EXCEPTION 'not authorized' USING ERRCODE='42501';
+  END IF;
+  SELECT c.snapshot INTO snapshot_value
+  FROM private.bakery_restore_checkpoints AS c
+  WHERE c.id=p_checkpoint_id AND c.actor_id=auth.uid();
+  IF snapshot_value IS NULL THEN
+    RAISE EXCEPTION 'restore checkpoint not found for this owner' USING ERRCODE='P0002';
+  END IF;
+  RETURN snapshot_value;
+END
+$function$;
+REVOKE ALL ON FUNCTION private.get_bakery_restore_checkpoint(uuid) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_bakery_restore_checkpoint(p_checkpoint_id uuid)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT private.get_bakery_restore_checkpoint(p_checkpoint_id)
+$function$;
+
 CREATE OR REPLACE FUNCTION public.export_bakery_backup()
 RETURNS jsonb
 LANGUAGE sql
@@ -343,7 +376,7 @@ AS $function$
   SELECT private.restore_bakery_backup(p_snapshot)
 $function$;
 
-REVOKE ALL ON FUNCTION public.export_bakery_backup() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_bakery_restore_checkpoint(uuid) FROM PUBLIC, anon;\nREVOKE ALL ON FUNCTION public.export_bakery_backup() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.restore_bakery_backup(jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.export_bakery_backup() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_bakery_restore_checkpoint(uuid) TO authenticated;\nGRANT EXECUTE ON FUNCTION public.export_bakery_backup() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.restore_bakery_backup(jsonb) TO authenticated;
