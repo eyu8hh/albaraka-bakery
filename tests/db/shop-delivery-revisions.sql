@@ -37,11 +37,8 @@ BEGIN
     RAISE EXCEPTION 'Correction must preserve the original and append a linked replacement';
   END IF;
 
-  IF active_total IS DISTINCT FROM (
-    SELECT sum(total_riyal) FROM public.bakery_shop_deliveries
-    WHERE NOT EXISTS (SELECT 1 FROM public.bakery_shop_deliveries newer WHERE newer.supersedes_id=bakery_shop_deliveries.id)
-  ) THEN
-    RAISE EXCEPTION 'Active delivery totals must exclude superseded rows';
+  IF active_count<>3 OR active_total IS DISTINCT FROM 522.5::numeric THEN
+    RAISE EXCEPTION 'Active totals must include the corrected delivery once and exclude its previous version; count %, total %',active_count,active_total;
   END IF;
 
   BEGIN
@@ -70,15 +67,14 @@ SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000002","app_metad
 DO $$
 DECLARE original public.bakery_shop_deliveries%ROWTYPE;
 BEGIN
-  SELECT * INTO original FROM public.bakery_shop_deliveries WHERE quantity=12 LIMIT 1;
   BEGIN
     INSERT INTO public.bakery_shop_deliveries(
       shop_id,quantity,unit_price_riyal,payment_method,created_by,
       delivered_at,delivery_date,supersedes_id
     ) VALUES (
-      original.shop_id,13,35,'cash',
-      '00000000-0000-4000-8000-000000000002',
-      original.delivered_at,original.delivery_date,original.id
+      '00000000-0000-4000-8000-000000000001',13,35,'cash',
+      '00000000-0000-4000-8000-000000000002',now(),(now() AT TIME ZONE 'Africa/Casablanca')::date,
+      '00000000-0000-4000-8000-000000000099'
     );
     RAISE EXCEPTION 'Seller must not create delivery corrections';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
