@@ -1792,7 +1792,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     var list=balances(),open=list.filter(function(p){return p.bal>0.004;}).sort(function(a,b){return b.bal-a.bal;}),done=list.filter(function(p){return p.bal<=0.004;});
     var bakeryTotal=open.reduce(function(a,p){return a+p.bal;},0);
     var shopRows=(cloud.shops||[]).map(function(shop){
-      var deliveries=(cloud.deliveries||[]).filter(function(v){return v.shop_id===shop.id;});
+      var deliveries=activeShopDeliveries(shop.id);
       var due=deliveries.filter(function(v){return (v.payment_method||'debt')==='debt';}).reduce(function(a,v){return a+Number(v.total_riyal||Number(v.quantity)*Number(v.unit_price_riyal));},0);
       var paid=(cloud.payments||[]).filter(function(v){return v.shop_id===shop.id;}).reduce(function(a,v){return a+Number(v.amount_riyal);},0);
       return {shop:shop,balance:Math.max(0,due-paid)};
