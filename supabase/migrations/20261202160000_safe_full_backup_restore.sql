@@ -376,7 +376,9 @@ AS $function$
   SELECT private.restore_bakery_backup(p_snapshot)
 $function$;
 
-REVOKE ALL ON FUNCTION public.get_bakery_restore_checkpoint(uuid) FROM PUBLIC, anon;\nREVOKE ALL ON FUNCTION public.export_bakery_backup() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_bakery_restore_checkpoint(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.export_bakery_backup() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.restore_bakery_backup(jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.get_bakery_restore_checkpoint(uuid) TO authenticated;\nGRANT EXECUTE ON FUNCTION public.export_bakery_backup() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_bakery_restore_checkpoint(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.export_bakery_backup() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.restore_bakery_backup(jsonb) TO authenticated;
