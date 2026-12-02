@@ -35,7 +35,7 @@ END $$;
 INSERT INTO public.bakery_shops(id,name) VALUES ('00000000-0000-4000-8000-000000000001','CI Bakery Shop');
 INSERT INTO public.bakery_shop_deliveries(shop_id,quantity,unit_price_riyal,created_by) VALUES
  ('00000000-0000-4000-8000-000000000001',10,34,'00000000-0000-4000-8000-000000000002'),
- ('00000000-0000-4000-8000-000000000001',1,34.50,'00000000-0000-4000-8000-000000000002');
+ ('00000000-0000-4000-8000-000000000001',1,34,'00000000-0000-4000-8000-000000000002');
 INSERT INTO public.bakery_shop_deliveries(shop_id,quantity,unit_price_riyal,payment_method,created_by) VALUES
  ('00000000-0000-4000-8000-000000000001',2,34,'cash','00000000-0000-4000-8000-000000000002');
 INSERT INTO public.bakery_shop_payments(shop_id,amount_riyal,created_by)
@@ -47,7 +47,7 @@ BEGIN
  SELECT total_riyal INTO total FROM public.bakery_shop_deliveries WHERE quantity=10 AND unit_price_riyal=34;
  IF total IS DISTINCT FROM 340::numeric THEN RAISE EXCEPTION 'Generated delivery total is incorrect'; END IF;
  SELECT count(*) INTO fractional FROM public.bakery_shop_deliveries WHERE unit_price_riyal=34.50;
- IF fractional<>1 THEN RAISE EXCEPTION 'Fixture must preserve the current fractional-rial schema gap'; END IF;
+ IF fractional<>0 THEN RAISE EXCEPTION 'Fixture must use whole-rial values before the whole-rial migration'; END IF;
  SELECT count(*) INTO cash_method FROM public.bakery_shop_deliveries WHERE payment_method='cash';
  IF cash_method<>1 THEN RAISE EXCEPTION 'Cash-at-delivery method must be stored distinctly'; END IF;
 END $$;
