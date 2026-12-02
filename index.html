@@ -1614,7 +1614,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var b = $('#ok'); b.hidden = false; b.textContent = t;
     clearTimeout(showOk.t); showOk.t = setTimeout(function(){ b.hidden = true; }, 7000);
   }
-  $('#closeBtn').addEventListener('click', function(){
+  $('#closeBtn').addEventListener('click', async function(){
     var d = D(), btn = this, msg = $('#closeMsg'); msg.textContent = '';
     if (d.closed){ d.closed = false; delete d.closedAt; commit(); return; }
     var c = calc(cur), el;
@@ -1627,12 +1627,22 @@ button:disabled{opacity:.56;cursor:not-allowed}
     else if (missingSellerDuration){ msg.textContent = 'حدد هل عمل البائع '+missingSellerDuration[1]+' نصف يوم أم يوماً كاملاً.'; el = $('#seller-duration-'+missingSellerDuration[0]); }
     else if (ensureHandover(d).status!=='accepted'){ msg.textContent = 'لا يمكن إنهاء اليوم قبل موافقة العامل المستلِم من حسابه على تسليم الخزنة والخبز.'; el = $('#handoverTo'); }
     if (el){ el.scrollIntoView({block:'center'}); flag(el); return; }
-    armed(btn, function(){
-      var done = cur;
+    armed(btn, async function(){
+      var done = cur, previousLabel = btn.textContent;
+      btn.disabled = true; btn.textContent = 'جارٍ تأكيد حفظ إنهاء اليوم…';
       d.closed = true; d.closedAt = Date.now(); commit();
-      var nx = new Date(cur + 'T00:00:00'); nx.setDate(nx.getDate() + 1);
-      cur = iso(nx); refreshDay(); setTab('day');
-      showOk('✓ تم إنهاء ' + fmtDate(done) + ' وحفظه في السجل. أنت الآن في ' + fmtDate(cur) + '.');
+      try{
+        if (!cloud.ok) throw new Error('لا يوجد اتصال بالحساب المشترك؛ لم يتم تأكيد إنهاء اليوم. تحقق من الاتصال ثم أعد المحاولة.');
+        await flushBeforeSignOut();
+        var nx = new Date(done + 'T00:00:00'); nx.setDate(nx.getDate() + 1);
+        cur = iso(nx); refreshDay(); setTab('day');
+        showOk('✓ تم تأكيد حفظ إنهاء ' + fmtDate(done) + ' في الحساب المشترك. أنت الآن في ' + fmtDate(cur) + '.');
+      }catch(error){
+        d.closed = false; delete d.closedAt; commit();
+        msg.textContent = (error && error.message) || 'تعذّر تأكيد الحفظ؛ لم يتم إنهاء اليوم. أعد المحاولة بعد التحقق من الاتصال.';
+      }finally{
+        btn.disabled = false; btn.textContent = previousLabel;
+      }
     }, 'اضغط مرة أخرى لتأكيد الإنهاء');
   });
 
