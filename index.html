@@ -1851,16 +1851,26 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if(h.status==='pending'){
       if(cloud.role!=='seller'||me!==h.to){$('#handoverStatus').textContent='يجب أن يسجل العامل المستلِم الدخول بحسابه للموافقة.';return;}
       button.disabled=true;button.textContent='جارٍ التحقق من الاستلام…';
+      var acceptedOnServer=false;
       try{
         await flushBeforeSignOut();
         const result=await sb.rpc('accept_bakery_handover',{p_day:cur});
         if(result.error)throw result.error;
         if(result.data!==true)throw new Error('لم يؤكد الخادم قبول المناوبة.');
+        acceptedOnServer=true;
         await loadShared();refreshDay();renderHandover(D());
         setSync('تم توثيق قبول المناوبة من حساب العامل المستلِم ✓');
       }catch(error){
-        $('#handoverStatus').textContent=(error&&error.message)||'تعذّر قبول المناوبة. لم يُسجّل القبول.';
-        renderHandover(D());
+        if(acceptedOnServer){
+          h.status='accepted';h.confirmed=true;h.acceptedBy=cloud.uid||null;h.confirmedBy=cloud.uid||null;
+          try{localStorage.setItem(KEY,JSON.stringify(S));}catch(storageError){}
+          renderHandover(D());
+          $('#handoverStatus').textContent='تم قبول المناوبة في الخادم، لكن تعذّر تحديث العرض. أعد تحميل الصفحة مع الإنترنت.';
+          setSync('قبول المناوبة محفوظ في الحساب المشترك؛ تعذّر تحديث العرض مؤقتاً.');
+        }else{
+          $('#handoverStatus').textContent='لم يصل تأكيد الخادم. تحقق من الاتصال وحالة التسليم قبل إعادة المحاولة.';
+          renderHandover(D());
+        }
       }
       return;
     }
