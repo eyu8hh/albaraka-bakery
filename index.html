@@ -352,17 +352,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
     </div>
     <div class="card">
       <h2>استهلاك العمال داخل المخبزة</h2>
-      
       <div class="add">
-        <input id="workerUseName" type="text" placeholder="اسم العامل (اختياري)" autocomplete="off">
+        <input id="workerUseName" type="text" placeholder="البيان (مثلاً: الفطور)" autocomplete="off">
         <input id="workerUseQty" type="text" inputmode="numeric" placeholder="عدد الخبز">
-        <button class="primary" id="workerUseAdd">تسجيل الاستهلاك</button>
+        <button class="primary" id="workerUseAdd">تسجيل</button>
       </div>
-    </div>
-    <div class="card">
-      <h2>حركات اليوم المحدد</h2>
-      <div id="extrasList"></div>
-      <div class="total"><span>أثر الحركات على الخزنة وصافي اليوم</span><b id="extrasImpact"></b></div>
+      <div id="workerUseList"></div>
+      <div class="total"><span>أثر الحركات على الخزنة وصافي اليوم</span><b id="workerUseImpact"></b></div>
     </div>
 
     <div class="receipt" id="receipt"></div>
@@ -1236,7 +1232,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
           if (rk === 'seller') due = started ? (sellerDueById[sk+'-seller'] || 0) : 0;
           else due = nShift[sk] * dayPrice * (rk === 'dough' ? s.dough : s.cook) / 100;
           bn = num(e.bread); bv = bn * dayPrice;
-          cash = (e.paid === '' || e.paid === undefined) ? due : num(e.paid);
+          cash = (e.paid === '' || e.paid === undefined) ? 0 : num(e.paid);
         }
         var taken = cash;
         rows.push({sk:sk, rk:rk, who:who, owner:owner, due:due, cash:cash, bn:bn, bv:bv, taken:taken});
@@ -1441,11 +1437,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
       var k = sx[0], diff = Math.abs(c.shiftTaken[k] - c.shiftDue[k]) > 0.004;
       rows.push(['−', 'أجور ' + sx[1], diff ? '<small class="n">المستحق ' + m(c.shiftDue[k]) + '</small>' : '', c.shiftPaid[k], 'neg']);
     });
-    $('#receipt').innerHTML = '<h2>حساب اليوم</h2>' + rows.map(function(r){
+    $('#receipt').innerHTML = '<h2>مخبزة الكوثر</h2><div class="hint sum">بون يومي · ' + esc(fmtDate(cur)) + '</div>' + rows.map(function(r){
       return '<div class="rline"><span class="s ' + r[4] + '">' + r[0] + '</span><span>' + r[1] + r[2] + '</span><span class="' + r[4] + '">' + money(r[3]) + '</span></div>';
     }).join('') +
     '<div class="rnet"><span>الصافي الذي يجب إدخاله</span><span class="v ' + (c.net < 0 ? 'neg' : '') + '">' + money(c.net) + '</span></div>' +
-    (c.net < 0 ? '<p class="hint neg">المصاريف والأجور أكبر من المبيعات اليوم.</p>' : '');
+    (c.net < 0 ? '<p class="hint neg">المصاريف والأجور أكبر من المبيعات اليوم.</p>' : '') +
+    (c.counted!==null ? '<div class="rline"><span></span><span>المبلغ الموجود فعلياً</span><b>'+money(c.counted)+'</b></div><div class="rline"><span></span><span>فرق الخزنة</span><b class="'+(Math.abs(c.diff)<0.005?'pos':c.diff>0?'pos':'neg')+'">'+money(c.diff)+'</b></div>' : '<p class="hint sum">أدخل المبلغ الفعلي لإتمام البون اليومي.</p>');
 
     if (document.activeElement !== $('#floatCarry')) $('#floatCarry').value = m(c.float);
     $('#floatBox').innerHTML = '<span>المبلغ الإجمالي المرحّل لليوم التالي</span><strong class="n">' + m(c.float) + ' ريال</strong>';
@@ -1461,26 +1458,21 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }
     $('#barNet').innerHTML = money(c.net);
     renderClosed();
-    if ($('#extrasList')) renderExtras();
+    if ($('#workerUseList')) renderExtras();
   }
 
   function renderExtras(){
-    var d=D(), c=calc(cur), rows=d.extras.slice().reverse();
-    var labels={owner_cash:'حركة صاحب العمل بالخزنة',owner_bread:'خبز أخذه صاحب العمل',house_cash:'مبلغ أخذته الدار',house_bread:'خبز أخذته الدار',worker_internal:'استهلاك العمال داخل المخبزة'};
-    $('#extrasList').innerHTML=rows.length?rows.map(function(x){
-      var detail=labels[x.kind]||'حركة';
-      if(x.kind==='owner_cash') detail+=(x.direction==='add'?' — إضافة':' — سحب')+' · '+m(x.amount)+' ريال';
-      if(x.kind==='house_cash') detail+=' · '+m(x.amount)+' ريال';
-      if(x.kind==='owner_bread'||x.kind==='house_bread'||x.kind==='worker_internal') detail+=' · '+m(x.loaves)+' خبزة';
-      if(x.name) detail+=' · '+esc(x.name);
-      return '<div class="item"><span class="grow">'+detail+'</span></div>';
-    }).join(''):'<p class="hint">لا توجد حركات مسجلة لهذا اليوم.</p>';
+    var d=D(), c=calc(cur);
+    var rows=d.extras.filter(function(x){return x.kind==='worker_internal';}).slice().reverse();
+    $('#workerUseList').innerHTML=rows.length?rows.map(function(x){
+      var note=String(x.note||x.name||'').trim();
+      return '<div class="item"><span class="grow">'+(note?esc(note):'استهلاك داخل المخبزة')+'</span><span class="n">'+m(x.loaves)+' خبزات</span></div>';
+    }).join(''):'<p class="hint">لا يوجد استهلاك مسجل.</p>';
     var cash=c.ownerCash-c.houseCash, bread=c.ownerBreadVal+c.houseBreadVal+c.workerInternalVal;
-    $('#extrasImpact').innerHTML=(cash>=0?'+ ':'− ')+m(Math.abs(cash))+' ريال نقداً · − '+m(bread)+' ريال قيمة الخبز';
+    $('#workerUseImpact').innerHTML=(cash>=0?'+ ':'− ')+m(Math.abs(cash))+' ريال نقداً · − '+m(bread)+' ريال قيمة الخبز';
     var locked=!!d.closed;
     ['ownerCashAmount','ownerBreadQty','houseBreadQty','houseCashAmount','workerUseName','workerUseQty','ownerCashAdd','ownerBreadAdd','houseBreadAdd','houseCashAdd','workerUseAdd'].forEach(function(id){var el=$('#'+id);if(el)el.disabled=locked;});
-    $$('#ownerCashType button').forEach(function(b){b.disabled=locked;});
-    $('#extrasList').querySelectorAll('[data-del-extra]').forEach(function(b){b.disabled=locked;});
+    $('#ownerCashType button').forEach(function(b){b.disabled=locked;});
   }
   function addExtra(kind,data){
     var d=D();
@@ -1511,7 +1503,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   });
   $('#workerUseAdd').addEventListener('click',function(){
     var loaves=num($('#workerUseQty').value);if(loaves<=0){flag($('#workerUseQty'));return;}
-    if(addExtra('worker_internal',{loaves:loaves,name:$('#workerUseName').value.trim()})){ $('#workerUseName').value='';$('#workerUseQty').value='';}
+    if(addExtra('worker_internal',{loaves:loaves,note:$('#workerUseName').value.trim()})){ $('#workerUseName').value='';$('#workerUseQty').value='';}
   });
   // Cash/bread movement records are append-only; no delete handler is registered.
 
@@ -1807,10 +1799,14 @@ button:disabled{opacity:.56;cursor:not-allowed}
     i.addEventListener('blur',renderWorkerNameOptions);
   });
   function updateEveningSellerVisibility(){
-    var duration=String(shiftEntry('M-seller').duration||''),full=duration==='full';
+    var morning=shiftEntry('M-seller'),duration=String(morning.duration||''),full=duration==='full',eveningEntry=shiftEntry('E-seller');
     var evening=$('[data-worker-shift="E"][data-worker-role="seller"]');
-    if(evening)evening.hidden=full;
-    var handover=$('#handoverCard');if(handover)handover.hidden=full;
+    if(duration==='half') eveningEntry.duration='half';
+    if(evening)evening.hidden=full||duration!=='half';
+    var handover=$('#handoverCard');if(handover)handover.hidden=full||duration!=='half';
+    var label=$('#sl-E');
+    if(label&&duration==='half') label.dataset.duration='نصف يوم';
+    else if(label) delete label.dataset.duration;
   }
   $$('[data-seller-duration]').forEach(function(i){
     i.addEventListener('change',function(){shiftEntry('M-seller').duration=i.value==='full'?'full':i.value==='half'?'half':'';updateEveningSellerVisibility();commit();});
