@@ -1812,7 +1812,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if(evening)evening.hidden=full;
     var handover=$('#handoverCard');if(handover)handover.hidden=full;
   }
-  $('[data-seller-duration]').forEach(function(i){
+  $$('[data-seller-duration]').forEach(function(i){
     i.addEventListener('change',function(){shiftEntry('M-seller').duration=i.value==='full'?'full':i.value==='half'?'half':'';updateEveningSellerVisibility();commit();});
   });
   $$('[data-bread]').forEach(function(i){
