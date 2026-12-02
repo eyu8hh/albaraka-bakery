@@ -1880,9 +1880,9 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     var el=$('#backupReminder'); if(!el || cloud.role!=='owner') return;
     var last=0;
     try{last=Number(localStorage.getItem('kawthar_last_export_at')||0);}catch(e){}
-    if(!last){el.textContent='حان وقت تنزيل تصدير البيانات؛ لم تُسجّل عملية تنزيل على هذا الجهاز بعد. التصدير الحالي لا يوفّر استعادة كاملة مجرّبة.';return;}
+    if(!last){el.textContent='حان وقت تنزيل نسخة سحابية كاملة؛ لم يُسجّل تنزيل على هذا الجهاز بعد.';return;}
     var elapsed=Date.now()-last,remaining=72*60*60*1000-elapsed;
-    if(remaining<=0){el.textContent='حان موعد تنزيل تصدير البيانات — مرّت 3 أيام أو أكثر منذ آخر تنزيل على هذا الجهاز. التصدير الحالي لا يوفّر استعادة كاملة مجرّبة.';return;}
+    if(remaining<=0){el.textContent='حان موعد تنزيل نسخة سحابية كاملة — مرّت 3 أيام أو أكثر منذ آخر تنزيل على هذا الجهاز.';return;}
     var hours=Math.ceil(remaining/3600000);
     el.textContent='موعد التذكير التالي بعد نحو '+hours+' ساعة. آخر تنزيل: '+new Date(last).toLocaleString('ar-MA')+'.';
   }
@@ -2128,12 +2128,12 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
       clearTimeout(cloud.timer);
       S=normalizeState(latest.data.payload);cloud.base=cloneState(latest.data.payload);storeCloudBase(cloud.base);
       cloud.version=latest.data.updated_at;cloud.revision++;cloud.syncedRevision=cloud.revision;
-      try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.removeItem(BASE_KEY);storeCloudBase(cloud.base);localStorage.removeItem(SHOP_OPS_KEY);}catch(e){}
+      try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.removeItem(BASE_KEY);storeCloudBase(cloud.base);localStorage.removeItem(SHOP_OPS_KEY);storeFinancialTombstones([]);}catch(e){}
       pendingBakeryBackup=null;$('#backupFile').value='';$('#backup').value='';$('#bLoad').disabled=true;
       await loadShops();refreshDay();renderDebts();renderSettings();
       msg.textContent='اكتملت الاستعادة والتحقق من بيانات التشغيل. تم حفظ نقطة رجوع آمنة على الخادم (معرّف: '+restored.data.checkpoint_id+').';
     }catch(error){msg.textContent=(error&&error.message)||'فشلت الاستعادة؛ يجب أن تبقى البيانات السابقة كما هي.';}
-    finally{btn.disabled=true;btn.textContent='استعادة النسخة المحددة';}
+    finally{btn.disabled=!pendingBakeryBackup;btn.textContent='استعادة النسخة المحددة';}
   });
   /* ---------- workers ---------- */
   $('#workers').innerHTML = SHIFTS.map(function(sx){
