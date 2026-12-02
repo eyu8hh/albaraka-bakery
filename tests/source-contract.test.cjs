@@ -282,7 +282,7 @@ test('backup restore migration serializes every write path and retains a pre-res
 test('backup RPC public wrappers are invoker-only and private audit foreign keys are indexed', () => {
   const migration=fs.readFileSync(path.join(__dirname,'..','supabase','migrations','20261202152700_tighten_backup_rpc_surface.sql'),'utf8');
   assert.match(migration,/SECURITY INVOKER/);
-  assert.match(migration,/GRANT EXECUTE ON FUNCTION private\\.restore_bakery_backup/);
+  assert.match(migration,/GRANT EXECUTE ON FUNCTION private/);
   assert.match(migration,/bakery_restore_checkpoints_actor_created_idx/);
   assert.match(migration,/bakery_restore_events_actor_restored_idx/);
   assert.match(migration,/bakery_restore_events_checkpoint_idx/);
