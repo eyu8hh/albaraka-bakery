@@ -111,7 +111,7 @@ CREATE TABLE bakery_next.active_shifts (
 -- The first authenticated attendance registration atomically claims the day's shift.
 -- The date primary key serializes competing workers; a losing registration rolls back.
 CREATE FUNCTION bakery_next.activate_morning_worker()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $morning$
 BEGIN
   INSERT INTO bakery_next.active_shifts(business_date,current_worker_id)
   VALUES(NEW.business_date,NEW.worker_id);
@@ -120,7 +120,7 @@ EXCEPTION WHEN unique_violation THEN
   RAISE EXCEPTION 'another worker has already registered for this business day'
     USING ERRCODE='23505';
 END;
-$;
+$morning$;
 REVOKE ALL ON FUNCTION bakery_next.activate_morning_worker() FROM PUBLIC,anon,authenticated;
 CREATE TRIGGER attendance_claims_daily_shift
 AFTER INSERT ON bakery_next.attendance
