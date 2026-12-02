@@ -245,6 +245,27 @@ test('worker name suggestions are persisted independently from daily shifts', ()
   assert.match(html, /\$\$\('\[data-who\]'\)\.forEach/);
 });
 
+test('seller data is scoped by server RPC and never reads the raw shared-state table', () => {
+  assert.match(html, /rpc\('get_bakery_app_state'\)/);
+  assert.match(html, /function filterSellerState\(value\)/);
+  assert.match(html, /function pullSharedState\(\)/);
+  assert.match(html, /setInterval\(pullSharedState,8000\)/);
+  assert.doesNotMatch(html, /from\('bakery_app_state'\)\.select/);
+  assert.doesNotMatch(html, /from\('bakery_app_state'\)\.insert/);
+  assert.doesNotMatch(html, /table:'bakery_app_state'/);
+});
+
+test('historical shop delivery and payment entries cannot be edited or deleted', () => {
+  assert.doesNotMatch(html, /data-edit-delivery|data-edit-payment/);
+  assert.doesNotMatch(html, /from\('bakery_shop_deliveries'\)\.update/);
+  assert.doesNotMatch(html, /from\('bakery_shop_payments'\)\.update/);
+  assert.match(html, /Posted shop deliveries and payments are immutable/);
+});
+
+test('all collection event bindings use query-all rather than the single-element selector', () => {
+  assert.doesNotMatch(html, /(?<!\$)\$\('[^']*'\)\.forEach/);
+});
+
 test('all inline application scripts parse as valid JavaScript', () => {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1])
