@@ -97,8 +97,8 @@ BEGIN
  INSERT INTO public.bakery_shops(id,name,is_active,created_at,updated_at)
  SELECT r.id,r.name,r.is_active,r.created_at,r.updated_at
  FROM jsonb_populate_recordset(NULL::public.bakery_shops,d->'shops') r;
- INSERT INTO public.bakery_shop_deliveries(id,shop_id,quantity,unit_price_riyal,delivered_at,delivery_date,note,created_by,created_at)
- SELECT r.id,r.shop_id,r.quantity,r.unit_price_riyal,r.delivered_at,r.delivery_date,r.note,r.created_by,r.created_at
+ INSERT INTO public.bakery_shop_deliveries(id,shop_id,quantity,unit_price_riyal,payment_method,delivered_at,delivery_date,note,created_by,created_at)
+ SELECT r.id,r.shop_id,r.quantity,r.unit_price_riyal,r.payment_method,r.delivered_at,r.delivery_date,r.note,r.created_by,r.created_at
  FROM jsonb_populate_recordset(NULL::public.bakery_shop_deliveries,d->'deliveries') r;
  INSERT INTO public.bakery_shop_payments(id,shop_id,amount_riyal,paid_at,payment_date,note,created_by,created_at)
  SELECT r.id,r.shop_id,r.amount_riyal,r.paid_at,r.payment_date,r.note,r.created_by,r.created_at
@@ -122,7 +122,7 @@ BEGIN
  s:=public.export_bakery_backup();
  IF s->>'format'<>'kawthar-bakery-backup' OR s->>'version'<>'1'
   OR jsonb_array_length(s->'data'->'shops')<>2
-  OR jsonb_array_length(s->'data'->'deliveries')<>2
+  OR jsonb_array_length(s->'data'->'deliveries')<>3
   OR jsonb_array_length(s->'data'->'payments')<>1 THEN RAISE EXCEPTION 'incomplete export'; END IF;
 
  bad:=jsonb_set(s,'{source_project_ref}',to_jsonb('other-project'::text),true);
@@ -140,14 +140,14 @@ BEGIN
  EXCEPTION WHEN foreign_key_violation THEN NULL; END;
  SELECT name INTO shop_name FROM public.bakery_shops WHERE id='00000000-0000-4000-8000-000000000001';
  SELECT count(*) INTO n FROM public.bakery_shop_deliveries;
- IF shop_name<>'CI Bakery Shop' OR n<>2 THEN RAISE EXCEPTION 'failed restore was not rolled back'; END IF;
+ IF shop_name<>'CI Bakery Shop' OR n<>3 THEN RAISE EXCEPTION 'failed restore was not rolled back'; END IF;
 
  UPDATE public.bakery_shops SET name='Changed After Backup' WHERE id='00000000-0000-4000-8000-000000000001';
  DELETE FROM public.bakery_shop_deliveries WHERE quantity=10;
  result:=public.restore_bakery_backup(s);
  SELECT name INTO shop_name FROM public.bakery_shops WHERE id='00000000-0000-4000-8000-000000000001';
  SELECT count(*) INTO n FROM public.bakery_shop_deliveries;
- IF result->>'restored'<>'true' OR shop_name<>'CI Bakery Shop' OR n<>2 THEN
+ IF result->>'restored'<>'true' OR shop_name<>'CI Bakery Shop' OR n<>3 THEN
   RAISE EXCEPTION 'full restore did not reinstate the snapshot';
  END IF;
  SELECT count(*) INTO n FROM bakery_private.backup_restore_events WHERE digest=s->'integrity'->>'digest';

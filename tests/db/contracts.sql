@@ -36,16 +36,20 @@ INSERT INTO public.bakery_shops(id,name) VALUES ('00000000-0000-4000-8000-000000
 INSERT INTO public.bakery_shop_deliveries(shop_id,quantity,unit_price_riyal,created_by) VALUES
  ('00000000-0000-4000-8000-000000000001',10,34,'00000000-0000-4000-8000-000000000002'),
  ('00000000-0000-4000-8000-000000000001',1,34.50,'00000000-0000-4000-8000-000000000002');
+INSERT INTO public.bakery_shop_deliveries(shop_id,quantity,unit_price_riyal,payment_method,created_by) VALUES
+ ('00000000-0000-4000-8000-000000000001',2,34,'cash','00000000-0000-4000-8000-000000000002');
 INSERT INTO public.bakery_shop_payments(shop_id,amount_riyal,created_by)
 VALUES ('00000000-0000-4000-8000-000000000001',100,'00000000-0000-4000-8000-000000000002');
 
 DO $$
-DECLARE total numeric; fractional integer;
+DECLARE total numeric; fractional integer; cash_method integer;
 BEGIN
  SELECT total_riyal INTO total FROM public.bakery_shop_deliveries WHERE quantity=10 AND unit_price_riyal=34;
  IF total IS DISTINCT FROM 340::numeric THEN RAISE EXCEPTION 'Generated delivery total is incorrect'; END IF;
  SELECT count(*) INTO fractional FROM public.bakery_shop_deliveries WHERE unit_price_riyal=34.50;
  IF fractional<>1 THEN RAISE EXCEPTION 'Fixture must preserve the current fractional-rial schema gap'; END IF;
+ SELECT count(*) INTO cash_method FROM public.bakery_shop_deliveries WHERE payment_method='cash';
+ IF cash_method<>1 THEN RAISE EXCEPTION 'Cash-at-delivery method must be stored distinctly'; END IF;
 END $$;
 
 DO $$
@@ -65,7 +69,7 @@ BEGIN
  SELECT count(*) INTO shops FROM public.bakery_shops;
  SELECT count(*) INTO deliveries FROM public.bakery_shop_deliveries;
  SELECT count(*) INTO payments FROM public.bakery_shop_payments;
- IF shops<>2 OR deliveries<>2 OR payments<>1 THEN RAISE EXCEPTION 'Owner and seller visibility must be shared'; END IF;
+ IF shops<>2 OR deliveries<>3 OR payments<>1 THEN RAISE EXCEPTION 'Owner and seller visibility must be shared'; END IF;
 END $$;
 
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000002","app_metadata":{"bakery_role":"guest"}}';

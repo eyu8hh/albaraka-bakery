@@ -1015,11 +1015,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
     const {error}=await sb.auth.updateUser({password}); $('#authMsg').textContent=error?'تعذّر تغيير كلمة المرور.': 'تم تغيير كلمة المرور.'; if(!error) $('#newPassword').value='';
   });
   async function workerAdminRequest(body){
-    const {data:{session}}=await sb.auth.getSession();
+    const sessionResult=await withTimeout(sb.auth.getSession(),10000,'تأخر التحقق من جلسة الحساب. تحقق من الاتصال وحاول مجدداً.');
+    const session=sessionResult.data&&sessionResult.data.session;
     if(!session) throw new Error('انتهت الجلسة؛ سجّل الدخول مجدداً.');
-    const {data,error}=await sb.functions.invoke('bakery-admin-password',{body,headers:{Authorization:'Bearer '+session.access_token}});
-    if(error||!data?.success) throw new Error(data?.error||error?.message||'تعذّر تنفيذ العملية.');
-    return data;
+    const result=await withTimeout(sb.functions.invoke('bakery-admin-password',{body,headers:{Authorization:'Bearer '+session.access_token}}),15000,'تأخر رد خدمة إدارة العمال. لم نكرر الطلب تلقائياً لتجنب إنشاء حساب مكرر؛ تحقق من قائمة العمال قبل إعادة المحاولة.');
+    if(result.error||!result.data?.success) throw new Error(result.data?.error||result.error?.message||'تعذّر تنفيذ العملية.');
+    return result.data;
   }
   async function loadWorkers(){
     const list=$('#workerList'); if(!list)return;
@@ -1038,14 +1039,18 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if(!name){flag($('#workerName'));return;}
     if(!/^[A-Z0-9._-]{2,32}$/.test(username)){flag($('#workerUsername'));$('#authMsg').textContent='اسم الدخول: من 2 إلى 32 حرفاً إنجليزياً أو رقماً أو . _ -';return;}
     if(password.length<8){flag($('#workerPassword'));return;}
-    const btn=$('#workerSave');btn.disabled=true;
+    const btn=$('#workerSave');if(btn.disabled)return;
+    btn.disabled=true;btn.textContent='جارٍ حفظ العامل…';$('#authMsg').textContent='يُرسل طلب الإضافة؛ لا تغلق الصفحة.';
     try{
       await workerAdminRequest({action:'save-worker',name,username,password});
       $('#workerName').value='';$('#workerUsername').value='';$('#workerPassword').value='';
-      $('#authMsg').textContent='تم حفظ حساب العامل بنجاح.';
+      $('#authMsg').textContent='تم حفظ حساب العامل بنجاح. جارٍ تحديث القائمة…';
       await loadWorkers();
-    }catch(e){$('#authMsg').textContent=e.message||'تعذّرت إضافة العامل.';}
-    finally{btn.disabled=false;}
+      $('#authMsg').textContent='تم حفظ حساب العامل وتحديث القائمة بنجاح.';
+    }catch(e){
+      $('#authMsg').textContent=(e.message||'تعذّرت إضافة العامل.')+' احتفظنا بالبيانات المدخلة؛ افحص القائمة قبل إعادة المحاولة.';
+      try{await loadWorkers();}catch(refreshError){}
+    }finally{btn.disabled=false;btn.textContent='إضافة العامل';}
   });
   $('#workerList').addEventListener('click',async e=>{
     const edit=e.target.closest('[data-edit-worker]');
@@ -1090,7 +1095,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function shopHistory(shop){
     const ds=cloud.deliveries.filter(v=>v.shop_id===shop.id);
     const ps=cloud.payments.filter(v=>v.shop_id===shop.id);
-    const rows=ds.map(v=>({at:v.delivered_at,html:'<span class="tag debt">تسليم</span> '+esc(String(v.quantity))+' خبزة × '+m(Number(v.unit_price_riyal))+' = <b>'+money(Number(v.total_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:''})).concat(ps.map(v=>({at:v.paid_at,html:'<span class="tag pay">دفعة</span> <b>'+money(Number(v.amount_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:''}))).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+    const rows=ds.map(v=>({at:v.delivered_at,html:'<span class="tag debt">تسليم</span> '+esc(String(v.quantity))+' خبزة × '+m(Number(v.unit_price_riyal))+' = <b>'+money(Number(v.total_riyal||Number(v.quantity)*Number(v.unit_price_riyal)))+'</b> · '+(v.payment_method==='cash'?'<span class="pos">دفع عند الاستلام</span>':'<span class="neg">دين</span>')+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:''})).concat(ps.map(v=>({at:v.paid_at,html:'<span class="tag pay">دفعة</span> <b>'+money(Number(v.amount_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:''}))).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
     if(!rows.length)return '<p class="hint">لا توجد عمليات مسجلة لهذا المحل.</p>';
     return rows.slice(0,30).map(v=>'<div class="line"><div>'+v.html+'<small>'+new Date(v.at).toLocaleString('ar-MA',{dateStyle:'medium',timeStyle:'short'})+'</small><div class="chips">'+v.actions+'</div></div></div>').join('');
   }
@@ -1099,10 +1104,10 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if(!cloud.shops.length){host.innerHTML='<div class="card empty">لا توجد محلات بعد. أضف أول محل.</div>';return;}
     host.innerHTML=cloud.shops.map(x=>{
       const ds=cloud.deliveries.filter(v=>v.shop_id===x.id), ps=cloud.payments.filter(v=>v.shop_id===x.id);
-      const due=ds.reduce((a,v)=>a+Number(v.total_riyal),0),paid=ps.reduce((a,v)=>a+Number(v.amount_riyal),0);
+      const due=ds.reduce((a,v)=>a+Number(v.total_riyal||Number(v.quantity)*Number(v.unit_price_riyal)),0),paid=ps.reduce((a,v)=>a+Number(v.amount_riyal),0)+ds.filter(v=>v.payment_method==='cash').reduce((a,v)=>a+Number(v.total_riyal||Number(v.quantity)*Number(v.unit_price_riyal)),0);
       const disabled=x.is_active?'':' disabled';
       return '<div class="card"><div class="line"><b>'+esc(x.name)+'</b><span class="hint">'+(x.is_active?'نشط':'متوقف')+'</span></div>'+
-        '<div class="add2"><input data-delivery-qty="'+x.id+'" type="number" min="1" placeholder="عدد الخبز"'+disabled+'><button class="primary" data-delivery="'+x.id+'"'+disabled+'>تسجيل تسليم</button></div>'+
+        '<div class="add2"><input data-delivery-qty="'+x.id+'" type="number" min="1" placeholder="عدد الخبز"'+disabled+'><select data-delivery-method="'+x.id+'" aria-label="طريقة دفع المحل" required'+disabled+'><option value="" selected>اختر طريقة الدفع</option><option value="cash">دفع عند الاستلام</option><option value="debt">دين</option></select><button class="primary" data-delivery="'+x.id+'"'+disabled+'>تسجيل تسليم</button></div>'+
         '<div class="field" style="margin-top:8px"><label>دفعة بالريال</label><div class="add2"><input data-payment-amount="'+x.id+'" type="number" min="1" step="1" placeholder="المبلغ بالريال"'+disabled+'><button data-payment="'+x.id+'"'+disabled+'>تسجيل دفعة</button></div></div>'+
         '<div class="hint">إجمالي التسليمات: '+money(due)+' · المدفوع: '+money(paid)+' · المتبقي: <b class="'+(due-paid>0?'neg':'pos')+'">'+money(due-paid)+'</b></div>'+
         '<div class="chips"><button data-shop-edit="'+x.id+'">تعديل الاسم</button><button data-shop-toggle="'+x.id+'">'+(x.is_active?'إيقاف المحل':'إعادة تفعيل')+'</button></div>'+
@@ -1121,14 +1126,17 @@ button:disabled{opacity:.56;cursor:not-allowed}
     const t=e.target.closest('[data-shop-toggle]'); if(t){const x=cloud.shops.find(v=>v.id===t.dataset.shopToggle);const {error}=await sb.from('bakery_shops').update({is_active:!x.is_active}).eq('id',x.id);if(error)alert('تعذّر تحديث حالة المحل.');else await loadShops();return;}
     // Posted shop deliveries and payments are immutable; corrections are separate future records.
     const d=e.target.closest('[data-delivery]');if(d){
-      const id=d.dataset.delivery,qty=Number($('[data-delivery-qty="'+id+'"]').value);
+      const id=d.dataset.delivery,qty=Number($('[data-delivery-qty="'+id+'"]').value),method=$('[data-delivery-method="'+id+'"]').value;
       if(!Number.isInteger(qty)||qty<1){alert('أدخل كمية خبز صحيحة.');return;}
+      if(!['cash','debt'].includes(method)){alert('حدد طريقة الدفع.');return;}
       const price=Number(S.settings.shopPrice||0);
       if(!Number.isSafeInteger(price)||price<1){alert('حدد ثمناً صحيحاً بالريال الكامل من الإعدادات.');return;}
       var now=new Date(),isoNow=now.toISOString(),dateNow=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca'}).format(now);
       try{
-        if(queueShopInsert('bakery_shop_deliveries',{id:newUuid(),shop_id:id,quantity:qty,unit_price_riyal:price,created_by:cloud.uid,delivered_at:isoNow,delivery_date:dateNow,created_at:isoNow}))
+        if(queueShopInsert('bakery_shop_deliveries',{id:newUuid(),shop_id:id,quantity:qty,unit_price_riyal:price,payment_method:method,created_by:cloud.uid,delivered_at:isoNow,delivery_date:dateNow,created_at:isoNow})){
           $('[data-delivery-qty="'+id+'"]').value='';
+          $('[data-delivery-method="'+id+'"]').value='cash';
+        }
       }catch(error){alert(error.message||'تعذّر حفظ التسليم محلياً.');}
       return;
     }
@@ -1542,16 +1550,23 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
 
   function renderDebts(){
-    var list = balances();
-    var open = list.filter(function(p){ return p.bal > 0.004; }).sort(function(a,b){ return b.bal - a.bal; });
-    var done = list.filter(function(p){ return p.bal <= 0.004; });
-    var total = open.reduce(function(a,p){ return a + p.bal; }, 0);
-    var html = '<div class="card sum"><div class="lab">مجموع الديون الباقية</div><div class="big">' + money(total) + '</div></div>';
-    if (open.length) html += (S.days[cur] && S.days[cur].closed) ? '<p class="hint neg" style="margin:0 2px 10px">اليوم المحدد (' + esc(fmtDate(cur)) + ') منتهٍ. غيّر التاريخ إلى يوم مفتوح لتسجيل استرجاع.</p>' : '<p class="hint" style="margin:0 2px 10px">الاسترجاع يُسجَّل بتاريخ ' + esc(fmtDate(cur)) + '.</p>';
-    if (!open.length) html += '<p class="empty">لا توجد ديون باقية.<br>أضف خبزا بالدين من تبويب «اليوم».</p>';
-    html += open.map(personCard).join('');
-    if (done.length) html += '<details style="margin-top:6px"><summary>مسدّدة (' + done.length + ')</summary>' + done.map(personCard).join('') + '</details>';
-    $('#t-debts').innerHTML = html;
+    var list=balances(),open=list.filter(function(p){return p.bal>0.004;}).sort(function(a,b){return b.bal-a.bal;}),done=list.filter(function(p){return p.bal<=0.004;});
+    var bakeryTotal=open.reduce(function(a,p){return a+p.bal;},0);
+    var shopRows=(cloud.shops||[]).map(function(shop){
+      var deliveries=(cloud.deliveries||[]).filter(function(v){return v.shop_id===shop.id;});
+      var due=deliveries.filter(function(v){return (v.payment_method||'debt')==='debt';}).reduce(function(a,v){return a+Number(v.total_riyal||Number(v.quantity)*Number(v.unit_price_riyal));},0);
+      var paid=(cloud.payments||[]).filter(function(v){return v.shop_id===shop.id;}).reduce(function(a,v){return a+Number(v.amount_riyal);},0);
+      return {shop:shop,balance:Math.max(0,due-paid)};
+    }).filter(function(x){return x.balance>0.004;}).sort(function(a,b){return b.balance-a.balance;});
+    var shopTotal=shopRows.reduce(function(a,x){return a+x.balance;},0),grand=shopTotal+bakeryTotal;
+    var html='<div class="card sum"><div class="lab">إجمالي الديون الباقية</div><div class="big">'+money(grand)+'</div><div class="hint">ديون المحلات: '+money(shopTotal)+' · ديون المخبزة: '+money(bakeryTotal)+'</div></div>';
+    html+='<div class="card"><h2>ديون المحلات</h2><div class="hint">المبالغ المتبقية على المحلات بعد خصم الدفعات المسجلة.</div>';
+    html+=shopRows.length?shopRows.map(function(x){return '<div class="line"><b>'+esc(x.shop.name)+'</b><strong class="neg">'+money(x.balance)+'</strong></div>';}).join(''):'<p class="empty">لا توجد ديون محلات.</p>';
+    html+='</div><div class="card"><h2>ديون المخبزة</h2><div class="hint">الديون المسجلة في حسابات الأشخاص من تبويب اليوم.</div>';
+    if(open.length)html+=(S.days[cur]&&S.days[cur].closed)?'<p class="hint neg">اليوم المحدد منتهٍ؛ غيّر التاريخ إلى يوم مفتوح لتسجيل الاسترجاع.</p>':'<p class="hint">الاسترجاع يُسجَّل بتاريخ '+esc(fmtDate(cur))+'.</p>';
+    html+=open.length?open.map(personCard).join(''):'<p class="empty">لا توجد ديون مخبزة باقية.</p>';
+    if(done.length)html+='<details style="margin-top:6px"><summary>ديون المخبزة المسدّدة ('+done.length+')</summary>'+done.map(personCard).join('')+'</details>';
+    html+='</div>';$('#t-debts').innerHTML=html;
   }
 
   /* ---------- rendering: history ---------- */
@@ -1747,7 +1762,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       const [state,shops,deliveries,payments]=await Promise.all([
         sb.rpc('get_bakery_app_state'),
         readAllRows('bakery_shops','*','created_at'),
-        readAllRows('bakery_shop_deliveries','id,shop_id,quantity,unit_price_riyal,delivered_at,delivery_date,note,created_by,created_at','created_at'),
+        readAllRows('bakery_shop_deliveries','id,shop_id,quantity,unit_price_riyal,total_riyal,payment_method,delivered_at,delivery_date,note,created_by,created_at','created_at'),
         readAllRows('bakery_shop_payments','id,shop_id,amount_riyal,paid_at,payment_date,note,created_by,created_at','created_at')
       ]);
       if(state.error)throw state.error;
