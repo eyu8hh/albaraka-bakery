@@ -502,6 +502,12 @@ SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000012","app_metad
 DO $
 DECLARE request_id uuid; today date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
 BEGIN
+  BEGIN
+    INSERT INTO bakery_next.handover_requests(business_date,from_worker_id,to_worker_id,cash_riyal,bread_quantity)
+    VALUES(today,auth.uid(),'00000000-0000-4000-8000-000000000011',499,30);
+    RAISE EXCEPTION 'Sender must not alter the transferred cash float';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
   INSERT INTO bakery_next.handover_requests(business_date,from_worker_id,to_worker_id,cash_riyal,bread_quantity)
   VALUES(today,auth.uid(),'00000000-0000-4000-8000-000000000011',500,30)
   RETURNING id INTO request_id;
@@ -509,12 +515,6 @@ BEGIN
     PERFORM bakery_next.accept_handover(request_id);
     RAISE EXCEPTION 'Sender must not accept own handover';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
-  BEGIN
-    INSERT INTO bakery_next.handover_requests(business_date,from_worker_id,to_worker_id,cash_riyal,bread_quantity)
-    VALUES(today,auth.uid(),'00000000-0000-4000-8000-000000000011',499,30);
-    RAISE EXCEPTION 'Sender must not alter the transferred cash float';
-  EXCEPTION WHEN insufficient_privilege OR unique_violation THEN NULL;
   END;
 END $;
 
