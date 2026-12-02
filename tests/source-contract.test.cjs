@@ -155,10 +155,10 @@ test('full data export includes all current datasets and clearly warns about non
   assert.match(html, /format:'kawthar-bakery-backup'/);
   assert.match(html, /JSON\.stringify\(backup,null,2\)/);
 });
-test('partial restore warns before replacing shared operating data and cloud sync', () => {
-  assert.match(html, /تحذير: التأكيد سيستبدل بيانات التشغيل المشتركة الحالية/);
-  assert.match(html, /armed\(btn, function\(\)[\s\S]*?تأكيد الاستبدال/);
-  assert.match(html, /تم استرجاع بيانات التشغيل الجزئية القديمة/);
+test('incompatible legacy partial restore remains disabled and cannot overwrite shared data', () => {
+  assert.match(html, /id="bLoad"[^>]*disabled/);
+  assert.match(html, /الاسترجاع الكامل قيد التجهيز/);
+  assert.doesNotMatch(html, /S = \{ settings:Object\.assign\([\s\S]*?o\.days/);
 });
 
 test('save paths do not call the undefined markDirty helper', () => {
@@ -167,12 +167,13 @@ test('save paths do not call the undefined markDirty helper', () => {
   assert.match(html, /save_bakery_app_state.*p_payload:sent/s);
 });
 
-test('daily edits, settings, and partial restore reach the shared save path without deleting records', () => {
+test('daily edits and settings reach the shared save path without deleting records or enabling unsafe restore', () => {
   assert.match(html, /function commit\(\)[\s\S]*?save\(\);/);
   assert.match(html, /S\.settings\[key\]=value;\s*save\(\);/);
   assert.doesNotMatch(html, /delete S\.days\[/);
   assert.doesNotMatch(html, /\.delete\(\)/);
-  assert.match(html, /S = \{ settings:Object\.assign\([\s\S]*?save\(\); refreshDay\(\)/);
+  assert.match(html, /id="bLoad"[^>]*disabled/);
+  assert.doesNotMatch(html, /S = \{ settings:Object\.assign\([\s\S]*?o\.days/);
 });
 
 test('seller navigation is limited to Today and Debts and seller date navigation is locked to Morocco today', () => {
