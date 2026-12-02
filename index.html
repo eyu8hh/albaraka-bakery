@@ -1473,7 +1473,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     $('#workerUseImpact').innerHTML=(cash>=0?'+ ':'− ')+m(Math.abs(cash))+' ريال نقداً · − '+m(bread)+' ريال قيمة الخبز';
     var locked=!!d.closed;
     ['ownerCashAmount','ownerBreadQty','houseBreadQty','houseCashAmount','workerUseName','workerUseQty','ownerCashAdd','ownerBreadAdd','houseBreadAdd','houseCashAdd','workerUseAdd'].forEach(function(id){var el=$('#'+id);if(el)el.disabled=locked;});
-    $('#ownerCashType button').forEach(function(b){b.disabled=locked;});
+    $$('#ownerCashType button').forEach(function(b){b.disabled=locked;});
   }
   function addExtra(kind,data){
     var d=D();
