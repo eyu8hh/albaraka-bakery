@@ -18,6 +18,7 @@ DECLARE
   bad jsonb;
   digest_value text;
   result_value jsonb;
+  checkpoint_value jsonb;
   shop_name text;
   n integer;
   revision_index integer;
@@ -74,6 +75,10 @@ BEGIN
    WHERE id='00000000-0000-4000-8000-000000000001';
 
   result_value:=public.restore_bakery_backup(snapshot);
+  checkpoint_value:=public.get_bakery_restore_checkpoint((result_value->>'checkpoint_id')::uuid);
+  IF checkpoint_value->>'format'<>'kawthar-bakery-backup' OR checkpoint_value->'integrity'->>'digest' IS NULL THEN
+    RAISE EXCEPTION 'pre-restore checkpoint could not be retrieved';
+  END IF;
   SELECT name INTO shop_name FROM public.bakery_shops
    WHERE id='00000000-0000-4000-8000-000000000001';
   SELECT count(*) INTO n FROM public.bakery_shop_deliveries;
