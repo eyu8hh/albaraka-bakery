@@ -213,8 +213,8 @@ test('cash expenses and worker wages each have explicit save controls with confi
   assert.match(html, /commit\(\);[\s\S]*?if\(!cloud\.ok\)[\s\S]*?حُفظت التغييرات على هذا الجهاز فقط/);
   assert.match(html, /cloud\.syncedRevision===cloud\.revision/);
   assert.match(html, /تم تأكيد الحفظ في الحساب المشترك/);
-  assert.match(html, /$('#saveCharges')\.addEventListener\('click'/);
-  assert.match(html, /$('#saveWages')\.addEventListener\('click'/);
+  assert.match(html, /\$\('#saveCharges'\)\.addEventListener\('click'/);
+  assert.match(html, /\$\('#saveWages'\)\.addEventListener\('click'/);
 });
 
 test('all inline application scripts parse as valid JavaScript', () => {
