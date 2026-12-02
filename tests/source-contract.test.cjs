@@ -115,7 +115,7 @@ test('new operating days snapshot the configured direct-sale bread price', () =>
 test('all daily bread-value calculations use the day price snapshot', () => {
   assert.match(html, /var dayPrice = Number\(d\.price \|\| s\.price\)/);
   assert.match(html, /var wasteVal = wasteN \* dayPrice/);
-  assert.match(html, /var charity = num\(d\.charity\), charityVal = charity \* dayPrice/);
+  assert.match(html, /var charity = num\(d\.charity\) \+ charityEntries\.reduce/);
   assert.match(html, /bv = bn \* dayPrice/);
   assert.match(html, /ownerBreadVal = ownerBread \* dayPrice/);
   assert.match(html, /return \{price:dayPrice,/);
@@ -155,10 +155,10 @@ test('full data export includes all current datasets and clearly warns about non
   assert.match(html, /format:'kawthar-bakery-backup'/);
   assert.match(html, /JSON\.stringify\(backup,null,2\)/);
 });
-test('partial restore warns before replacing shared operating data and cloud sync', () => {
-  assert.match(html, /تحذير: التأكيد سيستبدل بيانات التشغيل المشتركة الحالية/);
-  assert.match(html, /armed\(btn, function\(\)[\s\S]*?تأكيد الاستبدال/);
-  assert.match(html, /تم استرجاع بيانات التشغيل الجزئية القديمة/);
+test('incompatible legacy partial restore remains disabled and cannot overwrite shared data', () => {
+  assert.match(html, /id="bLoad"[^>]*disabled/);
+  assert.match(html, /الاسترجاع الكامل قيد التجهيز/);
+  assert.doesNotMatch(html, /S = \{ settings:Object\.assign\([\s\S]*?o\.days/);
 });
 
 test('save paths do not call the undefined markDirty helper', () => {
@@ -167,11 +167,127 @@ test('save paths do not call the undefined markDirty helper', () => {
   assert.match(html, /save_bakery_app_state.*p_payload:sent/s);
 });
 
-test('daily edits, settings, deletion, and partial restore reach the shared save path', () => {
+test('daily edits and settings reach the shared save path without deleting records or enabling unsafe restore', () => {
   assert.match(html, /function commit\(\)[\s\S]*?save\(\);/);
   assert.match(html, /S\.settings\[key\]=value;\s*save\(\);/);
-  assert.match(html, /delete S\.days\[k\];[\s\S]*?save\(\);/);
-  assert.match(html, /S = \{ settings:Object\.assign\([\s\S]*?save\(\); refreshDay\(\)/);
+  assert.doesNotMatch(html, /delete S\.days\[/);
+  assert.doesNotMatch(html, /\.delete\(\)/);
+  assert.match(html, /id="bLoad"[^>]*disabled/);
+  assert.doesNotMatch(html, /S = \{ settings:Object\.assign\([\s\S]*?o\.days/);
+});
+
+test('seller navigation is limited to Today and Debts and seller date navigation is locked to Morocco today', () => {
+  assert.match(html, /cloud\.role === 'seller' && !\['day','debts'\]\.includes\(t\)/);
+  assert.match(html, /button\.hidden = seller && !\['day','debts'\]\.includes\(button\.dataset\.tab\)/);
+  assert.match(html, /\$\('#date'\)\.disabled = seller/);
+  assert.match(html, /timeZone:'Africa\/Casablanca'/);
+});
+
+test('an explicit Save changes button confirms cloud synchronization before reporting success', () => {
+  assert.match(html, /id="saveChanges"/);
+  assert.match(html, /await flushBeforeSignOut\(\)/);
+  assert.match(html, /تم تأكيد حفظ جميع التغييرات في الحساب المشترك/);
+  assert.match(html, /لا يوجد اتصال بالحساب المشترك/);
+});
+
+test('operational and financial records expose no delete controls or deletion calls', () => {
+  assert.doesNotMatch(html, /data-del-(?:charge|led|waste|extra|day|delivery|payment)=/);
+  assert.doesNotMatch(html, /\.delete\(\)/);
+});
+
+test('owner receives a three-day backup export reminder scoped transparently to this device', () => {
+  assert.match(html, /id="backupReminder"/);
+  assert.match(html, /72\*60\*60\*1000/);
+  assert.match(html, /kawthar_last_export_at/);
+  assert.match(html, /updateBackupReminder\(\)/);
+  assert.match(html, /خاص بهذا الجهاز/);
+  assert.match(html, /لا يوفّر استعادة كاملة مجرّبة/);
+});
+
+test('cash expenses and worker wages each have explicit save controls with confirmed shared sync', () => {
+  assert.match(html, /id="saveCharges"[^>]*>حفظ المصاريف<\/button>/);
+  assert.match(html, /id="saveWages"[^>]*>حفظ الأجور<\/button>/);
+  assert.match(html, /id="chargesSaveStatus"/);
+  assert.match(html, /id="wagesSaveStatus"/);
+  assert.match(html, /async function saveSectionNow\(button, status, successText\)/);
+  assert.match(html, /var locallySaved=commit\(\);/);
+  assert.match(html, /if\(!cloud\.ok\|\|navigator\.onLine===false\)/);
+  assert.match(html, /cloud\.syncedRevision===cloud\.revision/);
+  assert.match(html, /cloud\.syncedRevision===cloud\.revision/);
+  assert.match(html, /تم تأكيد الحفظ في الحساب المشترك/);
+  assert.match(html, /\$\('#saveCharges'\)\.addEventListener\('click'/);
+  assert.match(html, /\$\('#saveWages'\)\.addEventListener\('click'/);
+});
+
+test('each charity donation is a separate immutable timestamped bread entry', () => {
+  assert.match(html, /id="charityAmount"/);
+  assert.match(html, /id="charityAdd"/);
+  assert.match(html, /charityEntries:\[\]/);
+  assert.match(html, /d\.charityEntries=asList\(d\.charityEntries\)/);
+  assert.match(html, /createdAt:new Date\(\)\.toISOString\(\)/);
+  assert.match(html, /function renderCharity\(\)/);
+  assert.match(html, /charityEntries\.reduce\(function\(total,entry\)/);
+  assert.match(html, /timeZone:'Africa\/Casablanca'/);
+  assert.doesNotMatch(html, /\$\('#charity'\)\.addEventListener/);
+});
+
+test('offline additions are persisted locally and merged without dropping append-only records', () => {
+  assert.match(html, /localStorage\.setItem\(KEY, JSON\.stringify\(S\)\)/);
+  assert.match(html, /navigator\.onLine===false/);
+  assert.match(html, /function mergeLocalAdditions\(local,remote\)/);
+  assert.match(html, /function isNetworkUnavailable\(error\)/);
+  assert.match(html, /if\(!isNetworkUnavailable\(loadError\)\|\|!cachedState\)throw loadError/);
+  assert.match(html, /window\.addEventListener\('online'/);
+  assert.match(html, /cloud\.unbasedOffline\?mergeLocalAdditions/);
+});
+
+test('worker name suggestions are persisted independently from daily shifts', () => {
+  assert.match(html, /workerNames:Array\.isArray\(src\.workerNames\)/);
+  assert.match(html, /function rememberWorkerName\(value\)/);
+  assert.match(html, /\$\$\('\[data-who\]'\)\.forEach/);
+});
+
+test('seller data is scoped by server RPC and never reads the raw shared-state table', () => {
+  assert.match(html, /rpc\('get_bakery_app_state'\)/);
+  assert.match(html, /function filterSellerState\(value\)/);
+  assert.match(html, /function pullSharedState\(\)/);
+  assert.match(html, /setInterval\(pullSharedState,8000\)/);
+  assert.doesNotMatch(html, /from\('bakery_app_state'\)\.select/);
+  assert.doesNotMatch(html, /from\('bakery_app_state'\)\.insert/);
+  assert.doesNotMatch(html, /table:'bakery_app_state'/);
+});
+
+test('historical shop delivery and payment entries cannot be edited or deleted', () => {
+  assert.doesNotMatch(html, /data-edit-delivery|data-edit-payment/);
+  assert.doesNotMatch(html, /from\('bakery_shop_deliveries'\)\.update/);
+  assert.doesNotMatch(html, /from\('bakery_shop_payments'\)\.update/);
+  assert.match(html, /Posted shop deliveries and payments are immutable/);
+});
+
+test('all collection event bindings use query-all rather than the single-element selector', () => {
+  assert.doesNotMatch(html, /(?<!\$)\$\('[^']*'\)\.forEach/);
+});
+
+test('shop, delivery and payment additions are written to a local outbox before cloud sync', () => {
+  assert.match(html, /function readShopOps\(\)/);
+  assert.match(html, /function storeShopOps\(ops\)/);
+  assert.match(html, /function queueShopInsert\(table,payload\)/);
+  assert.match(html, /function syncPendingShopOps\(\)/);
+  assert.match(html, /sb\.from\(op\.table\)\.insert\(op\.payload\)/);
+  assert.match(html, /result\.error\.code==='23505'/);
+  assert.match(html, /select\('id'\)\.eq\('id',op\.payload\.id\)\.maybeSingle\(\)/);
+  assert.match(html, /var currentOps=readShopOps\(\)/);
+  assert.match(html, /SHOP_OPS_KEY/);
+  assert.match(html, /queueShopInsert\('bakery_shop_deliveries'/);
+  assert.match(html, /queueShopInsert\('bakery_shop_payments'/);
+  assert.match(html, /queueShopInsert\('bakery_shops'/);
+  assert.match(html, /if\(cloud\.role==='owner'\)syncPendingShopOps\(\)/);
+});
+
+test('daily additions keep their entry fields until the local write succeeds', () => {
+  assert.match(html, /var persisted=commit\(\);renderCharges\(\);[\s\S]*?if\(persisted\)\{\$\('#cLabel'\)\.value=''/);
+  assert.match(html, /var persisted=commit\(\);renderDList\(\);renderDPreview\(\);[\s\S]*?if\(persisted\)\{\$\('#dName'\)\.value=''/);
+  assert.match(html, /var persisted=commit\(\);renderWaste\(\);[\s\S]*?if\(persisted\)\{\$\('#wVal'\)\.value=''/);
 });
 
 test('all inline application scripts parse as valid JavaScript', () => {
@@ -219,7 +335,7 @@ test('PWA manifest is linked and configured for standalone Arabic installation',
   assert.ok(manifest.icons.some(icon => icon.sizes === 'any' && icon.type === 'image/svg+xml' && icon.purpose === 'any'));
   assert.ok(manifest.icons.every(icon => icon.purpose !== 'maskable'), 'do not declare the circular logo maskable without a dedicated safe-zone asset');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.match(sw, /kawthar-bakery-shell-v4/);
+  assert.match(sw, /kawthar-bakery-shell-v8/);
 });
 
 test('service worker provides an offline app shell without caching cross-origin account data', () => {
@@ -247,7 +363,7 @@ test('post-auth diagnostics identify the failing initialization stage and expose
 
 test('service worker version changes to invalidate previously cached application shell', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.match(sw, /kawthar-bakery-shell-v4/);
+  assert.match(sw, /kawthar-bakery-shell-v8/);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
 });

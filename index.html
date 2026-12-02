@@ -61,6 +61,7 @@ input[type=date]{width:auto; direction:ltr; text-align:center}
 :focus-visible{outline:3px solid var(--accent); outline-offset:2px}
 button{cursor:pointer; border:1px solid var(--line); background:var(--paper); border-radius:10px; min-height:44px; padding:0 14px}
 button.primary{background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:600}
+.section-save{width:100%;margin-top:12px}.section-save:disabled{opacity:.65;cursor:wait}
 button.danger{background:var(--neg); color:#fff; border-color:var(--neg)}
 .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;background:var(--paper);padding:5px;border-radius:14px;border:1px solid var(--line);margin-bottom:16px}
 .tabs button{border:0; background:transparent; min-height:42px; padding:0 4px; border-radius:9px; color:var(--muted); font-weight:500; font-size:15px}
@@ -242,6 +243,10 @@ button:disabled{opacity:.56;cursor:not-allowed}
     <button data-tab="set"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>الإعدادات</span></button>
   </nav>
 
+    <div class="card" id="saveCard">
+      <div class="add2"><button class="primary" id="saveChanges" type="button">حفظ التغييرات</button><span class="hint" id="saveMsg" role="status" aria-live="polite">تُحفظ التعديلات محلياً وتُزامن مع الحساب المشترك</span></div>
+    </div>
+
   <!-- اليوم -->
   <section id="t-day">
     <div class="card" id="closedBanner" hidden><b class="pos">✓ اليوم منتهٍ ومحفوظ في السجل</b><div class="hint">للتعديل اضغط «إعادة فتح اليوم» أسفل الصفحة.</div></div>
@@ -264,12 +269,16 @@ button:disabled{opacity:.56;cursor:not-allowed}
         <button class="primary" id="cAdd">إضافة</button>
       </div>
       <div class="total"><span>مجموع المصاريف</span><span id="chargeTotal"></span></div>
+      <button class="primary section-save" id="saveCharges" type="button">حفظ المصاريف</button>
+      <p class="hint" id="chargesSaveStatus" role="status" aria-live="polite"></p>
     </div>
 
     <div class="card">
       <h2>أجور العمال</h2>
       <div id="workers"><div class="shift"><div class="shh"><b>الصباح</b><span class="hint" style="margin:0" id="sl-M"></span></div><div class="wg wgh"><span>الاسم</span><span>خبز</span><span>أخذ (ريال)</span><span>يستحق</span></div><div class="wrl">العجّان</div><div class="wg"><input id="wn-M-dough" data-who="M-dough" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="العجّان الصباح"><input id="wb-M-dough" data-bread="M-dough" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-M-dough" data-pay="M-dough" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-M-dough"></div></div><div class="wrl">الطاهي</div><div class="wg"><input id="wn-M-cook" data-who="M-cook" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="الطاهي الصباح"><input id="wb-M-cook" data-bread="M-cook" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-M-cook" data-pay="M-cook" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-M-cook"></div></div><div class="wrl">البائع</div><div class="wg"><input id="wn-M-seller" data-who="M-seller" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="البائع الصباح"><input id="wb-M-seller" data-bread="M-seller" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-M-seller" data-pay="M-seller" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-M-seller"></div></div></div><div class="shift"><div class="shh"><b>المساء</b><span class="hint" style="margin:0" id="sl-E"></span></div><div class="wg wgh"><span>الاسم</span><span>خبز</span><span>أخذ (ريال)</span><span>يستحق</span></div><div class="wrl">العجّان</div><div class="wg"><input id="wn-E-dough" data-who="E-dough" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="العجّان المساء"><input id="wb-E-dough" data-bread="E-dough" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-E-dough" data-pay="E-dough" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-E-dough"></div></div><div class="wrl">الطاهي</div><div class="wg"><input id="wn-E-cook" data-who="E-cook" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="الطاهي المساء"><input id="wb-E-cook" data-bread="E-cook" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-E-cook" data-pay="E-cook" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-E-cook"></div></div><div class="wrl">البائع</div><div class="wg"><input id="wn-E-seller" data-who="E-seller" type="text" list="wnames" placeholder="اسم العامل" autocomplete="off" aria-label="البائع المساء"><input id="wb-E-seller" data-bread="E-seller" type="text" inputmode="numeric" min="0" placeholder="0" aria-label="عدد الخبز الذي أخذه معه"><input id="wp-E-seller" data-pay="E-seller" type="text" inputmode="decimal" placeholder="0" aria-label="ما أخذه"><div class="due" id="wd-E-seller"></div></div></div><datalist id="wnames"></datalist><div id="people"></div></div>
       <p class="hint">لكل فترة اكتب اسم العامل وما أخذه. اتركه فارغا إذا أخذ مستحقه كاملا. خانة «خبز» لعدد الخبز الذي أخذه معه: لا يُخصم من مستحقه، لكن ثمنه يُخصم من الصافي لأنه لم يُبَع. إذا كتبتَ «أنا» (صاحب المخبزة) فلا أجر لتلك الخانة. ما بقي للعامل أو أخذه زيادة يُرحَّل لليوم التالي.</p>
+      <button class="primary section-save" id="saveWages" type="button">حفظ الأجور</button>
+      <p class="hint" id="wagesSaveStatus" role="status" aria-live="polite"></p>
     </div>
 
     <div class="card">
@@ -290,8 +299,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
 
     <div class="card">
       <h2>صدقة</h2>
-      <label for="charity" class="hint" style="display:block;margin:0 0 6px">عدد الخبز المعطى صدقة اليوم</label>
-      <input id="charity" type="text" inputmode="numeric" min="0" placeholder="0">
+      <p class="hint">أضف كل صدقة على حدة. يسجل التطبيق تاريخ ووقت الإضافة تلقائياً، ولا يمكن حذف السجلات.</p>
+      <div class="add2">
+        <input id="charityAmount" type="text" inputmode="numeric" placeholder="عدد الخبز">
+        <button class="primary" id="charityAdd" type="button">إضافة صدقة</button>
+      </div>
+      <div id="charityList"></div>
       <div class="hint" id="charityLine"></div>
     </div>
 
@@ -436,10 +449,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
       <h2>النسخ الاحتياطي والاستعادة</h2>
       <p class="hint" style="margin-top:0">تصدير البيانات يجمع بيانات التشغيل والأيام والديون، إضافة إلى المحلات وتسليمات الخبز ودفعاتها من السحابة بعد اكتمال مزامنة بيانات التشغيل.</p><p class="hint" style="margin-top:0">تنبيه: تُقرأ مجموعات البيانات بطلبات منفصلة، لذلك قد لا تمثل لحظة واحدة متزامنة إذا جرى تعديل البيانات أثناء التنزيل. هذا ملف تصدير شامل للأقسام الحالية، وليس استعادة كاملة مجرّبة؛ لا تتوفر بعد خاصية استيراد هذه النسخة كاملة.</p>
       <p class="hint">زر الاستيراد أدناه مخصص للنسخ الجزئية القديمة (الإعدادات والأيام والديون) فقط؛ لا يستعيد بيانات المحلات. لن تُحذف سجلات المحلات أو عملياتها عند الاستيراد.</p>
+      <p class="hint" id="backupReminder" role="status" aria-live="polite">تذكير تنزيل تصدير البيانات كل 3 أيام — خاص بهذا الجهاز، ولا يغني التصدير الحالي عن استعادة كاملة مجرّبة</p>
       <textarea id="backup" spellcheck="false" aria-label="ملف النسخة الاحتياطية الجزئية القديمة"></textarea>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px">
         <button id="bShow" class="primary">تنزيل تصدير البيانات</button>
-        <button id="bLoad">استيراد نسخة تشغيل قديمة</button>
+        <button id="bLoad" disabled title="الاسترجاع الكامل قيد التجهيز">الاسترجاع الكامل قيد التجهيز</button>
       </div>
       <p class="hint" id="bMsg"></p>
     </div>
@@ -455,7 +469,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
 (function(){
   var KEY = 'bakery_v1';
   var BASE_KEY = KEY + '_cloud_base';
-  var DEF = { settings:{price:40, shopPrice:34, dough:10, cook:10, seller:1000, float:7000}, days:{}, ledger:[] };
+  var DEF = { settings:{price:40, shopPrice:34, dough:10, cook:10, seller:1000, float:7000}, days:{}, ledger:[], workerNames:[] };
   function asList(value){
     if(Array.isArray(value)) return value;
     if(value && typeof value==='object'){
@@ -469,7 +483,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var out={
       settings:Object.assign({},DEF.settings,src.settings&&typeof src.settings==='object'?src.settings:{}),
       days:src.days&&typeof src.days==='object'?src.days:{},
-      ledger:asList(src.ledger)
+      ledger:asList(src.ledger),
+      workerNames:Array.isArray(src.workerNames)?Array.from(new Set(src.workerNames.map(function(n){return String(n||'').trim();}).filter(Boolean))):[]
     };
     Object.keys(out.days).forEach(function(date){
       var d=out.days[date];
@@ -477,6 +492,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       d.charges=asList(d.charges);
       d.waste=asList(d.waste);
       d.extras=asList(d.extras);
+      d.charityEntries=asList(d.charityEntries);
       if(!d.shifts||typeof d.shifts!=='object'||Array.isArray(d.shifts)) d.shifts={};
     });
     return out;
@@ -494,6 +510,89 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function flag(el){ el.classList.add('bad'); el.focus(); setTimeout(function(){ el.classList.remove('bad'); }, 1800); }
   var esc = function(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   var uid = function(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36); };
+  var SHOP_CACHE_KEY='kawthar_shop_cache_v1', SHOP_OPS_KEY='kawthar_shop_pending_ops_v1';
+  function newUuid(){
+    if(window.crypto&&typeof window.crypto.randomUUID==='function')return window.crypto.randomUUID();
+    if(window.crypto&&typeof window.crypto.getRandomValues==='function'){
+      var bytes=new Uint8Array(16);window.crypto.getRandomValues(bytes);
+      bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+      var hex=Array.from(bytes,function(b){return b.toString(16).padStart(2,'0');}).join('');
+      return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+    }
+    throw new Error('يتطلب حفظ العمليات دون اتصال متصفحاً آمناً يدعم إنشاء المعرّفات.');
+  }
+  function readShopCache(){
+    try{return JSON.parse(localStorage.getItem(SHOP_CACHE_KEY)||'{}');}catch(e){return {};}
+  }
+  function storeShopCache(){
+    try{localStorage.setItem(SHOP_CACHE_KEY,JSON.stringify({shops:cloud.shops,deliveries:cloud.deliveries,payments:cloud.payments}));return true;}
+    catch(e){setSync('تعذّر تحديث نسخة المحلات المحلية؛ تبقى العمليات المعلقة محفوظة في قائمة الانتظار.');return false;}
+  }
+  function readShopOps(){
+    try{var value=JSON.parse(localStorage.getItem(SHOP_OPS_KEY)||'[]');return Array.isArray(value)?value:[];}catch(e){return [];}
+  }
+  function storeShopOps(ops){
+    try{localStorage.setItem(SHOP_OPS_KEY,JSON.stringify(ops));return true;}
+    catch(e){setSync('تعذّر حفظ العملية محلياً. لا تغلق الصفحة وحاول توفير مساحة تخزين.');return false;}
+  }
+  function applyPendingShopOps(){
+    readShopOps().forEach(function(op){
+      var list=op.table==='bakery_shops'?cloud.shops:op.table==='bakery_shop_deliveries'?cloud.deliveries:cloud.payments;
+      if(!list.some(function(item){return item.id===op.payload.id;})){
+        var item=Object.assign({},op.payload);
+        if(op.table==='bakery_shop_deliveries')item.total_riyal=Number(item.quantity)*Number(item.unit_price_riyal);
+        list.push(item);
+      }
+    });
+  }
+  function queueShopInsert(table,payload){
+    var ops=readShopOps();
+    if(!ops.some(function(op){return op.payload&&op.payload.id===payload.id;})){
+      ops.push({table:table,payload:payload,queuedAt:new Date().toISOString()});
+      if(!storeShopOps(ops))return false;
+    }
+    applyPendingShopOps();storeShopCache();renderShops();
+    setSync(navigator.onLine?'حُفظت العملية محلياً؛ جارٍ إرسالها إلى الحساب المشترك…':'حُفظت العملية على هذا الهاتف؛ ستُزامن عند عودة الإنترنت.');
+    if(navigator.onLine)syncPendingShopOps();
+    return true;
+  }
+  async function syncPendingShopOps(){
+    if(!cloud.ok||cloud.role!=='owner'||!navigator.onLine||cloud.shopSyncing)return;
+    cloud.shopSyncing=true;
+    var changed=false,failed=false;
+    try{
+      var ops=readShopOps();
+      for(var i=0;i<ops.length;i++){
+        var op=ops[i];
+        if(!op||!['bakery_shops','bakery_shop_deliveries','bakery_shop_payments'].includes(op.table)||!op.payload||!op.payload.id){
+          setSync('توجد عملية محلية غير مكتملة؛ بقيت محفوظة ولم تُرسل.');
+          failed=true;break;
+        }
+        var result=await sb.from(op.table).insert(op.payload);
+        if(result.error){
+          if(result.error.code==='23505'){
+            var check=await sb.from(op.table).select('id').eq('id',op.payload.id).maybeSingle();
+            if(check.error||!check.data){
+              setSync('تعذّرت إضافة سجل المحل (قد يكون الاسم مستخدماً)؛ بقيت العملية محفوظة محلياً.');
+              failed=true;break;
+            }
+          }else{
+            setSync('بقيت عملية محل محفوظة محلياً؛ ستُعاد محاولتها عند استقرار الاتصال.');
+            failed=true;break;
+          }
+        }
+        var currentOps=readShopOps();
+        currentOps=currentOps.filter(function(item){return !(item.payload&&item.payload.id===op.payload.id);});
+        if(!storeShopOps(currentOps)){failed=true;break;}
+        changed=true;
+      }
+      if(changed){setSync('تمت مزامنة إضافات المحلات والدفعات ✓');await loadShops();}
+    }catch(error){failed=true;setSync('تعذّرت مزامنة بعض إضافات المحلات؛ بقيت محفوظة محلياً.');}
+    finally{
+      cloud.shopSyncing=false;
+      if(!failed&&navigator.onLine&&readShopOps().length)setTimeout(syncPendingShopOps,350);
+    }
+  }
   var nf = new Intl.NumberFormat('en-US', {maximumFractionDigits:2});
   var m = function(v){ return nf.format(Math.round(v*100)/100); };
   var money = function(v){ return '<span class="n">' + (v < -0.004 ? '−' : '') + m(Math.abs(v)) + ' ريال</span>'; };
@@ -517,7 +616,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   var SUPABASE_URL = 'https://svbrddhkhoqwztwxlbhj.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_sFRbQrghlbwgFff_MJsoow_9xDHK-37';
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  var cloud = {uid:null, timer:null, ok:false, role:null, shops:[], deliveries:[], payments:[], channel:null, version:null, base:null, revision:0, syncedRevision:0, flushing:false};
+  var cloud = {uid:null, timer:null, pollTimer:null, shopSyncing:false, lastFlushError:false, ok:false, role:null, shops:[], deliveries:[], payments:[], channel:null, version:null, base:null, revision:0, syncedRevision:0, flushing:false, unbasedOffline:false};
   function setSync(t){ var el = $('#syncLbl'); if (el) el.textContent = t; }
   function cloneState(v){ return JSON.parse(JSON.stringify(v)); }
   function sameState(a,b){ return JSON.stringify(a) === JSON.stringify(b); }
@@ -527,12 +626,37 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function storeCloudBase(value){
     try{localStorage.setItem(BASE_KEY,JSON.stringify(value));}catch(e){}
   }
+  function mergeLocalAdditions(local,remote){
+    if(Array.isArray(local)&&Array.isArray(remote)){
+      var keyed=local.concat(remote).every(function(x){return x&&typeof x==='object'&&x.id!==undefined;});
+      if(!keyed){
+        if(local.concat(remote).every(function(x){return ['string','number','boolean'].includes(typeof x);}))return Array.from(new Set(remote.concat(local)));
+        return cloneState(remote);
+      }
+      var out=cloneState(remote),seen=new Set(out.map(function(x){return String(x.id);}));
+      local.forEach(function(item){if(!seen.has(String(item.id))){out.push(cloneState(item));seen.add(String(item.id));}});
+      return out;
+    }
+    if(local&&remote&&typeof local==='object'&&typeof remote==='object'&&!Array.isArray(local)&&!Array.isArray(remote)){
+      var out={};
+      new Set([...Object.keys(local),...Object.keys(remote)]).forEach(function(key){
+        if(local[key]===undefined)out[key]=cloneState(remote[key]);
+        else if(remote[key]===undefined)out[key]=cloneState(local[key]);
+        else out[key]=mergeLocalAdditions(local[key],remote[key]);
+      });
+      return out;
+    }
+    return cloneState(remote);
+  }
   function mergeThreeWay(base, local, remote){
     if (sameState(local,base)) return cloneState(remote);
     if (sameState(remote,base)) return cloneState(local);
     if (Array.isArray(local) && Array.isArray(remote) && Array.isArray(base)){
       var keyed = local.concat(remote,base).every(function(x){ return x && typeof x==='object' && x.id!==undefined; });
-      if (!keyed) return cloneState(local);
+      if (!keyed){
+        if(local.concat(remote,base).every(function(x){return ['string','number','boolean'].includes(typeof x);}))return Array.from(new Set(remote.concat(local)));
+        return cloneState(local);
+      }
       var bm=new Map(base.map(function(x){return [String(x.id),x];}));
       var lm=new Map(local.map(function(x){return [String(x.id),x];}));
       var rm=new Map(remote.map(function(x){return [String(x.id),x];}));
@@ -569,20 +693,31 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
   function save(){
     cloud.revision++;
-    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
-    if (cloud.ok){ setSync('جارٍ الحفظ في الحساب المشترك…'); scheduleFlush(); }
+    try {
+      localStorage.setItem(KEY, JSON.stringify(S));
+    } catch(e) {
+      setSync('تعذّر الحفظ المحلي على هذا الهاتف؛ لا تغلق الصفحة قبل معالجة مساحة التخزين.');
+      var msg=$('#saveMsg'); if(msg)msg.textContent='تحذير: تعذّر حفظ البيانات على هذا الجهاز. لا تغلق الصفحة.';
+      return false;
+    }
+    if(cloud.ok){
+      if(navigator.onLine===false) setSync('حُفظت التغييرات محلياً على هذا الهاتف؛ ستُزامن عند عودة الإنترنت.');
+      else {setSync('جارٍ الحفظ في الحساب المشترك…');scheduleFlush();}
+    } else setSync('حُفظت التغييرات محلياً على هذا الهاتف.');
+    return true;
   }
   async function flush(){
     if (!cloud.ok || cloud.flushing) return;
+    cloud.lastFlushError=false;
     cloud.flushing=true;
     var sentRevision=cloud.revision, sent=cloneState(S), sentBase=cloud.base?cloneState(cloud.base):cloneState(S);
     try{
       const {data,error}=await sb.rpc('save_bakery_app_state',{p_payload:sent,p_expected_updated_at:cloud.version});
-      if(error){setSync('تعذّر الحفظ السحابي — بيانات هذا الهاتف محفوظة محلياً');return;}
+      if(error){cloud.lastFlushError=true;setSync('تعذّر الحفظ السحابي — بيانات هذا الهاتف محفوظة محلياً');return;}
       if(data===true){
         cloud.base=sent; storeCloudBase(sent); cloud.syncedRevision=sentRevision;
-        const {data:latest,error:latestError}=await sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).maybeSingle();
-        if(latestError||!latest){setSync('حُفظت البيانات، لكن تعذّر تحديث رقم المزامنة.');return;}
+        const {data:latest,error:latestError}=await sb.rpc('get_bakery_app_state');
+        if(latestError||!latest){cloud.lastFlushError=true;setSync('حُفظت البيانات، لكن تعذّر تحديث رقم المزامنة.');return;}
         cloud.version=latest.updated_at;
         if(!sameState(latest.payload||{},sent)){
           S=normalizeState(mergeThreeWay(sent,S,latest.payload||{}));
@@ -594,25 +729,68 @@ button:disabled{opacity:.56;cursor:not-allowed}
         else setSync('محفوظ ومشترك ✓');
         return;
       }
-      const {data:remote,error:readError}=await sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).maybeSingle();
-      if(readError||!remote){setSync('تعارض في الحفظ؛ احتفظ بنسخة احتياطية قبل المتابعة');return;}
-      S=normalizeState(mergeThreeWay(sentBase,S,remote.payload||{}));
+      const {data:remote,error:readError}=await sb.rpc('get_bakery_app_state');
+      if(readError||!remote){cloud.lastFlushError=true;setSync('تعارض في الحفظ؛ احتفظ بنسخة احتياطية قبل المتابعة');return;}
+      S=normalizeState(cloud.unbasedOffline?mergeLocalAdditions(S,remote.payload||{}):mergeThreeWay(sentBase,S,remote.payload||{}));
+      cloud.unbasedOffline=false;
       cloud.version=remote.updated_at; cloud.base=cloneState(remote.payload||{}); storeCloudBase(cloud.base); cloud.syncedRevision=cloud.revision;
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
       setSync('تم دمج التعديلات المتزامنة؛ جارٍ إعادة الحفظ…'); scheduleFlush(150);
     } finally { cloud.flushing=false; }
   }
+  // Section-level save: only report success after the shared cloud revision is confirmed.
+  async function saveSectionNow(button, status, successText){
+    if(button.disabled)return;
+    button.disabled=true;
+    var original=button.textContent;
+    status.textContent='جارٍ حفظ التغييرات…';
+    try{
+      var locallySaved=commit();
+      if(!locallySaved){
+        status.textContent='تعذّر تأكيد الحفظ المحلي. لا تغلق الصفحة قبل معالجة مساحة التخزين.';
+        return;
+      }
+      if(!cloud.ok||navigator.onLine===false){
+        status.textContent='حُفظت التغييرات محلياً على هذا الهاتف؛ ستُزامن تلقائياً عند عودة الإنترنت.';
+        return;
+      }
+      clearTimeout(cloud.timer);
+      var deadline=Date.now()+20000;
+      while(Date.now()<deadline){
+        if(!cloud.flushing && cloud.syncedRevision===cloud.revision){
+          status.textContent=successText+' — تم تأكيد الحفظ في الحساب المشترك ✓';
+          return;
+        }
+        if(!cloud.flushing){
+          await flush();
+          if(cloud.lastFlushError){
+            status.textContent='حُفظت التغييرات محلياً على هذا الهاتف؛ تعذّرت المزامنة الآن وستُعاد المحاولة عند عودة الاتصال.';
+            return;
+          }
+        }
+        await new Promise(function(resolve){setTimeout(resolve,250);});
+      }
+      throw new Error('لم يصل تأكيد الحفظ السحابي خلال المهلة. أبقِ الصفحة مفتوحة ولا تسجّل الخروج، ثم أعد المحاولة.');
+    }catch(error){
+      status.textContent=(error&&error.message)||'تعذّر تأكيد الحفظ السحابي. حاول مرة أخرى.';
+    }finally{
+      button.disabled=false;
+      button.textContent=original;
+    }
+  }
+
   async function loadShared(){
-    const {data,error}=await withTimeout(sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).maybeSingle(),15000,'تأخر تحميل بيانات المخبزة من قاعدة البيانات. تحقق من الاتصال ثم أعد المحاولة.');
+    const {data,error}=await withTimeout(sb.rpc('get_bakery_app_state'),15000,'تأخر تحميل بيانات المخبزة من قاعدة البيانات. تحقق من الاتصال ثم أعد المحاولة.');
     if(error) throw error;
     if(data && data.payload){
       var remoteState=normalizeState(data.payload);
       var localState=normalizeState(S);
       var previousBase=readCloudBase();
-      var hasRecoverableLocalChanges=!!previousBase && !sameState(localState,previousBase);
-      S=hasRecoverableLocalChanges
+      if(cloud.role==='seller'&&previousBase)previousBase=filterSellerState(previousBase);
+      var hasRecoverableLocalChanges=previousBase?!sameState(localState,previousBase):!sameState(localState,normalizeState(DEF));
+      S=previousBase
         ? normalizeState(mergeThreeWay(previousBase,localState,remoteState))
-        : remoteState;
+        : normalizeState(mergeLocalAdditions(localState,remoteState));
       cloud.version=data.updated_at; cloud.base=cloneState(remoteState); storeCloudBase(remoteState);
       cloud.syncedRevision=cloud.revision;
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
@@ -622,14 +800,49 @@ button:disabled{opacity:.56;cursor:not-allowed}
         scheduleFlush(250);
       }
     } else {
-      const {error:ins}=await sb.from('bakery_app_state').insert({id:1,payload:S,updated_by:cloud.uid});
-      if(ins && ins.code!=='23505') throw ins;
-      const {data:created,error:readError}=await sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).single();
+      const {data:created,error:saveError}=await sb.rpc('save_bakery_app_state',{p_payload:S,p_expected_updated_at:null});
+      if(saveError) throw saveError;
+      if(created!==true) throw new Error('تعذّر إنشاء سجل التشغيل المشترك الأول.');
+      const {data:createdState,error:readError}=await sb.rpc('get_bakery_app_state');
       if(readError) throw readError;
-      if(created){cloud.version=created.updated_at;S=normalizeState(created.payload||S);cloud.base=cloneState(created.payload||S);storeCloudBase(cloud.base);cloud.syncedRevision=cloud.revision;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+      if(createdState){cloud.version=createdState.updated_at;S=normalizeState(createdState.payload||S);cloud.base=cloneState(S);storeCloudBase(cloud.base);cloud.syncedRevision=cloud.revision;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
     }
   }
+  function filterSellerState(value){
+    var source=normalizeState(value),today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca'}).format(new Date());
+    var previous=Object.keys(source.days).filter(function(key){return key<today;}).sort().pop(),days={};
+    if(previous){
+      var prior=source.days[previous]||{};
+      days[previous]={price:prior.price,float:prior.float};
+    }
+    if(source.days[today]){
+      days[today]=cloneState(source.days[today]);
+      delete days[today].snap;
+    }
+    return normalizeState({
+      settings:{price:source.settings.price,dough:source.settings.dough,cook:source.settings.cook,seller:source.settings.seller,float:source.settings.float},
+      days:days,
+      ledger:source.ledger,
+      workerNames:source.workerNames
+    });
+  }
+  function isNetworkUnavailable(error){
+    return navigator.onLine===false || !!(error&&(error.name==='TypeError'||/failed to fetch|network|offline|load failed|networkerror/i.test(String(error.message||''))));
+  }
   function showLogin(show){ $('#loginGate').style.display=show?'grid':'none'; $('#developerTag').hidden=show; }
+  function applyRoleAccess(){
+    var seller = cloud.role === 'seller';
+    $$('[data-tab]').forEach(function(button){
+      button.hidden = seller && !['day','debts'].includes(button.dataset.tab);
+    });
+    $('#date').disabled = seller;
+    if(seller){
+      var today = new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca'}).format(new Date());
+      cur = today;
+      $('#date').value = today;
+      setTab('day');
+    }
+  }
   async function establishSession(session){
     window.__bakeryLoginStage='validate-account';
     const user=session.user; const role=user.app_metadata && user.app_metadata.bakery_role; cloud.username=role==='owner'?'S.Youssef':(user.app_metadata?.bakery_username||'AYB'); cloud.workerName=role==='seller'?(user.app_metadata?.bakery_name||cloud.username):'';
@@ -637,8 +850,28 @@ button:disabled{opacity:.56;cursor:not-allowed}
     // Prevent duplicate initialization when signInWithPassword and SIGNED_IN both deliver the same session.
     if(cloud.uid===user.id && cloud.ok && cloud.channel) { showLogin(false); return; }
     cloud.uid=user.id; cloud.role=role; cloud.ok=true;
+    if(role==='seller'){
+      S=filterSellerState(S);
+      var cachedBase=readCloudBase();
+      if(cachedBase)storeCloudBase(filterSellerState(cachedBase));
+      try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+    }
+    applyRoleAccess();
     window.__bakeryLoginStage='load-shared-state';
-    await loadShared();
+    try{
+      await loadShared();
+    }catch(loadError){
+      var cachedState=localStorage.getItem(KEY);
+      if(!isNetworkUnavailable(loadError)||!cachedState)throw loadError;
+      var cachedBase=readCloudBase();
+      if(cloud.role==='seller'&&cachedBase)cachedBase=filterSellerState(cachedBase);
+      cloud.base=cachedBase||normalizeState(DEF);
+      cloud.version=null;
+      cloud.unbasedOffline=!cachedBase;
+      if(!cachedBase||!sameState(S,cloud.base)){cloud.revision++;cloud.syncedRevision=0;}
+      try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+      setSync('وضع دون اتصال: بيانات هذا الهاتف محفوظة محلياً، وستُزامن تلقائياً عند عودة الإنترنت.');
+    }
     // The daily view contains optional/dynamically rendered cells. A missing cell must
     // never prevent an otherwise valid authenticated session from opening.
     try { window.__bakeryLoginStage='render-daily-view'; refreshDay(); renderBadge(); }
@@ -658,23 +891,37 @@ button:disabled{opacity:.56;cursor:not-allowed}
     await loadShops();
     window.__bakeryLoginStage='subscribe-realtime';
     if(cloud.channel){ await sb.removeChannel(cloud.channel); cloud.channel=null; }
-    cloud.channel=sb.channel('bakery-shared-state').on('postgres_changes',{event:'*',schema:'public',table:'bakery_app_state'},async()=>{
-      const {data}=await sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).maybeSingle();
-      if(!data||!data.payload||!data.updated_at||data.updated_at===cloud.version)return;
-      if(cloud.revision>cloud.syncedRevision){ scheduleFlush(150); return; }
-      S=normalizeState(data.payload); cloud.base=cloneState(data.payload); storeCloudBase(cloud.base); cloud.version=data.updated_at; cloud.syncedRevision=cloud.revision;
+    if(cloud.pollTimer)clearInterval(cloud.pollTimer);
+    cloud.pollTimer=setInterval(pullSharedState,8000);
+    var channel=sb.channel('bakery-shared-state');
+    if(cloud.role==='owner'){
+      channel=channel
+        .on('postgres_changes',{event:'*',schema:'public',table:'bakery_shops'},async()=>{if(tab==='shops')await loadShops();})
+        .on('postgres_changes',{event:'*',schema:'public',table:'bakery_shop_deliveries'},async()=>{if(tab==='shops')await loadShops();})
+        .on('postgres_changes',{event:'*',schema:'public',table:'bakery_shop_payments'},async()=>{if(tab==='shops')await loadShops();});
+    }
+    cloud.channel=channel.subscribe();
+    if(cloud.role==='owner')syncPendingShopOps();
+  }
+  async function pullSharedState(){
+    if(!cloud.ok||!navigator.onLine||cloud.flushing)return;
+    if(cloud.revision!==cloud.syncedRevision){scheduleFlush(150);return;}
+    try{
+      const {data,error}=await sb.rpc('get_bakery_app_state');
+      if(error||!data||!data.payload||!data.updated_at||data.updated_at===cloud.version)return;
+      var remoteState=normalizeState(data.payload),base=cloud.base?cloneState(cloud.base):normalizeState(DEF);
+      S=normalizeState(mergeThreeWay(base,S,remoteState));
+      cloud.base=cloneState(remoteState);storeCloudBase(cloud.base);cloud.version=data.updated_at;cloud.syncedRevision=cloud.revision;
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
-      refreshDay();renderBadge(); if(tab==='debts')renderDebts();if(tab==='hist')renderHist();if(tab==='shops')loadShops();if(tab==='set')renderSettings();
-    })
-    .on('postgres_changes',{event:'*',schema:'public',table:'bakery_shops'},async()=>{if(tab==='shops')await loadShops();})
-    .on('postgres_changes',{event:'*',schema:'public',table:'bakery_shop_deliveries'},async()=>{if(tab==='shops')await loadShops();})
-    .on('postgres_changes',{event:'*',schema:'public',table:'bakery_shop_payments'},async()=>{if(tab==='shops')await loadShops();})
-    .subscribe();
+      if(!sameState(S,remoteState)){cloud.revision++;scheduleFlush(150);}
+      refreshDay();renderBadge();if(tab==='debts')renderDebts();if(tab==='hist')renderHist();if(tab==='shops'&&cloud.role==='owner')loadShops();if(tab==='set'&&cloud.role==='owner')renderSettings();
+    }catch(error){console.warn('Shared state refresh deferred:',error);}
   }
   window.addEventListener('online',function(){
     if(cloud.ok){
       setSync('عاد الاتصال بالإنترنت؛ جارٍ مزامنة التعديلات…');
       scheduleFlush(250);
+      if(cloud.role==='owner')syncPendingShopOps();
     }
   });
   window.addEventListener('offline',function(){
@@ -750,6 +997,20 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
   $('#signOut').addEventListener('click',signOutNow);
   $('#signOutTop').addEventListener('click',signOutNow);
+  $('#saveChanges').addEventListener('click',async function(){
+    var button=this, message=$('#saveMsg');
+    button.disabled=true; button.textContent='جارٍ تأكيد الحفظ…';
+    try{
+      if(!cloud.ok) throw new Error('لا يوجد اتصال بالحساب المشترك؛ التغييرات الموجودة على هذا الهاتف لم تُؤكّد سحابياً.');
+      await flushBeforeSignOut();
+      message.textContent='تم تأكيد حفظ جميع التغييرات في الحساب المشترك ✓';
+      setSync('محفوظ ومشترك ✓');
+    }catch(error){
+      message.textContent=(error&&error.message)||'تعذّر تأكيد الحفظ. لا تغلق الصفحة حتى تعود المزامنة.';
+    }finally{
+      button.disabled=false; button.textContent='حفظ التغييرات';
+    }
+  });
   $('#changePassword').addEventListener('click',async()=>{
     const password=$('#newPassword').value; if(password.length<8){$('#authMsg').textContent='استخدم 8 أحرف على الأقل.';return;}
     const {error}=await sb.auth.updateUser({password}); $('#authMsg').textContent=error?'تعذّر تغيير كلمة المرور.': 'تم تغيير كلمة المرور.'; if(!error) $('#newPassword').value='';
@@ -807,18 +1068,30 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }
   });
   async function loadShops(){
-    const [shops,deliveries,payments]=await withTimeout(Promise.all([
-      sb.from('bakery_shops').select('*').order('created_at',{ascending:false}),
-      sb.from('bakery_shop_deliveries').select('*').order('delivered_at',{ascending:false}),
-      sb.from('bakery_shop_payments').select('*').order('paid_at',{ascending:false})
-    ]),20000,'تم تحميل بيانات الحساب، لكن تأخر تحميل بيانات المحلات. يمكنك المتابعة ثم إعادة المحاولة.');
-    if(shops.error||deliveries.error||payments.error){$('#shopsList').textContent='تعذّر تحميل بيانات المحلات. تحقق من الاتصال ثم أعد المحاولة.';return;}
-    cloud.shops=shops.data||[]; cloud.deliveries=deliveries.data||[]; cloud.payments=payments.data||[]; renderShops();
+    if(cloud.role!=='owner')return;
+    if(!navigator.onLine){
+      var cached=readShopCache();cloud.shops=cached.shops||[];cloud.deliveries=cached.deliveries||[];cloud.payments=cached.payments||[];
+      applyPendingShopOps();renderShops();return;
+    }
+    try{
+      const [shops,deliveries,payments]=await withTimeout(Promise.all([
+        sb.from('bakery_shops').select('*').order('created_at',{ascending:false}),
+        sb.from('bakery_shop_deliveries').select('*').order('delivered_at',{ascending:false}),
+        sb.from('bakery_shop_payments').select('*').order('paid_at',{ascending:false})
+      ]),20000,'تم تحميل بيانات الحساب، لكن تأخر تحميل بيانات المحلات. يمكنك المتابعة ثم إعادة المحاولة.');
+      if(shops.error)throw shops.error;if(deliveries.error)throw deliveries.error;if(payments.error)throw payments.error;
+      cloud.shops=shops.data||[];cloud.deliveries=deliveries.data||[];cloud.payments=payments.data||[];
+      applyPendingShopOps();storeShopCache();renderShops();
+    }catch(error){
+      var fallback=readShopCache();cloud.shops=fallback.shops||[];cloud.deliveries=fallback.deliveries||[];cloud.payments=fallback.payments||[];
+      applyPendingShopOps();renderShops();
+      setSync('تعذّر الاتصال بالمحلات؛ عُرضت النسخة المحلية والإضافات المعلقة دون حذفها.');
+    }
   }
   function shopHistory(shop){
     const ds=cloud.deliveries.filter(v=>v.shop_id===shop.id);
     const ps=cloud.payments.filter(v=>v.shop_id===shop.id);
-    const rows=ds.map(v=>({at:v.delivered_at,html:'<span class="tag debt">تسليم</span> '+esc(String(v.quantity))+' خبزة × '+m(Number(v.unit_price_riyal))+' = <b>'+money(Number(v.total_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:'<button data-edit-delivery="'+v.id+'">تعديل</button><button class="x" data-del-delivery="'+v.id+'">حذف</button>'})).concat(ps.map(v=>({at:v.paid_at,html:'<span class="tag pay">دفعة</span> <b>'+money(Number(v.amount_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:'<button data-edit-payment="'+v.id+'">تعديل</button><button class="x" data-del-payment="'+v.id+'">حذف</button>'}))).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+    const rows=ds.map(v=>({at:v.delivered_at,html:'<span class="tag debt">تسليم</span> '+esc(String(v.quantity))+' خبزة × '+m(Number(v.unit_price_riyal))+' = <b>'+money(Number(v.total_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:''})).concat(ps.map(v=>({at:v.paid_at,html:'<span class="tag pay">دفعة</span> <b>'+money(Number(v.amount_riyal))+'</b>'+(v.note?' <small>'+esc(v.note)+'</small>':'' ),actions:''}))).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
     if(!rows.length)return '<p class="hint">لا توجد عمليات مسجلة لهذا المحل.</p>';
     return rows.slice(0,30).map(v=>'<div class="line"><div>'+v.html+'<small>'+new Date(v.at).toLocaleString('ar-MA',{dateStyle:'medium',timeStyle:'short'})+'</small><div class="chips">'+v.actions+'</div></div></div>').join('');
   }
@@ -837,16 +1110,38 @@ button:disabled{opacity:.56;cursor:not-allowed}
         '<details><summary>سجل العمليات ('+(ds.length+ps.length)+')</summary>'+shopHistory(x)+'</details></div>';
     }).join('');
   }
-  $('#shopAdd').addEventListener('click',async()=>{const name=$('#shopName').value.trim();if(!name)return;const {error}=await sb.from('bakery_shops').insert({name});if(error){alert('تعذّرت إضافة المحل أو أن الاسم مستخدم.');return;}$('#shopName').value='';await loadShops();});
+  $('#shopAdd').addEventListener('click',()=>{
+    const name=$('#shopName').value.trim();if(!name)return;
+    var now=new Date().toISOString();
+    try{
+      if(queueShopInsert('bakery_shops',{id:newUuid(),name:name,is_active:true,created_at:now,updated_at:now}))$('#shopName').value='';
+    }catch(error){alert(error.message||'تعذّرت إضافة المحل محلياً.');}
+  });
   $('#shopsList').addEventListener('click',async e=>{
     const edit=e.target.closest('[data-shop-edit]'); if(edit){const x=cloud.shops.find(v=>v.id===edit.dataset.shopEdit);const name=prompt('الاسم الجديد للمحل:',x.name);if(name===null)return;if(!name.trim())return alert('اكتب اسماً صحيحاً.');const {error}=await sb.from('bakery_shops').update({name:name.trim()}).eq('id',x.id);if(error)alert('تعذّر تعديل الاسم.');else await loadShops();return;}
     const t=e.target.closest('[data-shop-toggle]'); if(t){const x=cloud.shops.find(v=>v.id===t.dataset.shopToggle);const {error}=await sb.from('bakery_shops').update({is_active:!x.is_active}).eq('id',x.id);if(error)alert('تعذّر تحديث حالة المحل.');else await loadShops();return;}
-    const de=e.target.closest('[data-del-delivery]');if(de){if(!confirm('هل تريد حذف عملية التسليم هذه؟'))return;const {error}=await sb.from('bakery_shop_deliveries').delete().eq('id',de.dataset.delDelivery);if(error)alert('تعذّر حذف التسليم.');else await loadShops();return;}
-    const ep=e.target.closest('[data-edit-delivery]');if(ep){const x=cloud.deliveries.find(v=>v.id===ep.dataset.editDelivery);if(!x)return;const qtyRaw=prompt('الكمية الصحيحة بالخبز:',String(x.quantity));if(qtyRaw===null)return;const qty=Number(qtyRaw);if(!Number.isInteger(qty)||qty<1)return alert('أدخل كمية صحيحة.');const priceRaw=prompt('ثمن الخبزة بالريال:',String(x.unit_price_riyal));if(priceRaw===null)return;const price=Number(priceRaw);if(!Number.isSafeInteger(price)||price<1)return alert('أدخل ثمناً صحيحاً بالريال الكامل.');const {error}=await sb.from('bakery_shop_deliveries').update({quantity:qty,unit_price_riyal:price}).eq('id',x.id);if(error)alert('تعذّر تعديل التسليم.');else await loadShops();return;}
-    const dp=e.target.closest('[data-del-payment]');if(dp){if(!confirm('هل تريد حذف هذه الدفعة؟'))return;const {error}=await sb.from('bakery_shop_payments').delete().eq('id',dp.dataset.delPayment);if(error)alert('تعذّر حذف الدفعة.');else await loadShops();return;}
-    const xp=e.target.closest('[data-edit-payment]');if(xp){const x=cloud.payments.find(v=>v.id===xp.dataset.editPayment);if(!x)return;const amountRaw=prompt('المبلغ الصحيح بالريال:',String(x.amount_riyal));if(amountRaw===null)return;const amount=Number(amountRaw);if(!Number.isSafeInteger(amount)||amount<1)return alert('أدخل مبلغاً صحيحاً بالريال الكامل.');const {error}=await sb.from('bakery_shop_payments').update({amount_riyal:amount}).eq('id',x.id);if(error)alert('تعذّر تعديل الدفعة.');else await loadShops();return;}
-    const d=e.target.closest('[data-delivery]');if(d){const id=d.dataset.delivery,qty=Number($('[data-delivery-qty="'+id+'"]').value);if(!Number.isInteger(qty)||qty<1){alert('أدخل كمية خبز صحيحة.');return;}const price=Number(S.settings.shopPrice||0);if(!Number.isSafeInteger(price)||price<1){alert('حدد ثمناً صحيحاً بالريال الكامل من الإعدادات.');return;}const {error}=await sb.from('bakery_shop_deliveries').insert({shop_id:id,quantity:qty,unit_price_riyal:price,created_by:cloud.uid});if(error)alert('تعذّر تسجيل التسليم.');else await loadShops();return;}
-    const p=e.target.closest('[data-payment]');if(p){const id=p.dataset.payment,amount=Number($('[data-payment-amount="'+id+'"]').value);if(!Number.isSafeInteger(amount)||amount<1){alert('أدخل مبلغاً صحيحاً بالريال الكامل.');return;}const {error}=await sb.from('bakery_shop_payments').insert({shop_id:id,amount_riyal:amount,created_by:cloud.uid});if(error)alert('تعذّر تسجيل الدفعة.');else await loadShops();}
+    // Posted shop deliveries and payments are immutable; corrections are separate future records.
+    const d=e.target.closest('[data-delivery]');if(d){
+      const id=d.dataset.delivery,qty=Number($('[data-delivery-qty="'+id+'"]').value);
+      if(!Number.isInteger(qty)||qty<1){alert('أدخل كمية خبز صحيحة.');return;}
+      const price=Number(S.settings.shopPrice||0);
+      if(!Number.isSafeInteger(price)||price<1){alert('حدد ثمناً صحيحاً بالريال الكامل من الإعدادات.');return;}
+      var now=new Date(),isoNow=now.toISOString(),dateNow=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca'}).format(now);
+      try{
+        if(queueShopInsert('bakery_shop_deliveries',{id:newUuid(),shop_id:id,quantity:qty,unit_price_riyal:price,created_by:cloud.uid,delivered_at:isoNow,delivery_date:dateNow,created_at:isoNow}))
+          $('[data-delivery-qty="'+id+'"]').value='';
+      }catch(error){alert(error.message||'تعذّر حفظ التسليم محلياً.');}
+      return;
+    }
+    const p=e.target.closest('[data-payment]');if(p){
+      const id=p.dataset.payment,amount=Number($('[data-payment-amount="'+id+'"]').value);
+      if(!Number.isSafeInteger(amount)||amount<1){alert('أدخل مبلغاً صحيحاً بالريال الكامل.');return;}
+      var paidNow=new Date(),paidIso=paidNow.toISOString(),paidDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca'}).format(paidNow);
+      try{
+        if(queueShopInsert('bakery_shop_payments',{id:newUuid(),shop_id:id,amount_riyal:amount,created_by:cloud.uid,paid_at:paidIso,payment_date:paidDate,created_at:paidIso}))
+          $('[data-payment-amount="'+id+'"]').value='';
+      }catch(error){alert(error.message||'تعذّر حفظ الدفعة محلياً.');}
+    }
   });
 
   var cur = iso(new Date());
@@ -872,7 +1167,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       ROLES.forEach(function(r){ if (!d.shifts[sx[0]][r[0]]) d.shifts[sx[0]][r[0]] = {who:'', paid:'', bread:''}; if (d.shifts[sx[0]][r[0]].bread === undefined) d.shifts[sx[0]][r[0]].bread = ''; });
     });
   }
-  function blank(){ return {loavesM:'', loavesE:'', charity:'', waste:[], charges:[], counted:'', shifts:blankShifts(), extras:[], handover:{from:'',to:'',cash:'',bread:'',confirmed:false}}; }
+  function blank(){ return {loavesM:'', loavesE:'', charity:'', charityEntries:[], waste:[], charges:[], counted:'', shifts:blankShifts(), extras:[], handover:{from:'',to:'',cash:'',bread:'',confirmed:false}}; }
   function ensureHandover(d){
     if(!d.handover || typeof d.handover!=='object') d.handover={from:'',to:'',cash:'',bread:'',confirmed:false};
     ['from','to','cash','bread'].forEach(function(k){if(d.handover[k]===undefined)d.handover[k]='';});
@@ -909,11 +1204,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var debtN = led.filter(function(e){ return e.type === 'debt'; }).reduce(function(a,e){ return a + (e.loaves || 0); }, 0);
     var repay = led.filter(function(e){ return e.type === 'pay'; }).reduce(function(a,e){ return a + e.amt; }, 0);
     var extras = Array.isArray(d.extras) ? d.extras : [];
-    var started = (d.loavesM !== undefined ? d.loavesM !== '' : d.loaves !== '') || (d.loavesE !== undefined && d.loavesE !== '') || d.charges.length > 0 || led.length > 0 || extras.length > 0 || (d.charity !== undefined && d.charity !== '') || (d.waste && d.waste.length > 0);
+    var charityEntries=Array.isArray(d.charityEntries)?d.charityEntries:[];
+    var started = (d.loavesM !== undefined ? d.loavesM !== '' : d.loaves !== '') || (d.loavesE !== undefined && d.loavesE !== '') || d.charges.length > 0 || led.length > 0 || extras.length > 0 || (d.charity !== undefined && d.charity !== '') || charityEntries.length>0 || (d.waste && d.waste.length > 0);
     var wasteBy = {burnt:0, dropped:0, left:0}, wasteN = 0;
     (d.waste || []).forEach(function(w){ wasteBy[w.reason] = (wasteBy[w.reason] || 0) + w.n; wasteN += w.n; });
     var wasteVal = wasteN * dayPrice;
-    var charity = num(d.charity), charityVal = charity * dayPrice;
+    var charity = num(d.charity) + charityEntries.reduce(function(total,entry){return total+num(entry.n);},0), charityVal = charity * dayPrice;
     var sh = d.shifts || blankShifts(), nShift = {M:nM, E:nE};
     var sellerDueById = {}, sellerGroups = {};
     var hasSellerDuration = SHIFTS.some(function(sx){
@@ -985,6 +1281,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
   function knownNames(){
     var set = {};
+    (S.workerNames||[]).forEach(function(n){if(String(n||'').trim()&&String(n).trim()!==OWNER)set[String(n).trim()]=1;});
     Object.keys(S.days).forEach(function(k){
       var d = S.days[k];
       if (d.snap && d.snap.p) Object.keys(d.snap.p).forEach(function(n){ set[n] = 1; });
@@ -1003,9 +1300,10 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function commit(){
     var d = D(), c = calc(cur);
     d.snap = {n:c.n, rev:c.rev, net:c.net, diff:c.diff, ch:c.ch, debt:c.debt, repay:c.repay, p:c.persons, closed:!!d.closed};
-    save();
+    var persisted=save();
     renderCalc();
     renderBadge();
+    return persisted;
   }
 
   /* ---------- ledger helpers ---------- */
@@ -1039,7 +1337,6 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if (breadInput) breadInput.value = e.bread;
       if(r[0]==='seller'){var duration=$('#seller-duration-'+sx[0]);if(duration)duration.value=e.duration==='full'?'full':e.duration==='half'?'half':'';}
     }); });
-    $('#charity').value = d.charity === undefined ? '' : d.charity;
     $('#loavesM').value = d.loavesM;
     $('#loavesE').value = d.loavesE;
     $('#counted').value = d.counted;
@@ -1049,7 +1346,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var d = D();
     $('#chargeList').innerHTML = d.charges.length ? d.charges.map(function(c){
       return '<div class="item"><span class="grow">' + esc(c.label) + '</span><span class="n">' + m(c.amt) + ' ريال</span>' +
-        '<button class="x" data-del-charge="' + c.id + '" aria-label="حذف">×</button></div>';
+        '</div>';
     }).join('') : '<p class="hint" style="margin:0">لا مصاريف بعد. أضف غازا أو زيتا أو أي شيء اشتريته من الخزنة.</p>';
   }
 
@@ -1060,17 +1357,32 @@ button:disabled{opacity:.56;cursor:not-allowed}
       return '<div class="item"><span class="grow"><span class="tag ' + (isDebt ? 'debt' : 'pay') + '">' + (isDebt ? 'دين' : 'استرجاع') + '</span>' + esc(e.name) +
         (isDebt ? '<small>' + m(e.loaves || 0) + ' خبزة</small>' : '') + '</span>' +
         '<span class="n ' + (isDebt ? 'neg' : 'pos') + '">' + m(e.amt) + ' ريال</span>' +
-        '<button class="x" data-del-led="' + e.id + '" aria-label="حذف">×</button></div>';
+        '</div>';
     }).join('');
     var names = balances().map(function(p){ return '<option value="' + esc(p.name) + '">'; }).join('');
     $('#names').innerHTML = names;
+  }
+
+  function charityDateTime(value){
+    var date=new Date(value);
+    return isNaN(date.getTime())?'وقت غير محدد':date.toLocaleString('ar-MA',{timeZone:'Africa/Casablanca',dateStyle:'medium',timeStyle:'short'});
+  }
+  function renderCharity(){
+    var d=D(), entries=Array.isArray(d.charityEntries)?d.charityEntries.slice():[];
+    entries.sort(function(a,b){return String(b.createdAt||'').localeCompare(String(a.createdAt||''));});
+    var rows=[];
+    if(num(d.charity)>0) rows.push('<div class="item"><span class="grow">سجل سابق — وقت الإضافة غير مسجل</span><span class="n">'+m(num(d.charity))+' خبزة</span></div>');
+    entries.forEach(function(entry){
+      rows.push('<div class="item"><span class="grow">صدقة <small>'+esc(charityDateTime(entry.createdAt))+'</small></span><span class="n">'+m(num(entry.n))+' خبزة</span></div>');
+    });
+    $('#charityList').innerHTML=rows.length?rows.join(''):'<p class="hint" style="margin:0">لا توجد صدقات مسجلة لهذا اليوم بعد.</p>';
   }
 
   function renderWaste(){
     var d = D(), rn = {}; REASONS.forEach(function(r){ rn[r[0]] = r[1]; });
     $('#wasteList').innerHTML = d.waste.map(function(w){
       return '<div class="item"><span class="grow"><span class="tag debt">' + rn[w.reason] + '</span></span>' +
-        '<span class="n">' + m(w.n) + ' خبزة</span><button class="x" data-del-waste="' + w.id + '" aria-label="حذف">×</button></div>';
+        '<span class="n">' + m(w.n) + ' خبزة</span></div>';
     }).join('');
     var tot = d.waste.reduce(function(a, w){ return a + w.n; }, 0);
     $('#wasteLine').innerHTML = tot > 0 ? 'المجموع: ' + m(tot) + ' خبزة، قيمتها ' + money(tot * (d.price || S.settings.price)) + ' تُخصم من الصافي' : '';
@@ -1117,7 +1429,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         'اليوم: يستحق ' + money(p.due) + '، أخذ ' + money(p.paid) + '' +
         '<br>بعد اليوم: <b class="' + (bal < -0.004 ? 'neg' : '') + '">' + balText(bal) + '</b></div>';
     }).join('') : '';
-    $('#wnames').innerHTML = [OWNER].concat(knownNames()).map(function(n){ return '<option value="' + esc(n) + '">'; }).join('');
+    if(!document.activeElement||!document.activeElement.matches('[data-who]'))renderWorkerNameOptions();
 
     var rows = [];
     rows.push(['+', 'مبيعات الخبز', '<small class="n">' + m(c.n) + ' × ' + m(c.price) + '</small>', c.rev, 'pos']);
@@ -1167,7 +1479,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if(x.kind==='house_cash') detail+=' · '+m(x.amount)+' ريال';
       if(x.kind==='owner_bread'||x.kind==='house_bread'||x.kind==='worker_internal') detail+=' · '+m(x.loaves)+' خبزة';
       if(x.name) detail+=' · '+esc(x.name);
-      return '<div class="item"><span class="grow">'+detail+'</span><button class="x" data-del-extra="'+x.id+'" aria-label="حذف الحركة">×</button></div>';
+      return '<div class="item"><span class="grow">'+detail+'</span></div>';
     }).join(''):'<p class="hint">لا توجد حركات مسجلة لهذا اليوم.</p>';
     var cash=c.ownerCash-c.houseCash, bread=c.ownerBreadVal+c.houseBreadVal+c.workerInternalVal;
     $('#extrasImpact').innerHTML=(cash>=0?'+ ':'− ')+m(Math.abs(cash))+' ريال نقداً · − '+m(bread)+' ريال قيمة الخبز';
@@ -1180,7 +1492,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var d=D();
     if(d.closed){alert('هذا اليوم منتهٍ. أعد فتح اليوم قبل إضافة أو تعديل الحركات.');return false;}
     d.extras.push(Object.assign({id:uid(),kind:kind,at:new Date().toISOString()},data||{}));
-    commit(); return true;
+    return commit();
   }
   $('#ownerCashType').addEventListener('click',function(e){
     var b=e.target.closest('[data-cash]');if(!b||D().closed)return;
@@ -1207,12 +1519,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var loaves=num($('#workerUseQty').value);if(loaves<=0){flag($('#workerUseQty'));return;}
     if(addExtra('worker_internal',{loaves:loaves,name:$('#workerUseName').value.trim()})){ $('#workerUseName').value='';$('#workerUseQty').value='';}
   });
-  $('#extrasList').addEventListener('click',function(e){
-    var b=e.target.closest('[data-del-extra]');if(!b)return;
-    var d=D();if(d.closed){alert('أعد فتح اليوم قبل التعديل.');return;}
-    d.extras=d.extras.filter(function(x){return x.id!==b.dataset.delExtra;});
-    commit();
-  });
+  // Cash/bread movement records are append-only; no delete handler is registered.
 
   function renderBadge(){
     var t = totalOpen(), b = $('#badge');
@@ -1228,7 +1535,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       return '<div class="item"><span class="grow"><span class="tag ' + (isDebt ? 'debt' : 'pay') + '">' + (isDebt ? 'دين' : 'استرجاع') + '</span>' + esc(fmtDate(e.date)) +
         (isDebt ? '<small>' + m(e.loaves || 0) + ' خبزة</small>' : '') + '</span>' +
         '<span class="n ' + (isDebt ? 'neg' : 'pos') + '">' + m(e.amt) + ' ريال</span>' +
-        (locked ? '' : '<button class="x" data-del-led="' + e.id + '" aria-label="حذف">×') + '</div>';
+        '</div>';
     }).join('');
     var open = p.bal > 0.004, dayClosed = !!(S.days[cur] && S.days[cur].closed);
     return '<div class="card person" data-name="' + esc(p.name) + '"><div class="ph"><b>' + esc(p.name) + '</b>' +
@@ -1272,17 +1579,29 @@ button:disabled{opacity:.56;cursor:not-allowed}
       return '<div class="hrow"><button class="open" data-open="' + k + '"><span>' + esc(fmtDate(k)) +
         '<small>' + m(sn.n) + ' خبزة' + (sn.diff !== null && sn.diff !== undefined && Math.abs(sn.diff) >= 0.005 ? ' · فرق ' + (sn.diff > 0 ? '+' : '−') + m(Math.abs(sn.diff)) : '') + (sn.closed ? ' · ✓ منتهٍ' : ' · مفتوح') + '</small>'+handoverLabel+'</span>' +
         '<b class="' + (sn.net < 0 ? 'neg' : '') + '">' + money(sn.net) + '</b></button>' +
-        '<button class="x" style="width:auto; padding:0 10px; font-size:13px" data-del-day="' + k + '" aria-label="حذف اليوم">حذف</button></div>';
+        '</div>';
     }).join('');
     $('#t-hist').innerHTML = html;
   }
 
+  function updateBackupReminder(){
+    var el=$('#backupReminder'); if(!el || cloud.role!=='owner') return;
+    var last=0;
+    try{last=Number(localStorage.getItem('kawthar_last_export_at')||0);}catch(e){}
+    if(!last){el.textContent='حان وقت تنزيل تصدير البيانات؛ لم تُسجّل عملية تنزيل على هذا الجهاز بعد. التصدير الحالي لا يوفّر استعادة كاملة مجرّبة.';return;}
+    var elapsed=Date.now()-last,remaining=72*60*60*1000-elapsed;
+    if(remaining<=0){el.textContent='حان موعد تنزيل تصدير البيانات — مرّت 3 أيام أو أكثر منذ آخر تنزيل على هذا الجهاز. التصدير الحالي لا يوفّر استعادة كاملة مجرّبة.';return;}
+    var hours=Math.ceil(remaining/3600000);
+    el.textContent='موعد التذكير التالي بعد نحو '+hours+' ساعة. آخر تنزيل: '+new Date(last).toLocaleString('ar-MA')+'.';
+  }
   function renderSettings(){
     $$('[data-k]').forEach(function(i){ i.value = S.settings[i.dataset.k]; });
+    updateBackupReminder();
   }
 
   /* ---------- tabs ---------- */
   function setTab(t){
+    if (cloud.role === 'seller' && !['day','debts'].includes(t)) t = 'day';
     tab = t;
     $$('.tabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === t); });
     ['day','debts','hist','shops','set'].forEach(function(k){ $('#t-' + k).hidden = (k !== t); });
@@ -1303,7 +1622,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
 
   function refreshDay(){
     wreason=''; $('#wReason').querySelectorAll('input').forEach(function(input){input.checked=false;});
-    fillInputs(); renderCharges(); renderWaste(); renderDList(); renderDPreview(); renderCalc();
+    fillInputs(); renderCharges(); renderCharity(); renderWaste(); renderDList(); renderDPreview(); renderCalc();
   }
 
   /* ---------- events ---------- */
@@ -1311,6 +1630,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
 
   $('#date').addEventListener('change', function(e){
     if (!e.target.value) return;
+    if (cloud.role === 'seller'){
+      e.target.value = new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca'}).format(new Date());
+      cur = e.target.value;
+      refreshDay();
+      return;
+    }
     cur = e.target.value; refreshDay();
     if (tab !== 'day') setTab('day');
   });
@@ -1330,17 +1655,14 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var label = $('#cLabel').value.trim(), amt = num($('#cAmt').value);
     if (!label || amt <= 0){ flag(label ? $('#cAmt') : $('#cLabel')); return; }
     D().charges.push({id:uid(), label:label, amt:amt});
-    $('#cLabel').value = ''; $('#cAmt').value = '';
-    renderCharges(); commit(); $('#cLabel').focus();
+    var persisted=commit();renderCharges();
+    if(persisted){$('#cLabel').value='';$('#cAmt').value='';$('#cLabel').focus();}
   }
   $('#cAdd').addEventListener('click', addCharge);
+  $('#saveCharges').addEventListener('click',function(){saveSectionNow(this,$('#chargesSaveStatus'),'تم حفظ المصاريف');});
   $('#cAmt').addEventListener('keydown', function(e){ if (e.key === 'Enter') addCharge(); });
 
-  $('#chargeList').addEventListener('click', function(e){
-    var b = e.target.closest('[data-del-charge]'); if (!b) return;
-    var d = D(); d.charges = d.charges.filter(function(c){ return c.id !== b.dataset.delCharge; });
-    renderCharges(); commit();
-  });
+  // Operational and financial records are append-only: no delete action is exposed.
 
   $('#dType').addEventListener('click', function(e){
     var b = e.target.closest('[data-t]'); if (!b) return;
@@ -1357,27 +1679,15 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if (v <= 0){ flag($('#dVal')); return; }
     if (dtype === 'debt') S.ledger.push({id:uid(), date:cur, name:name, type:'debt', loaves:v, amt:v * (D().price || S.settings.price)});
     else S.ledger.push({id:uid(), date:cur, name:name, type:'pay', amt:v});
-    $('#dName').value = ''; $('#dVal').value = '';
-    renderDList(); renderDPreview(); commit();
+    var persisted=commit();renderDList();renderDPreview();
+    if(persisted){$('#dName').value='';$('#dVal').value='';}
   }
   $('#dAdd').addEventListener('click', addEntry);
   $('#dVal').addEventListener('keydown', function(e){ if (e.key === 'Enter') addEntry(); });
 
-  function delEntry(id){
-    var entry=S.ledger.find(function(e){return e.id===id;});
-    if(!entry)return;
-    if(S.days[entry.date] && S.days[entry.date].closed){alert('لا يمكن حذف حركة مرتبطة بيوم مغلق. أعد فتح اليوم أولا.');return;}
-    S.ledger = S.ledger.filter(function(e){ return e.id !== id; });
-    renderDList(); commit();
-    if (tab === 'debts') renderDebts();
-  }
-  $('#dList').addEventListener('click', function(e){
-    var b = e.target.closest('[data-del-led]'); if (b) delEntry(b.dataset.delLed);
-  });
-
+  // Debt and repayment ledger entries are append-only; never delete posted entries.
+  $('#dList').addEventListener('click', function(e){});
   $('#t-debts').addEventListener('click', function(e){
-    var del = e.target.closest('[data-del-led]');
-    if (del){ delEntry(del.dataset.delLed); return; }
     var r = e.target.closest('[data-repay]');
     if (r){
       var card = r.closest('.person'), name = card.dataset.name;
@@ -1395,18 +1705,10 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var o = e.target.closest('[data-open]');
     if (o){ cur = o.dataset.open; refreshDay(); setTab('day'); return; }
     var d = e.target.closest('[data-del-day]');
-    if (d){
-      armed(d, function(){
-        var k = d.dataset.delDay;
-        delete S.days[k];
-        S.ledger = S.ledger.filter(function(x){ return x.date !== k; });
-        save(); if (k === cur) refreshDay();
-        renderBadge(); renderHist();
-      });
-    }
+    if (d){ e.preventDefault(); setSync('حذف السجلات غير مسموح؛ تُحفظ التصحيحات كسجلات إضافية.'); }
   });
 
-  $('[data-k]').forEach(function(i){
+  $$('[data-k]').forEach(function(i){
     var key=i.dataset.k;
     var persist=function(){
       var value=num(i.value);
@@ -1446,7 +1748,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         return all;
       }
       const [state,shops,deliveries,payments]=await Promise.all([
-        sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).single(),
+        sb.rpc('get_bakery_app_state'),
         readAllRows('bakery_shops','*','created_at'),
         readAllRows('bakery_shop_deliveries','id,shop_id,quantity,unit_price_riyal,delivered_at,delivery_date,note,created_by,created_at','created_at'),
         readAllRows('bakery_shop_payments','id,shop_id,amount_riyal,paid_at,payment_date,note,created_by,created_at','created_at')
@@ -1472,27 +1774,13 @@ button:disabled{opacity:.56;cursor:not-allowed}
       a.href=url;a.download='kawthar-bakery-backup-'+new Date().toISOString().slice(0,10)+'.json';
       document.body.appendChild(a);a.click();a.remove();
       setTimeout(function(){URL.revokeObjectURL(url);},1000);
+      try{localStorage.setItem('kawthar_last_export_at',String(Date.now()));}catch(e){}
+      updateBackupReminder();
       msg.textContent='تم تنزيل تصدير البيانات: بيانات التشغيل '+Object.keys(backup.appState.days||{}).length+' أيام، و'+backup.shops.length+' محلات، و'+backup.deliveries.length+' تسليمات، و'+backup.payments.length+' دفعات.';
     }catch(error){
       msg.textContent=(error&&error.message)||'تعذّر إنشاء النسخة الكاملة. لم يتم تنزيل ملف.';
     }finally{btn.disabled=false;btn.textContent='تنزيل تصدير البيانات';}
   });
-  $('#bLoad').addEventListener('click', function(){
-    var btn = $('#bLoad');
-    if (!btn.dataset.armed) $('#bMsg').textContent = 'تحذير: التأكيد سيستبدل بيانات التشغيل المشتركة الحالية، وقد يرسل البيانات المستوردة إلى السحابة.';
-    armed(btn, function(){
-      try {
-        var o = JSON.parse($('#backup').value);
-        if (!o || typeof o !== 'object' || !o.days || !Array.isArray(o.ledger)) throw new Error('bad');
-        S = { settings:Object.assign({}, DEF.settings, o.settings), days:o.days, ledger:o.ledger };
-        save(); refreshDay(); renderBadge(); renderSettings();
-        $('#bMsg').textContent = 'تم استرجاع بيانات التشغيل الجزئية القديمة؛ لم تُمس بيانات المحلات أو التسليمات أو الدفعات.';
-      } catch(e){
-        $('#bMsg').textContent = 'النص غير صالح. الصق النسخة الاحتياطية كاملة.';
-      }
-    }, 'تأكيد الاستبدال؟');
-  });
-
   /* ---------- workers ---------- */
   $('#workers').innerHTML = SHIFTS.map(function(sx){
     return '<div class="shift"><div class="shh"><b>' + sx[1] + '</b><span class="hint" style="margin:0" id="sl-' + sx[0] + '"></span></div>' +
@@ -1507,9 +1795,22 @@ button:disabled{opacity:.56;cursor:not-allowed}
           (r[0] === 'seller' ? '<div class="seller-duration"><label for="seller-duration-' + sx[0] + '">مدة عمل البائع</label><select id="seller-duration-' + sx[0] + '" data-seller-duration="' + id + '" aria-label="مدة عمل البائع ' + sx[1] + '"><option value="">اختر مدة العمل</option><option value="half">نصف يوم</option><option value="full">يوم كامل</option></select></div>' : '');
       }).join('') + '</div>';
   }).join('') + '<datalist id="wnames"></datalist><div id="people"></div>';
+  function renderWorkerNameOptions(){
+    var list=$('#wnames');if(!list)return;
+    list.innerHTML=[OWNER].concat(knownNames()).map(function(n){return '<option value="'+esc(n)+'">';}).join('');
+  }
+  function rememberWorkerName(value){
+    var name=String(value||'').trim();
+    if(!name||name===OWNER)return;
+    if(!Array.isArray(S.workerNames))S.workerNames=[];
+    if(S.workerNames.some(function(n){return String(n).trim().toLocaleLowerCase()===name.toLocaleLowerCase();}))return;
+    S.workerNames.push(name);save();
+  }
   function shiftEntry(id){ var a = id.split('-'); var d = D(); return d.shifts[a[0]][a[1]]; }
   $$('[data-who]').forEach(function(i){
     i.addEventListener('input', function(){ shiftEntry(i.dataset.who).who = i.value; commit(); });
+    i.addEventListener('change',function(){rememberWorkerName(i.value);});
+    i.addEventListener('blur',renderWorkerNameOptions);
   });
   $$('[data-seller-duration]').forEach(function(i){
     i.addEventListener('change',function(){shiftEntry(i.dataset.sellerDuration).duration=i.value==='full'?'full':i.value==='half'?'half':'';commit();});
@@ -1564,10 +1865,21 @@ button:disabled{opacity:.56;cursor:not-allowed}
     h.from=me;h.to=to;h.cash=cash;h.bread=bread;h.status='pending';h.confirmed=false;h.requestedAt=new Date().toISOString();h.requestedBy=cloud.uid||null;
     commit();renderHandover();
   });
-  $('#charity').addEventListener('input', function(e){ D().charity = e.target.value; commit(); });
+  function addCharity(){
+    var input=$('#charityAmount'), quantity=num(input.value), day=D();
+    if(day.closed){alert('هذا اليوم منتهٍ. أعد فتح اليوم قبل إضافة صدقة.');return;}
+    if(!Number.isSafeInteger(quantity)||quantity<=0){flag(input);return;}
+    day.charityEntries.push({id:uid(),n:quantity,createdAt:new Date().toISOString(),createdBy:cloud.uid||null});
+    var persisted=commit();
+    renderCharity();
+    if(persisted)input.value='';
+  }
+  $('#charityAdd').addEventListener('click',addCharity);
+  $('#charityAmount').addEventListener('keydown',function(e){if(e.key==='Enter')addCharity();});
   $$('[data-pay]').forEach(function(i){
     i.addEventListener('input', function(){ shiftEntry(i.dataset.pay).paid = i.value; commit(); });
   });
+  $('#saveWages').addEventListener('click',function(){saveSectionNow(this,$('#wagesSaveStatus'),'تم حفظ الأجور');});
 
   /* ---------- waste ---------- */
   $('#wReason').addEventListener('change',function(e){
@@ -1578,22 +1890,19 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if (!wreason){ var g = $('#wReason'); g.classList.add('bad'); setTimeout(function(){ g.classList.remove('bad'); }, 1800); return; }
     if (n <= 0){ flag($('#wVal')); return; }
     D().waste.push({id:uid(), n:n, reason:wreason});
-    $('#wVal').value = ''; wreason=''; $('#wReason').querySelectorAll('input').forEach(function(input){input.checked=false;}); renderWaste(); commit();
+    var persisted=commit();renderWaste();
+    if(persisted){$('#wVal').value='';wreason='';$('#wReason').querySelectorAll('input').forEach(function(input){input.checked=false;});}
   }
   $('#wAdd').addEventListener('click', addWaste);
   $('#wVal').addEventListener('keydown', function(e){ if (e.key === 'Enter') addWaste(); });
-  $('#wasteList').addEventListener('click', function(e){
-    var b = e.target.closest('[data-del-waste]'); if (!b) return;
-    var d = D(); d.waste = d.waste.filter(function(w){ return w.id !== b.dataset.delWaste; });
-    renderWaste(); commit();
-  });
+  // Cancelled bread records remain in history; corrections are recorded separately.
 
   /* ---------- close day ---------- */
   function showOk(t){
     var b = $('#ok'); b.hidden = false; b.textContent = t;
     clearTimeout(showOk.t); showOk.t = setTimeout(function(){ b.hidden = true; }, 7000);
   }
-  $('#closeBtn').addEventListener('click', function(){
+  $('#closeBtn').addEventListener('click', async function(){
     var d = D(), btn = this, msg = $('#closeMsg'); msg.textContent = '';
     if (d.closed){ d.closed = false; delete d.closedAt; commit(); return; }
     var c = calc(cur), el;
@@ -1606,12 +1915,22 @@ button:disabled{opacity:.56;cursor:not-allowed}
     else if (missingSellerDuration){ msg.textContent = 'حدد هل عمل البائع '+missingSellerDuration[1]+' نصف يوم أم يوماً كاملاً.'; el = $('#seller-duration-'+missingSellerDuration[0]); }
     else if (ensureHandover(d).status!=='accepted'){ msg.textContent = 'لا يمكن إنهاء اليوم قبل موافقة العامل المستلِم من حسابه على تسليم الخزنة والخبز.'; el = $('#handoverTo'); }
     if (el){ el.scrollIntoView({block:'center'}); flag(el); return; }
-    armed(btn, function(){
-      var done = cur;
+    armed(btn, async function(){
+      var done = cur, previousLabel = btn.textContent;
+      btn.disabled = true; btn.textContent = 'جارٍ تأكيد حفظ إنهاء اليوم…';
       d.closed = true; d.closedAt = Date.now(); commit();
-      var nx = new Date(cur + 'T00:00:00'); nx.setDate(nx.getDate() + 1);
-      cur = iso(nx); refreshDay(); setTab('day');
-      showOk('✓ تم إنهاء ' + fmtDate(done) + ' وحفظه في السجل. أنت الآن في ' + fmtDate(cur) + '.');
+      try{
+        if (!cloud.ok) throw new Error('لا يوجد اتصال بالحساب المشترك؛ لم يتم تأكيد إنهاء اليوم. تحقق من الاتصال ثم أعد المحاولة.');
+        await flushBeforeSignOut();
+        var nx = new Date(done + 'T00:00:00'); nx.setDate(nx.getDate() + 1);
+        cur = iso(nx); refreshDay(); setTab('day');
+        showOk('✓ تم تأكيد حفظ إنهاء ' + fmtDate(done) + ' في الحساب المشترك. أنت الآن في ' + fmtDate(cur) + '.');
+      }catch(error){
+        d.closed = false; delete d.closedAt; commit();
+        msg.textContent = (error && error.message) || 'تعذّر تأكيد الحفظ؛ لم يتم إنهاء اليوم. أعد المحاولة بعد التحقق من الاتصال.';
+      }finally{
+        btn.disabled = false; btn.textContent = previousLabel;
+      }
     }, 'اضغط مرة أخرى لتأكيد الإنهاء');
   });
 
