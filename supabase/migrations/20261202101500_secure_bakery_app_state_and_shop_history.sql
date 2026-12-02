@@ -43,11 +43,35 @@ BEGIN
   IF EXISTS (
     SELECT 1
     FROM jsonb_array_elements(COALESCE(p_new, '[]'::jsonb)) AS item(value)
+    WHERE NOT (item.value ? 'id') OR COALESCE(item.value->>'id','')=''
+  ) THEN
+    RAISE EXCEPTION 'every append-only record requires a stable id: %', p_label USING ERRCODE='22023';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(p_new, '[]'::jsonb)) AS item(value)
     WHERE item.value ? 'id'
     GROUP BY item.value->>'id'
     HAVING count(*) > 1
   ) THEN
     RAISE EXCEPTION 'duplicate record id in %', p_label USING ERRCODE='23505';
+  END IF;
+
+  IF p_label LIKE '%charityEntries' THEN
+    FOR v_item IN
+      SELECT item.value
+      FROM jsonb_array_elements(COALESCE(p_new, '[]'::jsonb)) AS item(value)
+      WHERE NOT (COALESCE(p_old,'[]'::jsonb) @> jsonb_build_array(item.value))
+    LOOP
+      IF COALESCE(v_item->>'createdAt','')='' OR COALESCE(v_item->>'n','')='' THEN
+        RAISE EXCEPTION 'each charity entry requires an amount and creation timestamp' USING ERRCODE='22023';
+      END IF;
+      IF (v_item->>'n')::numeric<=0 OR trunc((v_item->>'n')::numeric)<>(v_item->>'n')::numeric THEN
+        RAISE EXCEPTION 'charity bread quantity must be a positive whole number' USING ERRCODE='22023';
+      END IF;
+      PERFORM (v_item->>'createdAt')::timestamptz;
+    END LOOP;
   END IF;
 
   FOR v_item IN
@@ -246,7 +270,7 @@ BEGIN
           v_day_key||'.'||v_field
         );
       END LOOP;
-      IF COALESCE(v_old_day->'charity','null'::jsonb) IS DISTINCT FROM COALESCE(v_new_day->'charity','null'::jsonb) THEN
+      IF COALESCE(v_old_day->'charity','""'::jsonb) IS DISTINCT FROM COALESCE(v_new_day->'charity','""'::jsonb) THEN
         RAISE EXCEPTION 'legacy charity totals are immutable; add a new dated charity entry' USING ERRCODE='55000';
       END IF;
     END LOOP;
@@ -381,10 +405,10 @@ ALTER TABLE public.bakery_shops ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bakery_shop_deliveries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bakery_shop_payments ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON TABLE public.bakery_app_state FROM anon,authenticated;
-REVOKE ALL ON TABLE public.bakery_shops FROM anon,authenticated;
-REVOKE ALL ON TABLE public.bakery_shop_deliveries FROM anon,authenticated;
-REVOKE ALL ON TABLE public.bakery_shop_payments FROM anon,authenticated;
+REVOKE ALL ON TABLE public.bakery_app_state FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON TABLE public.bakery_shops FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON TABLE public.bakery_shop_deliveries FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON TABLE public.bakery_shop_payments FROM PUBLIC,anon,authenticated;
 
 GRANT SELECT,INSERT,UPDATE ON TABLE public.bakery_shops TO authenticated;
 GRANT SELECT,INSERT ON TABLE public.bakery_shop_deliveries TO authenticated;
