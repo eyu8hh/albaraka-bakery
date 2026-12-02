@@ -32,6 +32,12 @@ BEGIN
   SELECT count(*) INTO v_backup_count FROM private.bakery_predeploy_backup_20261202;
   IF v_backup_count<>1 THEN RAISE EXCEPTION 'pre-deployment snapshot must contain exactly one row'; END IF;
   IF NOT EXISTS (
+    SELECT 1 FROM pg_index i
+    JOIN pg_class c ON c.oid=i.indrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='private' AND c.relname='bakery_predeploy_backup_20261202' AND i.indisprimary
+  ) THEN RAISE EXCEPTION 'pre-deployment snapshot must have a primary key'; END IF;
+  IF NOT EXISTS (
     SELECT 1 FROM private.bakery_predeploy_backup_20261202
     WHERE app_state->>'id'='1' AND jsonb_typeof(shops)='array'
       AND jsonb_typeof(deliveries)='array' AND jsonb_typeof(payments)='array'
