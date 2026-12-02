@@ -1508,7 +1508,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     $('#workerUseList').innerHTML=movementRows(['worker_internal']);
     var locked=!!d.closed;
     ['ownerCashAmount','ownerBreadQty','houseBreadQty','houseCashAmount','workerUseName','workerUseQty','ownerCashAdd','ownerBreadAdd','houseBreadAdd','houseCashAdd','workerUseAdd'].forEach(function(id){var el=$('#'+id);if(el)el.disabled=locked;});
-    $('#ownerCashType button').forEach(function(b){b.disabled=locked;});
+    document.querySelectorAll('#ownerCashType button').forEach(function(b){b.disabled=locked;});
   }
   function correctExtra(id){
     var d=D(), original=(d.extras||[]).find(function(x){return x.id===id;});
