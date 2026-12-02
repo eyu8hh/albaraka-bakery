@@ -14,6 +14,8 @@ SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000002","app_metad
 
 DO $backup$
 DECLARE
+  wrapper_secdef integer;
+  private_secdef integer;
   snapshot jsonb;
   bad jsonb;
   digest_value text;
@@ -23,6 +25,17 @@ DECLARE
   n integer;
   revision_index integer;
 BEGIN
+  SELECT count(*) INTO wrapper_secdef FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+  WHERE n.nspname='public' AND p.proname IN ('export_bakery_backup','restore_bakery_backup','get_bakery_restore_checkpoint') AND p.prosecdef;
+  SELECT count(*) INTO private_secdef FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+  WHERE n.nspname='private' AND p.proname IN ('export_bakery_backup','restore_bakery_backup','get_bakery_restore_checkpoint') AND p.prosecdef;
+  IF wrapper_secdef<>0 OR private_secdef<>3 THEN RAISE EXCEPTION 'RPC wrapper/private security mode mismatch'; END IF;
+  IF NOT has_function_privilege('authenticated','private.export_bakery_backup()','EXECUTE')
+     OR NOT has_function_privilege('authenticated','private.restore_bakery_backup(jsonb)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','private.get_bakery_restore_checkpoint(uuid)','EXECUTE')
+     OR has_function_privilege('anon','private.export_bakery_backup()','EXECUTE') THEN
+    RAISE EXCEPTION 'Private backup function grants are not restricted correctly';
+  END IF;
   snapshot:=public.export_bakery_backup();
   SELECT (entry.ordinality-1)::integer INTO revision_index
   FROM jsonb_array_elements(snapshot->'data'->'deliveries') WITH ORDINALITY AS entry(value,ordinality)
