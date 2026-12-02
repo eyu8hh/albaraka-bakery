@@ -266,7 +266,7 @@ test('financial deletions are recorded locally before mutation and filtered from
   assert.match(html, /تم تثبيت الحذف؛ جارٍ تأكيده في الحساب المشترك/);
 });
 test('backup restore migration serializes every write path and retains a pre-restore checkpoint', () => {
-  const migration=fs.readFileSync(path.join(__dirname,'..','supabase','migrations','20261202160000_safe_full_backup_restore.sql'),'utf8');
+  const migration=fs.readFileSync(path.join(__dirname,'..','supabase','migrations','20261202152221_safe_full_backup_restore.sql'),'utf8');
   assert.match(migration,/private\.bakery_restore_gate/);
   assert.match(migration,/FOR SHARE/);
   assert.match(migration,/FOR UPDATE/);
