@@ -423,11 +423,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
   <!-- الإعدادات -->
   <section id="t-set" hidden>
     <div class="card">
-      <h2>الأسعار والنسب</h2>
+      <h2>الأسعار وأجور الخبزة</h2>
       <div class="field"><label for="s-price">ثمن الخبزة للبيع المباشر (بالريال المغربي)</label><input id="s-price" data-k="price" type="text" inputmode="decimal"></div><p class="hint">يُثبَّت سعر البيع المباشر لكل يوم عند بدء تسجيله؛ وأي تغيير يسري على أيام التشغيل الجديدة فقط.</p>
       <div class="field"><label for="s-shop-price">ثمن الخبزة للمحلات (بالريال المغربي)</label><input id="s-shop-price" data-k="shopPrice" type="text" inputmode="decimal"></div><p class="hint">يُثبَّت سعر المحل في كل عملية تسليم؛ وأي تغيير يسري على عمليات التسليم الجديدة فقط.</p>
-      <div class="field"><label for="s-dough">نسبة عامل العجين (%)</label><input id="s-dough" data-k="dough" type="text" inputmode="decimal"></div>
-      <div class="field"><label for="s-cook">نسبة الطاهي (%)</label><input id="s-cook" data-k="cook" type="text" inputmode="decimal"></div>
+      <div class="field"><label for="s-dough">أجر العجّان عن كل خبزة (ريال)</label><input id="s-dough" data-k="doughPerLoaf" type="text" inputmode="numeric"></div>
+      <div class="field"><label for="s-cook">أجر الطاهي عن كل خبزة (ريال)</label><input id="s-cook" data-k="cookPerLoaf" type="text" inputmode="numeric"></div>
+      <p class="hint">يُحسب أجر كل عامل بضرب عدد خبز الصباح والمساء في سعره المحدد لكل خبزة. تغيير السعر يسري على اليوم المفتوح والأيام الجديدة، وتُحفظ أسعار الأيام المنتهية كما كانت.</p>
       <div class="field"><label for="s-seller">أجر البائع في اليوم الكامل (بالريال المغربي)</label><input id="s-seller" data-k="seller" type="text" inputmode="decimal"></div>
       <div class="field"><label for="s-float">المبلغ الافتراضي للخزنة عند بدء يوم جديد (بالريال المغربي)</label><input id="s-float" data-k="float" type="text" inputmode="decimal"></div>
     </div>
@@ -472,7 +473,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
 (function(){
   var KEY = 'bakery_v1';
   var BASE_KEY = KEY + '_cloud_base';
-  var DEF = { settings:{price:40, shopPrice:34, dough:10, cook:10, seller:1000, float:8200, openingBalanceInitialized:false}, days:{}, ledger:[], workerNames:[] };
+  var compensationMigrationNeeded=false;
+  var DEF = { settings:{price:40, shopPrice:34, dough:10, cook:10, doughPerLoaf:5, cookPerLoaf:5, compensationModel:"per-loaf-v1", seller:1000, float:8200, openingBalanceInitialized:false}, days:{}, ledger:[], workerNames:[] };
   function asList(value){
     if(Array.isArray(value)) return value;
     if(value && typeof value==='object'){
@@ -483,6 +485,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
   function normalizeState(value){
     var src=value&&typeof value==='object'?value:{};
+    var migrateLegacyCompensation=!(src.settings&&src.settings.compensationModel==='per-loaf-v1');
     var out={
       settings:Object.assign({},DEF.settings,src.settings&&typeof src.settings==='object'?src.settings:{}),
       days:src.days&&typeof src.days==='object'?src.days:{},
@@ -498,6 +501,19 @@ button:disabled{opacity:.56;cursor:not-allowed}
       d.charityEntries=asList(d.charityEntries);
       if(!d.shifts||typeof d.shifts!=='object'||Array.isArray(d.shifts)) d.shifts={};
     });
+    if(migrateLegacyCompensation){
+      compensationMigrationNeeded=true;
+      Object.keys(out.days).forEach(function(date){
+        var day=out.days[date];
+        if(day&&day.closed){
+          var dayPrice=Number(day.price||out.settings.price||40);
+          day.compensationRates={dough:dayPrice*num(out.settings.dough)/100,cook:dayPrice*num(out.settings.cook)/100};
+        }
+      });
+      out.settings.doughPerLoaf=5;
+      out.settings.cookPerLoaf=5;
+      out.settings.compensationModel='per-loaf-v1';
+    }
     return out;
   }
   var CHIPS = ['غاز','زيت','دقيق','خميرة','ملح','الورق'];
@@ -823,7 +839,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       delete days[today].snap;
     }
     return normalizeState({
-      settings:{price:source.settings.price,dough:source.settings.dough,cook:source.settings.cook,seller:source.settings.seller,float:source.settings.float,openingBalanceInitialized:source.settings.openingBalanceInitialized},
+      settings:{price:source.settings.price,dough:source.settings.dough,cook:source.settings.cook,doughPerLoaf:source.settings.doughPerLoaf,cookPerLoaf:source.settings.cookPerLoaf,compensationModel:source.settings.compensationModel,seller:source.settings.seller,float:source.settings.float,openingBalanceInitialized:source.settings.openingBalanceInitialized},
       days:days,
       ledger:source.ledger,
       workerNames:source.workerNames
@@ -874,6 +890,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if(!cachedBase||!sameState(S,cloud.base)){cloud.revision++;cloud.syncedRevision=0;}
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
       setSync('وضع دون اتصال: بيانات هذا الهاتف محفوظة محلياً، وستُزامن تلقائياً عند عودة الإنترنت.');
+    }
+    if(compensationMigrationNeeded&&navigator.onLine){
+      compensationMigrationNeeded=false;
+      cloud.revision++;
+      scheduleFlush(250);
     }
     // The daily view contains optional/dynamically rendered cells. A missing cell must
     // never prevent an otherwise valid authenticated session from opening.
@@ -1258,7 +1279,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         var skippedFullDayEveningSeller = rk === 'seller' && sk === 'E' && sh.M && sh.M.seller && sh.M.seller.duration === 'full';
         if (!owner && !skippedFullDayEveningSeller){
           if (rk === 'seller') due = started ? (sellerDueById[sk+'-seller'] || 0) : 0;
-          else due = nShift[sk] * dayPrice * (rk === 'dough' ? s.dough : s.cook) / 100;
+          else { var rate=(d.compensationRates&&Number.isFinite(Number(d.compensationRates[rk])))?Number(d.compensationRates[rk]):Number(rk==='dough'?s.doughPerLoaf:s.cookPerLoaf); due=nShift[sk]*rate; }
           bn = num(e.bread); bv = bn * dayPrice;
           cash = (e.paid === '' || e.paid === undefined) ? 0 : num(e.paid);
         }
@@ -1763,6 +1784,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
         alert('يجب أن يكون السعر رقماً صحيحاً موجباً بالريال، دون كسور.');
         return;
       }
+      if((key==='doughPerLoaf'||key==='cookPerLoaf')&&(!Number.isSafeInteger(value)||value<0)){
+        i.value=S.settings[key];
+        alert('يجب أن يكون الأجر رقماً صحيحاً غير سالب بالريال لكل خبزة.');
+        return;
+      }
       if(key==='price' && value!==Number(S.settings.price)){
         var previousPrice=Number(S.settings.price);
         Object.keys(S.days).forEach(function(date){
@@ -1773,7 +1799,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       S.settings[key]=value;
       save(); renderCalc();
     };
-    i.addEventListener((key==='price'||key==='shopPrice')?'change':'input',persist);
+    i.addEventListener((key==='price'||key==='shopPrice'||key==='doughPerLoaf'||key==='cookPerLoaf')?'change':'input',persist);
   });
 
   $('#bShow').addEventListener('click', async function(){
@@ -1996,6 +2022,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     armed(btn, async function(){
       var done = cur, previousLabel = btn.textContent;
       btn.disabled = true; btn.textContent = 'جارٍ تأكيد حفظ إنهاء اليوم…';
+      if(!d.compensationRates)d.compensationRates={dough:Number(S.settings.doughPerLoaf),cook:Number(S.settings.cookPerLoaf)};
       d.closed = true; d.closedAt = Date.now(); commit();
       try{
         if (!cloud.ok) throw new Error('لا يوجد اتصال بالحساب المشترك؛ لم يتم تأكيد إنهاء اليوم. تحقق من الاتصال ثم أعد المحاولة.');

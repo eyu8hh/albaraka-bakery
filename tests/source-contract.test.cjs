@@ -37,6 +37,24 @@ test('configured direct and shop bread prices reject fractional or non-positive 
   assert.match(html, /\(key==='price'\|\|key==='shopPrice'\)&&\(!Number\.isSafeInteger\(value\)\|\|value<1\)/);
 });
 
+test('dough and cook wages are editable fixed whole-rial rates per produced loaf', () => {
+  assert.match(html, /doughPerLoaf:5, cookPerLoaf:5/);
+  assert.match(html, /data-k="doughPerLoaf"/);
+  assert.match(html, /data-k="cookPerLoaf"/);
+  assert.match(html, /أجر العجّان عن كل خبزة/);
+  assert.match(html, /أجر الطاهي عن كل خبزة/);
+  assert.match(html, /due=nShift\[sk\]\*rate/);
+  assert.match(html, /Number\.isSafeInteger\(value\)\|\|value<0/);
+  assert.doesNotMatch(html, /nShift\[sk\] \* dayPrice \* \(rk === 'dough' \? s\.dough : s\.cook\) \/ 100/);
+});
+
+test('legacy closed days retain their previous effective wage rate and new days snapshot rates at close', () => {
+  assert.match(html, /day\.compensationRates=\{dough:dayPrice\*num\(out\.settings\.dough\)\/100,cook:dayPrice\*num\(out\.settings\.cook\)\/100\}/);
+  assert.match(html, /if\(!d\.compensationRates\)d\.compensationRates=\{dough:Number\(S\.settings\.doughPerLoaf\),cook:Number\(S\.settings\.cookPerLoaf\)\}/);
+  assert.match(html, /doughPerLoaf:source\.settings\.doughPerLoaf,cookPerLoaf:source\.settings\.cookPerLoaf/);
+  assert.match(html, /compensationMigrationNeeded&&navigator\.onLine/);
+});
+
 test('shop delivery quantity must be a positive integer before insert', () => {
   assert.match(html, /if\(!Number\.isInteger\(qty\)\|\|qty<1\)/);
 });
@@ -115,7 +133,7 @@ test('new operating days snapshot the configured direct-sale bread price', () =>
 });
 
 test('first-day opening cash is 8200 rial and next-day carry is separate from today opening cash', () => {
-  assert.match(html, /settings:\{price:40, shopPrice:34, dough:10, cook:10, seller:1000, float:8200, openingBalanceInitialized:false\}/);
+  assert.match(html, /settings:\{price:40, shopPrice:34, dough:10, cook:10, doughPerLoaf:5, cookPerLoaf:5, compensationModel:"per-loaf-v1", seller:1000, float:8200, openingBalanceInitialized:false\}/);
   assert.match(html, /if \(!S\.settings\.openingBalanceInitialized\)/);
   assert.match(html, /if\(!hasEarlierOperatingDay\)S\.days\[cur\]\.float=8200/);
   assert.match(html, /S\.settings\.openingBalanceInitialized=true;\s*save\(\);/);
