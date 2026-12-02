@@ -472,7 +472,7 @@ END $$;
 -- Seller B registers first in the morning, becomes the only active worker,
 -- decides half-day at midday, and requests a complete cash/bread handover.
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000012","app_metadata":{"bakery_role":"seller"}}';
-DO $$
+DO $sellerhalf$
 DECLARE request_id uuid; n integer; today date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
 BEGIN
   INSERT INTO bakery_next.attendance(business_date,worker_id) VALUES(today,auth.uid());
@@ -487,7 +487,7 @@ BEGIN
   WHERE business_date=today AND worker_id=auth.uid();
   IF n<>500 THEN RAISE EXCEPTION 'Half-day wage must be server-derived as 500'; END IF;
 
-END $;
+END $sellerhalf$;
 
 -- Seed the measured midday balances through the privileged fixture role. The
 -- handover request policy below requires exact equality with these server-side values.
@@ -499,7 +499,7 @@ WHERE business_date=(now() AT TIME ZONE 'Africa/Casablanca')::date
   AND current_worker_id='00000000-0000-4000-8000-000000000012';
 SET ROLE authenticated;
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000012","app_metadata":{"bakery_role":"seller"}}';
-DO $
+DO $handover$
 DECLARE request_id uuid; today date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
 BEGIN
   BEGIN
@@ -516,7 +516,7 @@ BEGIN
     RAISE EXCEPTION 'Sender must not accept own handover';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
-END $;
+END $handover$;
 
 -- A second worker cannot register attendance once today's shift is claimed.
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000011","app_metadata":{"bakery_role":"seller"}}';
