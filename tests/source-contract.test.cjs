@@ -559,7 +559,7 @@ test('shop delivery corrections are append-only and every displayed total uses o
 });
 
 test('whole-rial shop amounts are enforced by validated PostgreSQL constraints as well as the UI', () => {
-  const migration = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261202174500_enforce_whole_rial_shop_amounts.sql'), 'utf8');
+  const migration = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261202175058_enforce_whole_rial_shop_amounts.sql'), 'utf8');
   assert.match(migration, /unit_price_riyal = trunc\(unit_price_riyal\)/);
   assert.match(migration, /amount_riyal = trunc\(amount_riyal\)/);
   assert.match(migration, /VALIDATE CONSTRAINT/);
