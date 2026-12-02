@@ -30,4 +30,6 @@ docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/migrations/20261202102910_secure_bakery_app_state_and_shop_history.sql
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/migrations/20261202103126_add_backup_snapshot_primary_key.sql
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/secure-bakery-state.sql
+docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/migrations/20261202150000_add_shop_delivery_revision_chain.sql
+docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/shop-delivery-revisions.sql
 docker exec -i "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/db/target-security-contracts.sql
