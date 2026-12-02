@@ -200,6 +200,8 @@ test('restore is owner-only, requires a validated same-project file and warns be
   assert.match(html, /معاملة واحدة/);
   assert.match(html, /أغلق الموقع على الأجهزة الأخرى/);
   assert.match(html, /استعادة مخبزة الكوثر/);
+  assert.match(html, /get_bakery_restore_checkpoint/);
+  assert.match(html, /bDownloadCheckpoint/);
   assert.doesNotMatch(html, /S = \{ settings:Object\.assign\([\s\S]*?o\.days/);
 });
 test('save paths do not call the undefined markDirty helper', () => {
