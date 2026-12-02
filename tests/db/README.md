@@ -43,10 +43,10 @@ The `target-security-contracts.sql` script builds an isolated prototype schema n
 It tests the intended next authorization boundary:
 - Seller can read/write only their own current-day operation and debt entries.
 - Seller cannot read shops, shop audit events, or owner settings.
-- Attendance identity must match the authenticated worker.
-- Full/half-day wage is derived by a database trigger (1000/500 rials), ignoring the client-supplied wage.
-- Only a worker whose recorded decision is half-day may create a handover request.
-- Only the authenticated designated recipient may accept; sender-side acceptance and duplicate acceptance are rejected.
+- Attendance identity must match the authenticated worker and Morocco-local business date. A unique business-date key plus an atomic trigger ensures only the first worker can claim the morning shift; a competing worker's attendance insert rolls back.
+- The attendance trigger creates the active-shift row in the same transaction. A separate fixture verifies full-day wage 1000, while the active worker's midday half-day decision derives 500 server-side, ignoring any client-supplied wage.
+- Only the currently active worker can submit a half-day decision or request a handover. A full-day decision does not open a handover path.
+- Only the authenticated designated recipient can accept; sender-side acceptance and duplicate acceptance are rejected. Acceptance atomically changes the active worker and transfers the exact cash-float and remaining-bread values to the active-shift record (it does not add them to totals).
 - Shop updates create an owner-visible before/after audit event.
 - Financial and workflow records are append-only; authenticated users receive no UPDATE/DELETE/TRUNCATE privileges on those tables.
 
