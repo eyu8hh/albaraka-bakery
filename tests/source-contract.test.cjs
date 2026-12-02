@@ -227,8 +227,17 @@ test('an explicit Save changes button confirms cloud synchronization before repo
   assert.match(html, /لا يوجد اتصال بالحساب المشترك/);
 });
 
-test('operational and financial records expose no delete controls or deletion calls', () => {
-  assert.doesNotMatch(html, /data-del-(?:charge|led|waste|extra|day|delivery|payment)=/);
+test('owner can permanently delete daily ledger and movement records after confirmation, without exposing deletion to sellers', () => {
+  assert.match(html, /function deleteFinancialRecord\(collection,id\)/);
+  assert.match(html, /cloud\.role!=='owner'\)return/);
+  assert.match(html, /if\(!confirm\('حذف نهائي لـ '\+label/);
+  assert.match(html, /data-delete-record="ledger"/);
+  assert.match(html, /data-delete-record="charges"/);
+  assert.match(html, /data-delete-record="charityEntries"/);
+  assert.match(html, /data-delete-record="waste"/);
+  assert.match(html, /data-delete-record="outsideWorkBread"/);
+  assert.match(html, /data-delete-record="extras"/);
+  assert.match(html, /for\(var ri=list\.length-1;ri>=0;ri--\)/);
   assert.doesNotMatch(html, /\.delete\(\)/);
 });
 
@@ -256,7 +265,7 @@ test('cash expenses and worker wages each have explicit save controls with confi
   assert.match(html, /\$\('#saveWages'\)\.addEventListener\('click'/);
 });
 
-test('each charity donation is a separate immutable timestamped bread entry', () => {
+test('each charity donation is a separate timestamped bread entry', () => {
   assert.match(html, /id="charityAmount"/);
   assert.match(html, /id="charityAdd"/);
   assert.match(html, /charityEntries:\[\]/);
