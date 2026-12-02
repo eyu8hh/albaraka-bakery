@@ -33,9 +33,9 @@ BEGIN
   IF snapshot->>'format'<>'kawthar-bakery-backup'
      OR snapshot->>'version'<>'1'
      OR snapshot->>'source_project_ref'<>'svbrddhkhoqwztwxlbhj'
-     OR jsonb_array_length(snapshot->'data'->'shops')<>2
-     OR jsonb_array_length(snapshot->'data'->'deliveries')<>4
-     OR jsonb_array_length(snapshot->'data'->'payments')<>1 THEN
+     OR jsonb_array_length(snapshot->'data'->'shops')<>3
+     OR jsonb_array_length(snapshot->'data'->'deliveries')<>5
+     OR jsonb_array_length(snapshot->'data'->'payments')<>2 THEN
     RAISE EXCEPTION 'consistent full export is incomplete: format %, version %, scope %, source %, shops %, deliveries %, payments %', snapshot->>'format',snapshot->>'version',snapshot->>'scope',snapshot->>'source_project_ref',jsonb_array_length(snapshot->'data'->'shops'),jsonb_array_length(snapshot->'data'->'deliveries'),jsonb_array_length(snapshot->'data'->'payments');
   END IF;
 
@@ -66,7 +66,7 @@ BEGIN
   SELECT name INTO shop_name FROM public.bakery_shops
    WHERE id='00000000-0000-4000-8000-000000000001';
   SELECT count(*) INTO n FROM public.bakery_shop_deliveries;
-  IF shop_name<>'CI Bakery Shop' OR n<>4 THEN
+  IF shop_name<>'CI Bakery Shop' OR n<>5 THEN
     RAISE EXCEPTION 'failed restore changed live data';
   END IF;
 
@@ -79,7 +79,7 @@ BEGIN
   SELECT count(*) INTO n FROM public.bakery_shop_deliveries;
   IF result_value->>'restored'<>'true'
      OR shop_name<>'CI Bakery Shop'
-     OR n<>4 THEN
+     OR n<>5 THEN
     RAISE EXCEPTION 'full restore did not reinstate the consistent snapshot';
   END IF;
 
