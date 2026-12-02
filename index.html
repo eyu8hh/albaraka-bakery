@@ -533,7 +533,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   var SUPABASE_URL = 'https://svbrddhkhoqwztwxlbhj.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_sFRbQrghlbwgFff_MJsoow_9xDHK-37';
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  var cloud = {uid:null, timer:null, ok:false, role:null, shops:[], deliveries:[], payments:[], channel:null, version:null, base:null, revision:0, syncedRevision:0, flushing:false};
+  var cloud = {uid:null, timer:null, ok:false, role:null, shops:[], deliveries:[], payments:[], channel:null, version:null, base:null, revision:0, syncedRevision:0, flushing:false, unbasedOffline:false};
   function setSync(t){ var el = $('#syncLbl'); if (el) el.textContent = t; }
   function cloneState(v){ return JSON.parse(JSON.stringify(v)); }
   function sameState(a,b){ return JSON.stringify(a) === JSON.stringify(b); }
@@ -546,7 +546,10 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function mergeLocalAdditions(local,remote){
     if(Array.isArray(local)&&Array.isArray(remote)){
       var keyed=local.concat(remote).every(function(x){return x&&typeof x==='object'&&x.id!==undefined;});
-      if(!keyed)return cloneState(remote);
+      if(!keyed){
+        if(local.concat(remote).every(function(x){return ['string','number','boolean'].includes(typeof x);}))return Array.from(new Set(remote.concat(local)));
+        return cloneState(remote);
+      }
       var out=cloneState(remote),seen=new Set(out.map(function(x){return String(x.id);}));
       local.forEach(function(item){if(!seen.has(String(item.id))){out.push(cloneState(item));seen.add(String(item.id));}});
       return out;
@@ -567,7 +570,10 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if (sameState(remote,base)) return cloneState(local);
     if (Array.isArray(local) && Array.isArray(remote) && Array.isArray(base)){
       var keyed = local.concat(remote,base).every(function(x){ return x && typeof x==='object' && x.id!==undefined; });
-      if (!keyed) return cloneState(local);
+      if (!keyed){
+        if(local.concat(remote,base).every(function(x){return ['string','number','boolean'].includes(typeof x);}))return Array.from(new Set(remote.concat(local)));
+        return cloneState(local);
+      }
       var bm=new Map(base.map(function(x){return [String(x.id),x];}));
       var lm=new Map(local.map(function(x){return [String(x.id),x];}));
       var rm=new Map(remote.map(function(x){return [String(x.id),x];}));
@@ -641,7 +647,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
       }
       const {data:remote,error:readError}=await sb.from('bakery_app_state').select('payload,updated_at').eq('id',1).maybeSingle();
       if(readError||!remote){setSync('تعارض في الحفظ؛ احتفظ بنسخة احتياطية قبل المتابعة');return;}
-      S=normalizeState(mergeThreeWay(sentBase,S,remote.payload||{}));
+      S=normalizeState(cloud.unbasedOffline?mergeLocalAdditions(S,remote.payload||{}):mergeThreeWay(sentBase,S,remote.payload||{}));
+      cloud.unbasedOffline=false;
       cloud.version=remote.updated_at; cloud.base=cloneState(remote.payload||{}); storeCloudBase(cloud.base); cloud.syncedRevision=cloud.revision;
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
       setSync('تم دمج التعديلات المتزامنة؛ جارٍ إعادة الحفظ…'); scheduleFlush(150);
@@ -737,9 +744,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }catch(loadError){
       var cachedState=localStorage.getItem(KEY);
       if(!isNetworkUnavailable(loadError)||!cachedState)throw loadError;
-      cloud.base=readCloudBase()||normalizeState(DEF);
+      var cachedBase=readCloudBase();
+      cloud.base=cachedBase||normalizeState(DEF);
       cloud.version=null;
-      if(!sameState(S,cloud.base)){cloud.revision++;cloud.syncedRevision=0;}
+      cloud.unbasedOffline=!cachedBase;
+      if(!cachedBase||!sameState(S,cloud.base)){cloud.revision++;cloud.syncedRevision=0;}
       setSync('وضع دون اتصال: بيانات هذا الهاتف محفوظة محلياً، وستُزامن تلقائياً عند عودة الإنترنت.');
     }
     // The daily view contains optional/dynamically rendered cells. A missing cell must
@@ -1122,9 +1131,10 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function commit(){
     var d = D(), c = calc(cur);
     d.snap = {n:c.n, rev:c.rev, net:c.net, diff:c.diff, ch:c.ch, debt:c.debt, repay:c.repay, p:c.persons, closed:!!d.closed};
-    save();
+    var persisted=save();
     renderCalc();
     renderBadge();
+    return persisted;
   }
 
   /* ---------- ledger helpers ---------- */
@@ -1691,9 +1701,9 @@ button:disabled{opacity:.56;cursor:not-allowed}
     if(day.closed){alert('هذا اليوم منتهٍ. أعد فتح اليوم قبل إضافة صدقة.');return;}
     if(!Number.isSafeInteger(quantity)||quantity<=0){flag(input);return;}
     day.charityEntries.push({id:uid(),n:quantity,createdAt:new Date().toISOString(),createdBy:cloud.uid||null});
-    commit();
+    var persisted=commit();
     renderCharity();
-    input.value='';
+    if(persisted)input.value='';
   }
   $('#charityAdd').addEventListener('click',addCharity);
   $('#charityAmount').addEventListener('keydown',function(e){if(e.key==='Enter')addCharity();});
