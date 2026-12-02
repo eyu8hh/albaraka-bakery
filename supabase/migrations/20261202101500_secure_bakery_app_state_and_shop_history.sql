@@ -6,6 +6,26 @@ CREATE SCHEMA IF NOT EXISTS private;
 REVOKE ALL ON SCHEMA private FROM PUBLIC, anon;
 GRANT USAGE ON SCHEMA private TO authenticated;
 
+-- One-time in-database safety snapshot before changing privileges/functions.
+-- This migration does not rewrite the operating data; the snapshot supports rollback verification.
+CREATE TABLE IF NOT EXISTS private.bakery_predeploy_backup_20261202 (
+  snapshot_at timestamptz NOT NULL DEFAULT now(),
+  app_state jsonb NOT NULL,
+  shops jsonb NOT NULL,
+  deliveries jsonb NOT NULL,
+  payments jsonb NOT NULL
+);
+INSERT INTO private.bakery_predeploy_backup_20261202(app_state,shops,deliveries,payments)
+SELECT
+  COALESCE((SELECT to_jsonb(state) FROM public.bakery_app_state AS state WHERE state.id=1),'{}'::jsonb),
+  COALESCE((SELECT jsonb_agg(to_jsonb(shop) ORDER BY shop.id) FROM public.bakery_shops AS shop),'[]'::jsonb),
+  COALESCE((SELECT jsonb_agg(to_jsonb(delivery) ORDER BY delivery.id) FROM public.bakery_shop_deliveries AS delivery),'[]'::jsonb),
+  COALESCE((SELECT jsonb_agg(to_jsonb(payment) ORDER BY payment.id) FROM public.bakery_shop_payments AS payment),'[]'::jsonb)
+WHERE NOT EXISTS (SELECT 1 FROM private.bakery_predeploy_backup_20261202);
+REVOKE ALL ON TABLE private.bakery_predeploy_backup_20261202 FROM PUBLIC, anon, authenticated;
+COMMENT ON TABLE private.bakery_predeploy_backup_20261202 IS
+  'One-time pre-deployment snapshot of the four bakery tables before the 2026-12-02 RLS/RPC hardening migration; keep private until separately exported and verified.';
+
 CREATE OR REPLACE FUNCTION private.bakery_assert_append_only(p_old jsonb, p_new jsonb, p_label text)
 RETURNS void
 LANGUAGE plpgsql
