@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kawthar-bakery-shell-v19';
+const CACHE_NAME = 'kawthar-bakery-shell-v20';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './assets/logo.svg'];
 const SUPABASE_CLIENT_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 self.addEventListener('install', event => {
