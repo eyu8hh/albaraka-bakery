@@ -435,8 +435,8 @@ test('worker administration has bounded waits and prevents duplicate submissions
 
 test('shop deliveries require an explicit cash or debt payment method and debts are split by source', () => {
   assert.match(html, /data-delivery-method=/);
-  assert.match(html, /value="cash">دفع عند الاستلام/);
-  assert.match(html, /value="debt">دين/);
+  assert.match(html, /value="cash">💵 نقداً عند الاستلام/);
+  assert.match(html, /value="debt">📒 دين/);
   assert.match(html, /payment_method:method/);
   assert.match(html, /<h2>ديون المحلات<\/h2>/);
   assert.match(html, /<h2>ديون المخبزة<\/h2>/);
