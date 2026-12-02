@@ -1196,7 +1196,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }
     if (S.days[cur].float === undefined){
       var prior = Object.keys(S.days).filter(function(k){ return k < cur && S.days[k].float !== undefined; }).sort().pop();
-      S.days[cur].float = prior ? num(S.days[prior].float) : num(S.settings.float);
+      S.days[cur].float = prior ? (S.days[prior].carry !== undefined && S.days[prior].carry !== '' ? num(S.days[prior].carry) : num(S.days[prior].float)) : num(S.settings.float);
     }
     ensureShifts(S.days[cur]);
     if (!Array.isArray(S.days[cur].extras)) S.days[cur].extras = [];
@@ -1269,7 +1269,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var expected = openingFloat + net;
     var counted = (d.counted === undefined || !/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(String(d.counted))) ? null : num(d.counted);
     var diff = counted === null ? null : counted - expected;
-    return {price:dayPrice, started:!!started, rows:rows, persons:persons, shiftPaid:shiftPaid, shiftTaken:shiftTaken, shiftDue:shiftDue, cashPaid:cashPaid, breadVal:breadVal, breadN:breadN, charity:charity, charityVal:charityVal, wasteBy:wasteBy, wasteN:wasteN, wasteVal:wasteVal, ownerCash:ownerCash, ownerBread:ownerBread, ownerBreadVal:ownerBreadVal, houseCash:houseCash, houseBread:houseBread, houseBreadVal:houseBreadVal, workerInternal:workerInternal, workerInternalVal:workerInternalVal, n:n, nM:nM, nE:nE, rev:rev, ch:ch, debt:debt, debtN:debtN, repay:repay, net:net, float:carryFloat, expected:expected, float:openingFloat, carry:d.carry, counted:counted, diff:diff};
+    return {price:dayPrice, started:!!started, rows:rows, persons:persons, shiftPaid:shiftPaid, shiftTaken:shiftTaken, shiftDue:shiftDue, cashPaid:cashPaid, breadVal:breadVal, breadN:breadN, charity:charity, charityVal:charityVal, wasteBy:wasteBy, wasteN:wasteN, wasteVal:wasteVal, ownerCash:ownerCash, ownerBread:ownerBread, ownerBreadVal:ownerBreadVal, houseCash:houseCash, houseBread:houseBread, houseBreadVal:houseBreadVal, workerInternal:workerInternal, workerInternalVal:workerInternalVal, n:n, nM:nM, nE:nE, rev:rev, ch:ch, debt:debt, debtN:debtN, repay:repay, net:net, float:openingFloat, expected:expected, carry:d.carry, counted:counted, diff:diff};
   }
 
   function carryBefore(date, name){
