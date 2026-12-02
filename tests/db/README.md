@@ -4,9 +4,7 @@ These tests use a disposable PostgreSQL 17 container in GitHub Actions. They are
 
 ## Source of truth
 
-The fixture was reconstructed from a read-only inspection of the connected production project on 2026-12-01: the four bakery tables, columns/defaults/constraints, generated delivery total, indexes, RLS policies, triggers, and shared-state save function.
-
-The production migration history reports three migrations, but their SQL files are not present in this repository. This fixture is a test baseline, not a replacement migration history and not an instruction to apply anything to production.
+The fixture was reconstructed from a read-only inspection of the connected production project: the four bakery tables, columns/defaults/constraints, generated delivery total, indexes, RLS policies, triggers, and shared-state save function. The earliest three production migrations predate the repository's tracked SQL files; subsequent migrations are tracked with filenames aligned to their applied Supabase versions.
 
 ## Scope and limits
 
@@ -14,27 +12,28 @@ The fixture stubs only the Auth surface needed by current policies (JWT claims, 
 
 The tests intentionally preserve a known database gap: shop prices and payment amounts use NUMERIC with two decimal places and no whole-rial constraint. Fractional values can still reach the database if a caller bypasses the UI. Frontend whole-rial validation exists, but database enforcement remains future work.
 
-No production rows, policies, functions, grants, migrations, or Auth accounts are changed by this test suite.
+No production rows, policies, functions, grants, migrations, or Auth accounts are changed by this test suite. All SQL runs against a disposable PostgreSQL 17 container.
 
+## Legacy backup/restore prototype
 
-## Full backup/restore prototype
+`backup-restore-prototype.sql` remains only as a compatibility fixture for the earlier design. It is not the production implementation and is not the migration applied to Supabase.
 
-The separate backup-restore-prototype.sql file exercises a proposed same-project snapshot envelope in the disposable database only:
-- owner-only export and restore RPCs using SECURITY INVOKER and an empty search_path;
-- all four current data stores, ordered JSONB arrays, row counts, and SHA-256 integrity via the already-installed pgcrypto extension;
-- validation before destructive work, a serialized restore lock, and a single transactional replacement;
-- a private append-only restore audit table;
-- rejection of checksum tampering, foreign-key failures, seller/anon access, and successful rollback/recovery.
+## Live backup/restore implementation
 
-This is an executable design prototype, not a production migration or live feature. The real rollout still requires an actual restorable production backup, reviewed migration, API exposure/grants, a controlled restore drill, and a tested rollback plan.
+The production implementation is tracked in `supabase/migrations/20261202152221_safe_full_backup_restore.sql` and is exercised by `backup-restore-contracts.sql`.
 
+The production design provides:
+- A single transaction-snapshot export RPC for app state, shops, deliveries, and payments.
+- Same-project binding, 20 MB and row-count limits, SHA-256 integrity, duplicate-ID checks, and database constraint validation.
+- Owner-only restore through a narrowly scoped SECURITY DEFINER wrapper with an empty search_path and private implementation.
+- A private pre-restore checkpoint and append-only audit event, with an owner-only checkpoint retrieval RPC.
+- A row-lock maintenance barrier covering inserts/updates/deletes and TRUNCATE on all four live tables.
+- Parent-first delivery revision restoration, including historical actor IDs.
+- One atomic transaction; any failed insert or constraint check rolls back the replacement.
 
-### Additional production gates
+CI tests cover successful export/restore, cross-project rejection, checksum tampering, foreign-key failure with rollback, historical revision chains, checkpoint retrieval, and owner/seller/anonymous authorization. Both source contracts and isolated PostgreSQL 17 contracts are required to pass.
 
-The local fixture uses a placeholder source project reference ("ci-local"); a real production migration must embed the exact target project reference and reject snapshots from another project. Export enforces the same 20 MB and row limits as restore.
-
-The prototype is intentionally not deployable yet: its advisory lock serializes restore calls but does not prevent normal application writes from racing with a restore. A production rollout must add and test a maintenance barrier that blocks all ordinary writes while restoration is in progress, then release it atomically. The live application currently writes both the shared JSONB state and shop tables through separate paths, so this barrier must cover every path.
-
+The migration has been applied to the connected production project and the live owner-authorized export RPC has been verified. A destructive restore has intentionally not been executed against production data; it was exercised only in the disposable PostgreSQL environment.
 
 ## Target worker/security workflow contracts
 
@@ -63,6 +62,6 @@ It verifies that:
 - Seller writes are server-scoped to today's operation and debt/payment entries dated today; settings and historic days are retained server-side.
 - Ledger, charity, charges, waste, extras, worker-name records, and prior days are append-only.
 - Shop history is owner-only and cannot be updated or deleted; shops themselves have no delete grant.
-- The browser's public RPC wrappers are SECURITY INVOKER; the narrowly scoped private implementations are SECURITY DEFINER with an empty search_path and explicit authenticated role checks.
+- The ordinary application RPC wrappers are SECURITY INVOKER; narrowly scoped private implementations are SECURITY DEFINER with an empty search_path and explicit authenticated role checks. The backup/restore wrappers are separately owner-gated SECURITY DEFINER functions with private implementations.
 
-The CI migration is applied only to the disposable PostgreSQL container. It does not modify the connected production Supabase project.
+The CI fixture applies the tracked migrations only to the disposable PostgreSQL container; the live migration history is verified separately against the connected production Supabase project.
