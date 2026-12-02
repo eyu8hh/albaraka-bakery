@@ -1497,7 +1497,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       var selected=rows.filter(function(x){return kinds.indexOf(x.kind)>=0;});
       return selected.length?selected.map(function(x){
         var bread=['owner_bread','house_bread','worker_internal'].indexOf(x.kind)>=0;
-        var label=x.kind==='owner_cash'?'حركة نقدية لصاحب العمل':x.kind==='owner_bread'?'خبز أخذه صاحب العمل':x.kind==='house_bread'?'خبز الدار':x.kind==='house_cash'?'مبلغ الدار':'استهلاك العمال';
+        var label=x.kind==='owner_cash'?(x.direction==='add'?'إضافة إلى الخزنة':'سحب من الخزنة'):x.kind==='owner_bread'?'خبز أخذه صاحب العمل':x.kind==='house_bread'?'خبز الدار':x.kind==='house_cash'?'مبلغ الدار':'استهلاك العمال';
         var value=bread?m(x.loaves)+' خبزة':money(x.amount);
         var note=x.note?'<small>'+esc(x.note)+'</small>':'';
         return '<div class="movement-row"><span class="grow"><b>'+label+'</b><small>المسجل: <strong>'+value+'</strong></small>'+note+'</span><button type="button" data-edit-extra="'+esc(x.id)+'" '+(d.closed?'disabled':'')+'>تعديل</button></div>';
