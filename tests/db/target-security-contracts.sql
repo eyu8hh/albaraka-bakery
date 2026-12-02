@@ -70,10 +70,10 @@ CREATE TABLE bakery_next.shop_audit (
   occurred_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE bakery_next.attendance (
-  business_date date NOT NULL,
+  business_date date PRIMARY KEY,
   worker_id uuid NOT NULL REFERENCES auth.users(id),
   attended_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (business_date, worker_id)
+  UNIQUE (business_date, worker_id)
 );
 CREATE TABLE bakery_next.shift_decisions (
   business_date date NOT NULL,
@@ -103,8 +103,28 @@ CREATE TABLE bakery_next.handover_acceptances (
 CREATE TABLE bakery_next.active_shifts (
   business_date date PRIMARY KEY,
   current_worker_id uuid NOT NULL REFERENCES auth.users(id),
+  cash_riyal integer NOT NULL DEFAULT 0 CHECK (cash_riyal>=0),
+  bread_quantity integer NOT NULL DEFAULT 0 CHECK (bread_quantity>=0),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- The first authenticated attendance registration atomically claims the day's shift.
+-- The date primary key serializes competing workers; a losing registration rolls back.
+CREATE FUNCTION bakery_next.activate_morning_worker()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $
+BEGIN
+  INSERT INTO bakery_next.active_shifts(business_date,current_worker_id)
+  VALUES(NEW.business_date,NEW.worker_id);
+  RETURN NEW;
+EXCEPTION WHEN unique_violation THEN
+  RAISE EXCEPTION 'another worker has already registered for this business day'
+    USING ERRCODE='23505';
+END;
+$;
+REVOKE ALL ON FUNCTION bakery_next.activate_morning_worker() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER attendance_claims_daily_shift
+AFTER INSERT ON bakery_next.attendance
+FOR EACH ROW EXECUTE FUNCTION bakery_next.activate_morning_worker();
 
 -- Server-derived wages: clients cannot choose a wage amount.
 CREATE FUNCTION bakery_next.derive_shift_wage()
@@ -156,7 +176,10 @@ DECLARE
   v_active bakery_next.active_shifts%ROWTYPE;
   v_actor uuid := auth.uid();
 BEGIN
-  IF v_actor IS NULL THEN RAISE EXCEPTION 'authentication required' USING ERRCODE='42501'; END IF;
+  IF v_actor IS NULL
+    OR COALESCE(auth.jwt()->'app_metadata'->>'bakery_role','')<>'seller' THEN
+    RAISE EXCEPTION 'authenticated worker account required' USING ERRCODE='42501';
+  END IF;
   SELECT * INTO v_request FROM bakery_next.handover_requests
     WHERE id=p_request_id FOR UPDATE;
   IF NOT FOUND OR v_request.to_worker_id IS DISTINCT FROM v_actor THEN
@@ -177,7 +200,11 @@ BEGIN
   ) THEN RAISE EXCEPTION 'half-day decision required' USING ERRCODE='55000'; END IF;
   INSERT INTO bakery_next.handover_acceptances(request_id,accepted_by)
     VALUES (p_request_id,v_actor);
-  UPDATE bakery_next.active_shifts SET current_worker_id=v_actor,updated_at=now()
+  UPDATE bakery_next.active_shifts
+    SET current_worker_id=v_actor,
+        cash_riyal=v_request.cash_riyal,
+        bread_quantity=v_request.bread_quantity,
+        updated_at=now()
     WHERE business_date=v_request.business_date
       AND current_worker_id=v_request.from_worker_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'active shift changed concurrently' USING ERRCODE='40001'; END IF;
@@ -287,10 +314,16 @@ CREATE POLICY seller_decision_insert ON bakery_next.shift_decisions FOR INSERT T
 WITH CHECK (
   (SELECT auth.jwt())->'app_metadata'->>'bakery_role'='seller'
   AND worker_id=auth.uid()
+  AND shift_decisions.business_date=(now() AT TIME ZONE 'Africa/Casablanca')::date
   AND EXISTS (
     SELECT 1 FROM bakery_next.attendance a
     WHERE a.business_date=shift_decisions.business_date
       AND a.worker_id=auth.uid()
+  )
+  AND EXISTS (
+    SELECT 1 FROM bakery_next.active_shifts s
+    WHERE s.business_date=shift_decisions.business_date
+      AND s.current_worker_id=auth.uid()
   )
 );
 CREATE POLICY seller_handover_read ON bakery_next.handover_requests FOR SELECT TO authenticated
@@ -303,10 +336,16 @@ WITH CHECK (
   (SELECT auth.jwt())->'app_metadata'->>'bakery_role'='seller'
   AND from_worker_id=auth.uid()
   AND to_worker_id<>auth.uid()
+  AND handover_requests.business_date=(now() AT TIME ZONE 'Africa/Casablanca')::date
   AND EXISTS (
     SELECT 1 FROM bakery_next.shift_decisions d
     WHERE d.business_date=handover_requests.business_date
       AND d.worker_id=auth.uid() AND d.decision='half'
+  )
+  AND EXISTS (
+    SELECT 1 FROM bakery_next.active_shifts s
+    WHERE s.business_date=handover_requests.business_date
+      AND s.current_worker_id=auth.uid()
   )
 );
 CREATE POLICY seller_acceptance_read ON bakery_next.handover_acceptances FOR SELECT TO authenticated
@@ -346,8 +385,7 @@ INSERT INTO auth.users(id) VALUES
  ('00000000-0000-4000-8000-000000000012'),
  ('00000000-0000-4000-8000-000000000013');
 INSERT INTO bakery_next.settings(id,direct_price) VALUES (1,40);
-INSERT INTO bakery_next.active_shifts(business_date,current_worker_id)
-VALUES ((now() AT TIME ZONE 'Africa/Casablanca')::date,'00000000-0000-4000-8000-000000000012');
+-- The active shift is created only by the first worker's attendance trigger.
 ALTER TABLE bakery_next.shops DISABLE TRIGGER shop_audit_after_insert;
 INSERT INTO bakery_next.shops(id,name) VALUES ('00000000-0000-4000-8000-000000000099','Shop Before');
 ALTER TABLE bakery_next.shops ENABLE TRIGGER shop_audit_after_insert;
