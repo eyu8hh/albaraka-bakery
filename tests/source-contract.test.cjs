@@ -274,7 +274,9 @@ test('shop, delivery and payment additions are written to a local outbox before 
   assert.match(html, /function queueShopInsert\(table,payload\)/);
   assert.match(html, /function syncPendingShopOps\(\)/);
   assert.match(html, /sb\.from\(op\.table\)\.insert\(op\.payload\)/);
-  assert.match(html, /result\.error\.code!=='23505'/);
+  assert.match(html, /result\.error\.code==='23505'/);
+  assert.match(html, /select\('id'\)\.eq\('id',op\.payload\.id\)\.maybeSingle\(\)/);
+  assert.match(html, /var currentOps=readShopOps\(\)/);
   assert.match(html, /SHOP_OPS_KEY/);
   assert.match(html, /queueShopInsert\('bakery_shop_deliveries'/);
   assert.match(html, /queueShopInsert\('bakery_shop_payments'/);
