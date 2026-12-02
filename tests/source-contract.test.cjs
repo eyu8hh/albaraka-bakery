@@ -303,11 +303,23 @@ test('seller data is scoped by server RPC and never reads the raw shared-state t
   assert.doesNotMatch(html, /table:'bakery_app_state'/);
 });
 
-test('historical shop delivery and payment entries cannot be edited or deleted', () => {
-  assert.doesNotMatch(html, /data-edit-delivery|data-edit-payment/);
+test('shop deliveries can be corrected through append-only owner revisions, while payments remain immutable', () => {
+  assert.match(html, /data-shop-delivery-edit/);
+  assert.match(html, /data-delivery-edit-save/);
+  assert.match(html, /supersedes_id:current\.id/);
+  assert.match(html, /function activeShopDeliveries\(shopId\)/);
+  assert.match(html, /const ds=activeShopDeliveries\(x\.id\)/);
   assert.doesNotMatch(html, /from\('bakery_shop_deliveries'\)\.update/);
   assert.doesNotMatch(html, /from\('bakery_shop_payments'\)\.update/);
-  assert.match(html, /Posted shop deliveries and payments are immutable/);
+  assert.match(html, /💵 نقداً عند الاستلام/);
+  assert.match(html, /📒 دين/);
+});
+
+test('owner incoming cash is labeled, noted optionally, and included in till calculation and receipt', () => {
+  assert.match(html, /data-cash="add">↙ داخلة/);
+  assert.match(html, /id="ownerCashNote"[^>]*placeholder="ملاحظة اختيارية"/);
+  assert.match(html, /x\.direction==='add'\?'داخلة إلى الخزنة'/);
+  assert.match(html, /ownerCash \+= x\.direction === 'add' \? num\(x\.amount\) : -num\(x\.amount\)/);
 });
 
 test('all collection event bindings use query-all rather than the single-element selector', () => {
