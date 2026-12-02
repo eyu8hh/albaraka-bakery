@@ -612,6 +612,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       setSync('تم دمج التعديلات المتزامنة؛ جارٍ إعادة الحفظ…'); scheduleFlush(150);
     } finally { cloud.flushing=false; }
   }
+  // Section-level save: only report success after the shared cloud revision is confirmed.
   async function saveSectionNow(button, status, successText){
     if(button.disabled)return;
     button.disabled=true;
