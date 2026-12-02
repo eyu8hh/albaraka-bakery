@@ -25,7 +25,7 @@ SET payload = jsonb_build_object(
 updated_by='00000000-0000-4000-8000-000000000003'
 WHERE id=1;
 
-DO $
+DO $backup$
 DECLARE
   v_backup_count integer;
 BEGIN
@@ -36,9 +36,9 @@ BEGIN
     WHERE app_state->>'id'='1' AND jsonb_typeof(shops)='array'
       AND jsonb_typeof(deliveries)='array' AND jsonb_typeof(payments)='array'
   ) THEN RAISE EXCEPTION 'pre-deployment snapshot is incomplete'; END IF;
-END $;
+END $backup$;
 
-DO $
+DO $security$
 DECLARE
   v_public_get_definer boolean;
   v_private_get_definer boolean;
@@ -55,7 +55,7 @@ BEGIN
   IF v_private_get_definer IS DISTINCT FROM true OR v_private_save_definer IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'private RPC implementation must be SECURITY DEFINER';
   END IF;
-END $$;
+END $security$;
 
 -- Seller gets only today's operation, a minimal previous-day float reference, and the debt ledger.
 SET ROLE authenticated;
