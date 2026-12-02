@@ -1455,7 +1455,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     (c.net < 0 ? '<p class="hint neg">المصاريف والأجور أكبر من المبيعات اليوم.</p>' : '') +
     (c.counted!==null ? '<div class="rline"><span></span><span>المبلغ الموجود فعلياً</span><b>'+money(c.counted)+'</b></div><div class="rline"><span></span><span>فرق الخزنة</span><b class="'+(Math.abs(c.diff)<0.005?'pos':c.diff>0?'pos':'neg')+'">'+money(c.diff)+'</b></div>' : '<p class="hint sum">أدخل المبلغ الفعلي لإتمام البون اليومي.</p>') +
     '<div class="rline"><span></span><span>الرصيد الافتتاحي اليوم</span><b>'+money(c.float)+'</b></div><div class="rline"><span></span><span>المتوقع في الخزنة قبل العد</span><b>'+money(c.expected)+'</b></div>' +
-    (d.carry!==undefined && String(d.carry).trim()!=='' ? '<div class="rline"><span></span><span>المبلغ المرحّل إلى الغد</span><b>'+money(num(d.carry))+'</b></div>' : '<p class="hint sum">حدد المبلغ الذي سيبقى لغد.</p>'));
+    (d.carry!==undefined && String(d.carry).trim()!=='' ? '<div class="rline"><span></span><span>المبلغ المرحّل إلى الغد</span><b>'+money(num(d.carry))+'</b></div>' : '<p class="hint sum">حدد المبلغ الذي سيبقى لغد.</p>');
 
     if (document.activeElement !== $('#floatCarry')) $('#floatCarry').value = d.carry===undefined?'':d.carry;
     $('#floatBox').innerHTML = '<span>الرصيد الافتتاحي للخزنة اليوم</span><strong class="n">' + m(c.float) + ' ريال</strong>';
