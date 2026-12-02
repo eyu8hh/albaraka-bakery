@@ -220,7 +220,7 @@ test('cash expenses and worker wages each have explicit save controls with confi
 test('each charity donation is a separate immutable timestamped bread entry', () => {
   assert.match(html, /id="charityAmount"/);
   assert.match(html, /id="charityAdd"/);
-  assert.match(html, /charityEntries: \[\]/);
+  assert.match(html, /charityEntries:\[\]/);
   assert.match(html, /d\.charityEntries=asList\(d\.charityEntries\)/);
   assert.match(html, /createdAt:new Date\(\)\.toISOString\(\)/);
   assert.match(html, /function renderCharity\(\)/);
