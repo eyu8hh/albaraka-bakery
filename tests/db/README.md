@@ -51,3 +51,18 @@ It tests the intended next authorization boundary:
 - Financial and workflow records are append-only; authenticated users receive no UPDATE/DELETE/TRUNCATE privileges on those tables.
 
 These are database contract tests for a proposed model, not proof that the existing app or production schema already implements it. The schema is intentionally a prototype and still requires review for atomic state transitions, idempotency, full business-day lifecycle, correction/reversal entries, and reconciliation against the actual legacy JSON payload before any rollout.
+
+
+## Live-app security migration contract
+
+The production-shaped fixture now applies `supabase/migrations/20261202101500_secure_bakery_app_state_and_shop_history.sql` after the legacy compatibility checks, then runs `secure-bakery-state.sql`.
+
+It verifies that:
+- Raw shared JSONB state is not directly readable or writable through PostgREST table privileges.
+- Owner reads the complete state; seller reads only today's operation, the minimal prior-day cash-float reference, worker names and the debt ledger.
+- Seller writes are server-scoped to today's operation and debt/payment entries dated today; settings and historic days are retained server-side.
+- Ledger, charity, charges, waste, extras, worker-name records, and prior days are append-only.
+- Shop history is owner-only and cannot be updated or deleted; shops themselves have no delete grant.
+- The browser's public RPC wrappers are SECURITY INVOKER; the narrowly scoped private implementations are SECURITY DEFINER with an empty search_path and explicit authenticated role checks.
+
+The CI migration is applied only to the disposable PostgreSQL container. It does not modify the connected production Supabase project.
