@@ -111,6 +111,19 @@ BEGIN
     RAISE EXCEPTION 'new debt record was not saved';
   END IF;
 
+  -- New charity entries must include their own timestamp and a positive whole bread count.
+  v_payload:=v_state->'payload';
+  v_day:=v_payload->'days'->v_today;
+  v_day:=jsonb_set(v_day,'{charityEntries}',(v_day->'charityEntries')||jsonb_build_array(
+    jsonb_build_object('id','bad-charity','n',2)
+  ),true);
+  v_payload:=jsonb_set(v_payload,ARRAY['days',v_today],v_day,true);
+  BEGIN
+    PERFORM public.save_bakery_app_state(v_payload,(v_state->>'updated_at')::timestamptz);
+    RAISE EXCEPTION 'charity without timestamp must be rejected';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
+
   -- Seller cannot post a debt for another business date.
   v_payload:=v_state->'payload';
   v_payload:=jsonb_set(v_payload,'{ledger}',(v_payload->'ledger')||jsonb_build_array(
