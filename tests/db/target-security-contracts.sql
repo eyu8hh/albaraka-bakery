@@ -92,7 +92,8 @@ CREATE TABLE bakery_next.handover_requests (
   cash_riyal integer NOT NULL CHECK (cash_riyal >= 0),
   bread_quantity integer NOT NULL CHECK (bread_quantity >= 0),
   created_at timestamptz NOT NULL DEFAULT now(),
-  CHECK (from_worker_id <> to_worker_id)
+  CHECK (from_worker_id <> to_worker_id),
+  UNIQUE (business_date)
 );
 CREATE TABLE bakery_next.handover_acceptances (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -346,6 +347,8 @@ WITH CHECK (
     SELECT 1 FROM bakery_next.active_shifts s
     WHERE s.business_date=handover_requests.business_date
       AND s.current_worker_id=auth.uid()
+      AND s.cash_riyal=handover_requests.cash_riyal
+      AND s.bread_quantity=handover_requests.bread_quantity
   )
 );
 CREATE POLICY seller_acceptance_read ON bakery_next.handover_acceptances FOR SELECT TO authenticated
@@ -484,6 +487,21 @@ BEGIN
   WHERE business_date=today AND worker_id=auth.uid();
   IF n<>500 THEN RAISE EXCEPTION 'Half-day wage must be server-derived as 500'; END IF;
 
+END $;
+
+-- Seed the measured midday balances through the privileged fixture role. The
+-- handover request policy below requires exact equality with these server-side values.
+RESET ROLE;
+RESET request.jwt.claims;
+UPDATE bakery_next.active_shifts
+SET cash_riyal=500,bread_quantity=30
+WHERE business_date=(now() AT TIME ZONE 'Africa/Casablanca')::date
+  AND current_worker_id='00000000-0000-4000-8000-000000000012';
+SET ROLE authenticated;
+SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000012","app_metadata":{"bakery_role":"seller"}}';
+DO $
+DECLARE request_id uuid; today date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
+BEGIN
   INSERT INTO bakery_next.handover_requests(business_date,from_worker_id,to_worker_id,cash_riyal,bread_quantity)
   VALUES(today,auth.uid(),'00000000-0000-4000-8000-000000000011',500,30)
   RETURNING id INTO request_id;
@@ -492,7 +510,13 @@ BEGIN
     RAISE EXCEPTION 'Sender must not accept own handover';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
-END $$;
+  BEGIN
+    INSERT INTO bakery_next.handover_requests(business_date,from_worker_id,to_worker_id,cash_riyal,bread_quantity)
+    VALUES(today,auth.uid(),'00000000-0000-4000-8000-000000000011',499,30);
+    RAISE EXCEPTION 'Sender must not alter the transferred cash float';
+  EXCEPTION WHEN insufficient_privilege OR unique_violation THEN NULL;
+  END;
+END $;
 
 -- A second worker cannot register attendance once today's shift is claimed.
 SET request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000011","app_metadata":{"bakery_role":"seller"}}';
