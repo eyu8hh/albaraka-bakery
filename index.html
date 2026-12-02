@@ -444,7 +444,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       <textarea id="backup" spellcheck="false" aria-label="ملف النسخة الاحتياطية الجزئية القديمة"></textarea>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px">
         <button id="bShow" class="primary">تنزيل تصدير البيانات</button>
-        <button id="bLoad">استيراد نسخة تشغيل قديمة</button>
+        <button id="bLoad" disabled title="الاسترجاع الكامل قيد التجهيز">الاسترجاع الكامل قيد التجهيز</button>
       </div>
       <p class="hint" id="bMsg"></p>
     </div>
@@ -1502,22 +1502,6 @@ button:disabled{opacity:.56;cursor:not-allowed}
       msg.textContent=(error&&error.message)||'تعذّر إنشاء النسخة الكاملة. لم يتم تنزيل ملف.';
     }finally{btn.disabled=false;btn.textContent='تنزيل تصدير البيانات';}
   });
-  $('#bLoad').addEventListener('click', function(){
-    var btn = $('#bLoad');
-    if (!btn.dataset.armed) $('#bMsg').textContent = 'تحذير: التأكيد سيستبدل بيانات التشغيل المشتركة الحالية، وقد يرسل البيانات المستوردة إلى السحابة.';
-    armed(btn, function(){
-      try {
-        var o = JSON.parse($('#backup').value);
-        if (!o || typeof o !== 'object' || !o.days || !Array.isArray(o.ledger)) throw new Error('bad');
-        S = { settings:Object.assign({}, DEF.settings, o.settings), days:o.days, ledger:o.ledger };
-        save(); refreshDay(); renderBadge(); renderSettings();
-        $('#bMsg').textContent = 'تم استرجاع بيانات التشغيل الجزئية القديمة؛ لم تُمس بيانات المحلات أو التسليمات أو الدفعات.';
-      } catch(e){
-        $('#bMsg').textContent = 'النص غير صالح. الصق النسخة الاحتياطية كاملة.';
-      }
-    }, 'تأكيد الاستبدال؟');
-  });
-
   /* ---------- workers ---------- */
   $('#workers').innerHTML = SHIFTS.map(function(sx){
     return '<div class="shift"><div class="shh"><b>' + sx[1] + '</b><span class="hint" style="margin:0" id="sl-' + sx[0] + '"></span></div>' +
