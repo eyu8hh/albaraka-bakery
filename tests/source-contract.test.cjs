@@ -445,3 +445,28 @@ test('worker management accepts six-character passwords, preloads the requested 
   assert.match(html, /set-worker-status/);
   assert.match(html, /اسم الدخول ثابت للحفاظ على ربط الحساب/);
 });
+
+test('outside-work bread payment decision is made only in the owner close-day review', () => {
+  assert.match(html, /id="outsideBreadReviewCard"/);
+  assert.match(html, /id="outsideBreadReviewList"/);
+  assert.match(html, /d\.outsideWorkBread\.push\(\{id:uid\(\),name:name,loaves:qty,paymentDecision:null/);
+  assert.doesNotMatch(html, /id="outsideBreadDemand"/);
+  assert.match(html, /data-outside-decision="demand"/);
+  assert.match(html, /data-outside-decision="no_demand"/);
+  assert.match(html, /outsideBreadDecision\(entry\)==='pending'/);
+  assert.match(html, /S\.ledger\.push\(\{id:debtId,date:cur,name:entry\.name,type:'debt',loaves:Number\(entry\.loaves\),amt:amount,source:'outside_work_bread'/);
+  assert.match(html, /convertedToDebtId:debtId/);
+  assert.match(html, /e\.source !== 'outside_work_bread'/);
+  assert.doesNotMatch(html, /data-convert-outside/);
+});
+test('outside-work bread remains a single net deduction whether or not a debt is created', () => {
+  assert.match(html, /var outsideWorkBreadVal = outsideWorkBreadN \* dayPrice/);
+  assert.match(html, /- outsideWorkBreadVal/);
+  assert.match(html, /source !== 'outside_work_bread'/);
+});
+test('bakery UI uses a consistent icon and surface system without external icon dependencies', () => {
+  assert.match(html, /function decorateBakeryIcons\(\)/);
+  assert.match(html, /section-heading-icon/);
+  assert.match(html, /--shadow-strong/);
+  assert.match(html, /tabs button\.on\{background:var\(--accent\)/);
+});
