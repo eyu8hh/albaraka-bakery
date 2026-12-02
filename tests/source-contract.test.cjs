@@ -386,3 +386,19 @@ test('service worker version changes to invalidate previously cached application
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
 });
+
+test('worker administration has bounded waits and prevents duplicate submissions', () => {
+  assert.match(html, /withTimeout\(sb\.auth\.getSession\(\),10000/);
+  assert.match(html, /withTimeout\(sb\.functions\.invoke\('bakery-admin-password'/);
+  assert.match(html, /if\(btn\.disabled\)return/);
+  assert.match(html, /احتفظنا بالبيانات المدخلة/);
+});
+
+test('shop deliveries require an explicit cash or debt payment method and debts are split by source', () => {
+  assert.match(html, /data-delivery-method=/);
+  assert.match(html, /value="cash">دفع عند الاستلام/);
+  assert.match(html, /value="debt">دين/);
+  assert.match(html, /payment_method:method/);
+  assert.match(html, /<h2>ديون المحلات<\/h2>/);
+  assert.match(html, /<h2>ديون المخبزة<\/h2>/);
+});
