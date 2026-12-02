@@ -210,7 +210,9 @@ test('cash expenses and worker wages each have explicit save controls with confi
   assert.match(html, /id="chargesSaveStatus"/);
   assert.match(html, /id="wagesSaveStatus"/);
   assert.match(html, /async function saveSectionNow\(button, status, successText\)/);
-  assert.match(html, /commit\(\);[\s\S]*?if\(!cloud\.ok\)[\s\S]*?حُفظت التغييرات على هذا الجهاز فقط/);
+  assert.match(html, /var locallySaved=commit\(\);/);
+  assert.match(html, /if\(!cloud\.ok\|\|navigator\.onLine===false\)/);
+  assert.match(html, /cloud\.syncedRevision===cloud\.revision/);
   assert.match(html, /cloud\.syncedRevision===cloud\.revision/);
   assert.match(html, /تم تأكيد الحفظ في الحساب المشترك/);
   assert.match(html, /\$\('#saveCharges'\)\.addEventListener\('click'/);
@@ -264,6 +266,26 @@ test('historical shop delivery and payment entries cannot be edited or deleted',
 
 test('all collection event bindings use query-all rather than the single-element selector', () => {
   assert.doesNotMatch(html, /(?<!\$)\$\('[^']*'\)\.forEach/);
+});
+
+test('shop, delivery and payment additions are written to a local outbox before cloud sync', () => {
+  assert.match(html, /function readShopOps\(\)/);
+  assert.match(html, /function storeShopOps\(ops\)/);
+  assert.match(html, /function queueShopInsert\(table,payload\)/);
+  assert.match(html, /function syncPendingShopOps\(\)/);
+  assert.match(html, /sb\.from\(op\.table\)\.insert\(op\.payload\)/);
+  assert.match(html, /result\.error\.code!=='23505'/);
+  assert.match(html, /SHOP_OPS_KEY/);
+  assert.match(html, /queueShopInsert\('bakery_shop_deliveries'/);
+  assert.match(html, /queueShopInsert\('bakery_shop_payments'/);
+  assert.match(html, /queueShopInsert\('bakery_shops'/);
+  assert.match(html, /if\(cloud\.role==='owner'\)syncPendingShopOps\(\)/);
+});
+
+test('daily additions keep their entry fields until the local write succeeds', () => {
+  assert.match(html, /var persisted=commit\(\);renderCharges\(\);[\s\S]*?if\(persisted\)\{\$\('#cLabel'\)\.value=''/);
+  assert.match(html, /var persisted=commit\(\);renderDList\(\);renderDPreview\(\);[\s\S]*?if\(persisted\)\{\$\('#dName'\)\.value=''/);
+  assert.match(html, /var persisted=commit\(\);renderWaste\(\);[\s\S]*?if\(persisted\)\{\$\('#wVal'\)\.value=''/);
 });
 
 test('all inline application scripts parse as valid JavaScript', () => {
