@@ -188,7 +188,7 @@ BEGIN
   BEGIN
     UPDATE public.bakery_shop_deliveries SET quantity=3 WHERE shop_id=v_shop;
     RAISE EXCEPTION 'shop deliveries must be immutable';
-  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  EXCEPTION WHEN insufficient_privilege OR SQLSTATE '55000' THEN NULL;
   END;
   BEGIN
     DELETE FROM public.bakery_shop_payments WHERE shop_id=v_shop;
