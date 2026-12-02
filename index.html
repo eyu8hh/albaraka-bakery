@@ -467,7 +467,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
 (function(){
   var KEY = 'bakery_v1';
   var BASE_KEY = KEY + '_cloud_base';
-  var DEF = { settings:{price:40, shopPrice:34, dough:10, cook:10, seller:1000, float:7000}, days:{}, ledger:[], workerNames:[] };
+  var DEF = { settings:{price:40, shopPrice:34, dough:10, cook:10, seller:1000, float:8200, openingBalanceInitialized:false}, days:{}, ledger:[], workerNames:[] };
   function asList(value){
     if(Array.isArray(value)) return value;
     if(value && typeof value==='object'){
@@ -818,7 +818,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       delete days[today].snap;
     }
     return normalizeState({
-      settings:{price:source.settings.price,dough:source.settings.dough,cook:source.settings.cook,seller:source.settings.seller,float:source.settings.float},
+      settings:{price:source.settings.price,dough:source.settings.dough,cook:source.settings.cook,seller:source.settings.seller,float:source.settings.float,openingBalanceInitialized:source.settings.openingBalanceInitialized},
       days:days,
       ledger:source.ledger,
       workerNames:source.workerNames
@@ -1182,6 +1182,16 @@ button:disabled{opacity:.56;cursor:not-allowed}
         if (e) b.shifts[sx[0]][r[0]].who = e.who || '';
       }); });
       S.days[cur] = b;
+    }
+    if (!S.settings.openingBalanceInitialized){
+      var hasEarlierOperatingDay=Object.keys(S.days).some(function(key){
+        if(key>=cur)return false;
+        var day=S.days[key]||{};
+        return !!day.closed || num(day.loavesM||day.loaves)>0 || num(day.loavesE)>0 || (Array.isArray(day.charges)&&day.charges.length>0) || (Array.isArray(day.extras)&&day.extras.length>0) || S.ledger.some(function(entry){return entry.date===key;});
+      });
+      if(!hasEarlierOperatingDay)S.days[cur].float=8200;
+      S.settings.openingBalanceInitialized=true;
+      save();
     }
     if (S.days[cur].float === undefined){
       var prior = Object.keys(S.days).filter(function(k){ return k < cur && S.days[k].float !== undefined; }).sort().pop();
