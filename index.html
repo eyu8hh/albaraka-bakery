@@ -117,6 +117,7 @@ button.danger{background:var(--neg); color:#fff; border-color:var(--neg)}
   background:radial-gradient(circle at 7px 0, transparent 6px, var(--paper) 6.5px) repeat-x; background-size:14px 9px}
 .receipt h2{text-align:center; margin-bottom:12px}
 .rline{display:grid; grid-template-columns:18px 1fr auto; gap:6px; padding:5px 0; align-items:baseline}
+.receipt-debt{display:inline-flex;align-items:center;min-height:25px;margin-inline-start:6px;padding:1px 7px;border:1px solid var(--neg);border-radius:7px;color:var(--neg);background:transparent;font-size:11px;line-height:1.2;vertical-align:middle}
 .rline .s{font-weight:700; text-align:center}
 .rline small{color:var(--muted); margin-inline-start:6px}
 .rnet{display:flex; justify-content:space-between; align-items:baseline; gap:10px; border-top:2px dashed var(--ink); margin-top:10px; padding-top:12px}
@@ -1498,7 +1499,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
     rows.push(['+', 'مبيعات الخبز', '<small class="n">' + m(c.n) + ' × ' + m(c.price) + '</small>', c.rev, 'pos']);
     if (c.debt) rows.push(['−', 'خبز بالدين', '<small class="n">' + m(c.debtN) + ' خبزة</small>', c.debt, 'neg']);
     if (c.outsideWorkBread.length) c.outsideWorkBread.forEach(function(entry){
-      rows.push(['•', 'العامل ' + esc(entry.name) + ' أخذ خارج فترة العمل', '<small class="n">' + m(entry.loaves) + ' خبزة · ' + (entry.paymentRequired === false ? 'غير مطالب بالدفع' : 'مطالب بالدفع') + '</small>', null, 'neg', entry.convertedToDebtId ? '<small class="pos">تم تحويلها لدين</small>' : (cloud.role==='owner' && entry.paymentRequired!==false ? '<button class="receipt-debt" type="button" data-convert-outside="'+esc(entry.id)+'">حوّلها لدين</button>' : '')]);
+      rows.push(['•', 'العامل ' + esc(entry.name) + ' أخذ خارج فترة العمل', '<small class="n">' + m(entry.loaves) + ' خبزة · ' + (entry.paymentRequired === false ? 'غير مطالب بالدفع' : 'مطالب بالدفع') + '</small>', null, 'neg', entry.convertedToDebtId ? '<small class="pos">تم تحويلها لدين</small>' : (cloud.role==='owner' ? '<button class="receipt-debt" type="button" data-convert-outside="'+esc(entry.id)+'">حوّلها لدين</button>' : '')]);
     });
     if (c.charity) rows.push(['−', 'خبز صدقة', '<small class="n">' + m(c.charity) + ' خبزة</small>', c.charityVal, 'neg']);
     if (c.breadN) rows.push(['−', 'خبز أخذه العمال معهم', '<small class="n">' + m(c.breadN) + ' خبزة</small>', c.breadVal, 'neg']);
@@ -1572,10 +1573,11 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var b=e.target.closest('[data-edit-outside-bread]');if(!b)return;
     var d=D(),old=d.outsideWorkBread.find(function(x){return x.id===b.dataset.editOutsideBread;});
     if(!old||d.closed)return;
+    var name=prompt('صحح اسم العامل:',old.name);if(name===null)return;name=name.trim();if(!name){alert('الاسم لا يمكن أن يكون فارغاً.');return;}
     var raw=prompt('صحح عدد الخبز المأخوذ:',String(old.loaves));if(raw===null)return;
     var qty=num(raw);if(!Number.isSafeInteger(qty)||qty<0){alert('أدخل عدداً صحيحاً غير سالب.');return;}
-    var demand=confirm('هل العامل مطالب بالدفع عن هذه الكمية؟ اضغط إلغاء إذا لم يكن مطالباً.');
-    d.outsideWorkBread.push(Object.assign({},old,{id:uid(),loaves:qty,paymentRequired:demand,at:new Date().toISOString(),supersedes:old.id,corrects:old.id}));
+    var demand=confirm('هل العامل مطالب بالدفع عن هذه الكمية؟ اضغط موافق للمطالبة وإلغاء لعدم المطالبة.');
+    d.outsideWorkBread.push(Object.assign({},old,{id:uid(),name:name,loaves:qty,paymentRequired:demand,at:new Date().toISOString(),supersedes:old.id,corrects:old.id}));
     if(commit()){renderOutsideWorkBread();setSync('تم حفظ التصحيح مع الاحتفاظ بالسجل الأصلي.');}
   });
 
