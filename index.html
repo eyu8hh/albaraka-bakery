@@ -359,7 +359,6 @@ button:disabled{opacity:.56;cursor:not-allowed}
         <button class="primary" id="workerUseAdd">تسجيل</button>
       </div>
       <div id="workerUseList"></div>
-      <div class="total"><span>أثر الحركات على الخزنة وصافي اليوم</span><b id="workerUseImpact"></b></div>
     </div>
 
     <div class="receipt" id="receipt"></div>
@@ -1469,8 +1468,6 @@ button:disabled{opacity:.56;cursor:not-allowed}
       var note=String(x.note||x.name||'').trim();
       return '<div class="item"><span class="grow">'+(note?esc(note):'استهلاك داخل المخبزة')+'</span><span class="n">'+m(x.loaves)+' خبزات</span></div>';
     }).join(''):'<p class="hint">لا يوجد استهلاك مسجل.</p>';
-    var cash=c.ownerCash-c.houseCash, bread=c.ownerBreadVal+c.houseBreadVal+c.workerInternalVal;
-    $('#workerUseImpact').innerHTML=(cash>=0?'+ ':'− ')+m(Math.abs(cash))+' ريال نقداً · − '+m(bread)+' ريال قيمة الخبز';
     var locked=!!d.closed;
     ['ownerCashAmount','ownerBreadQty','houseBreadQty','houseCashAmount','workerUseName','workerUseQty','ownerCashAdd','ownerBreadAdd','houseBreadAdd','houseCashAdd','workerUseAdd'].forEach(function(id){var el=$('#'+id);if(el)el.disabled=locked;});
     $$('#ownerCashType button').forEach(function(b){b.disabled=locked;});
