@@ -1290,6 +1290,10 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     ensureShifts(S.days[cur]);
     if (!Array.isArray(S.days[cur].extras)) S.days[cur].extras = [];
     if (!Array.isArray(S.days[cur].outsideWorkBread)) S.days[cur].outsideWorkBread = [];
+    if (!Array.isArray(S.days[cur].charges)) S.days[cur].charges = [];
+    if (!Array.isArray(S.days[cur].charityEntries)) S.days[cur].charityEntries = [];
+    if (!Array.isArray(S.days[cur].waste)) S.days[cur].waste = [];
+    ['charges','charityEntries','waste','outsideWorkBread','extras'].forEach(function(key){S.days[cur][key].forEach(function(entry){if(entry&&!entry.id)entry.id=uid();});});
     return S.days[cur];
   }
 
@@ -1451,7 +1455,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
   function renderCharges(){
     var d = D();
     $('#chargeList').innerHTML = d.charges.length ? d.charges.map(function(c){
-      return '<div class="item"><span class="grow">' + esc(c.label) + '</span><span class="n">' + m(c.amt) + ' ريال</span>' +
+      return '<div class="item"><span class="grow">' + esc(c.label) + '</span><span class="n">' + m(c.amt) + ' ريال</span>' + (cloud.role==='owner'?'<button class="x" type="button" data-delete-record="charges" data-record-id="'+esc(c.id)+'" aria-label="حذف المصروف" title="حذف نهائي">×</button>':'') +
         '</div>';
     }).join('') : '<p class="hint" style="margin:0">لا مصاريف بعد. أضف غازا أو زيتا أو أي شيء اشتريته من الخزنة.</p>';
   }
@@ -1463,7 +1467,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
       return '<div class="item"><span class="grow"><span class="tag ' + (isDebt ? 'debt' : 'pay') + '">' + (isDebt ? 'دين' : 'استرجاع') + '</span>' + esc(e.name) +
         (isDebt ? '<small>' + m(e.loaves || 0) + ' خبزة</small>' : '') + '</span>' +
         '<span class="n ' + (isDebt ? 'neg' : 'pos') + '">' + m(e.amt) + ' ريال</span>' +
-        (cloud.role==='owner'?'<button class="x" type="button" data-edit-ledger="'+esc(e.id)+'" aria-label="تعديل السجل" title="تعديل">✎</button>':'') +
+        (cloud.role==='owner'?'<button class="x" type="button" data-delete-record="ledger" data-record-id="'+esc(e.id)+'" aria-label="حذف الدين أو الدفعة" title="حذف نهائي">×</button><button class="x" type="button" data-edit-ledger="'+esc(e.id)+'" aria-label="تعديل السجل" title="تعديل">✎</button>':'') +
         '</div>';
     }).join('');
     var names = balances().map(function(p){ return '<option value="' + esc(p.name) + '">'; }).join('');
@@ -1481,7 +1485,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     if(num(d.charity)>0) rows.push('<div class="item"><span class="grow">سجل سابق — وقت الإضافة غير مسجل</span><span class="n">'+m(num(d.charity))+' خبزة</span></div>');
     entries=activeRecords(entries);
     entries.forEach(function(entry){
-      rows.push('<div class="item"><span class="grow">صدقة <small>'+esc(charityDateTime(entry.createdAt))+'</small>'+(entry.note?'<small>'+esc(entry.note)+'</small>':'')+'</span><span class="n">'+m(num(entry.n))+' خبزة</span>'+(cloud.role==='owner'?'<button class="x" type="button" data-edit-charity="'+esc(entry.id)+'" aria-label="تعديل الصدقة" title="تعديل">✎</button>':'')+'</div>');
+      rows.push('<div class="item"><span class="grow">صدقة <small>'+esc(charityDateTime(entry.createdAt))+'</small>'+(entry.note?'<small>'+esc(entry.note)+'</small>':'')+'</span><span class="n">'+m(num(entry.n))+' خبزة</span>'+(cloud.role==='owner'?'<button class="x" type="button" data-delete-record="charityEntries" data-record-id="'+esc(entry.id)+'" aria-label="حذف الصدقة" title="حذف نهائي">×</button><button class="x" type="button" data-edit-charity="'+esc(entry.id)+'" aria-label="تعديل الصدقة" title="تعديل">✎</button>':'')+'</div>');
     });
     $('#charityList').innerHTML=rows.length?rows.join(''):'<p class="hint" style="margin:0">لا توجد صدقات مسجلة لهذا اليوم بعد.</p>';
   }
@@ -1490,7 +1494,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     var d = D(), rn = {}; REASONS.forEach(function(r){ rn[r[0]] = r[1]; });
     $('#wasteList').innerHTML = d.waste.map(function(w){
       return '<div class="item"><span class="grow"><span class="tag debt">' + rn[w.reason] + '</span></span>' +
-        '<span class="n">' + m(w.n) + ' خبزة</span></div>';
+        '<span class="n">' + m(w.n) + ' خبزة</span>' + (cloud.role==='owner'?'<button class="x" type="button" data-delete-record="waste" data-record-id="'+esc(w.id)+'" aria-label="حذف الخبز الملغي" title="حذف نهائي">×</button>':'') + '</div>';
     }).join('');
     var tot = d.waste.reduce(function(a, w){ return a + w.n; }, 0);
     $('#wasteLine').innerHTML = tot > 0 ? 'المجموع: ' + m(tot) + ' خبزة، قيمتها ' + money(tot * (d.price || S.settings.price)) + ' تُخصم من الصافي' : '';
@@ -1608,7 +1612,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
   function renderOutsideWorkBread(){
     var d=D(), list=activeRecords(Array.isArray(d.outsideWorkBread)?d.outsideWorkBread:[]);
     $('#outsideBreadList').innerHTML=list.length?list.slice().reverse().map(function(entry){
-      return '<div class="movement-row"><span class="grow"><b>العامل '+esc(entry.name)+' أخذ '+m(entry.loaves)+' من الخبز</b><small>'+m(num(entry.loaves)*Number(d.price||S.settings.price))+' ريال · '+(outsideBreadDecision(entry)==='pending'?'قرار الدفع عند إغلاق اليوم':outsideBreadDecision(entry)==='demand'?'مطالب بالدفع':outsideBreadDecision(entry)==='no_demand'?'غير مطالب بالدفع':'')+'</small></span><button type="button" data-edit-outside-bread="'+esc(entry.id)+'" '+(d.closed||entry.convertedToDebtId?'disabled':'')+'>تصحيح</button></div>';
+      return '<div class="movement-row"><span class="grow"><b>العامل '+esc(entry.name)+' أخذ '+m(entry.loaves)+' من الخبز</b><small>'+m(num(entry.loaves)*Number(d.price||S.settings.price))+' ريال · '+(outsideBreadDecision(entry)==='pending'?'قرار الدفع عند إغلاق اليوم':outsideBreadDecision(entry)==='demand'?'مطالب بالدفع':outsideBreadDecision(entry)==='no_demand'?'غير مطالب بالدفع':'')+'</small></span>'+(cloud.role==='owner'?'<button class="x" type="button" data-delete-record="outsideWorkBread" data-record-id="'+esc(entry.id)+'" title="حذف نهائي">×</button>':'')+'<button type="button" data-edit-outside-bread="'+esc(entry.id)+'" '+(d.closed||entry.convertedToDebtId?'disabled':'')+'>تصحيح</button></div>';
     }).join(''):'<p class="hint">لا توجد كميات مسجلة خارج فترة العمل.</p>';
     ['outsideBreadName','outsideBreadQty','outsideBreadAdd'].forEach(function(id){var el=$('#'+id);if(el)el.disabled=!!d.closed;});
     renderOutsideBreadReview();
@@ -1651,7 +1655,7 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
         var label=x.kind==='owner_cash'?(x.direction==='add'?'إضافة إلى الخزنة':'سحب من الخزنة'):x.kind==='owner_bread'?'خبز أخذه صاحب العمل':x.kind==='house_bread'?'خبز الدار':x.kind==='house_cash'?'مبلغ الدار':'استهلاك العمال';
         var value=bread?m(x.loaves)+' خبزة':money(x.amount);
         var note=x.note?'<small>'+esc(x.note)+'</small>':'';
-        return '<div class="movement-row"><span class="grow"><b>'+label+'</b><small>المسجل: <strong>'+value+'</strong></small>'+note+'</span><button type="button" data-edit-extra="'+esc(x.id)+'" '+(d.closed?'disabled':'')+'>تعديل</button></div>';
+        return '<div class="movement-row"><span class="grow"><b>'+label+'</b><small>المسجل: <strong>'+value+'</strong></small>'+note+'</span>'+(cloud.role==='owner'?'<button class="x" type="button" data-delete-record="extras" data-record-id="'+esc(x.id)+'" title="حذف نهائي">×</button>':'')+'<button type="button" data-edit-extra="'+esc(x.id)+'" '+(d.closed?'disabled':'')+'>تعديل</button></div>';
       }).join(''):'<p class="hint">لا توجد حركات مسجلة.</p>';
     }
     $('#ownerMovementList').innerHTML=movementRows(['owner_cash','owner_bread']);
@@ -1900,6 +1904,23 @@ input[type=date],input[type=number],input[type=text],input:not([type]),textarea,
     S.ledger.push(correction);
     if(commit()){renderDList();renderDebts();setSync('تم حفظ تصحيح السجل مع الاحتفاظ بالأصل.');}
   }
+  function deleteFinancialRecord(collection,id){
+    if(cloud.role!=='owner')return;
+    var d=D(),allowed={ledger:S.ledger,charges:d.charges,charityEntries:d.charityEntries,waste:d.waste,outsideWorkBread:d.outsideWorkBread,extras:d.extras};
+    var list=allowed[collection];if(!Array.isArray(list))return;
+    var record=list.find(function(x){return x&&String(x.id)===String(id);});if(!record)return;
+    var label=collection==='ledger'?(record.type==='debt'?'الدين':'الدفعة'):collection==='charges'?'المصروف':collection==='charityEntries'?'الصدقة':collection==='waste'?'الخبز الملغي':collection==='outsideWorkBread'?'خبز العامل خارج فترة العمل':'الحركة المالية';
+    if(!confirm('حذف نهائي لـ '+label+'؟\\nسيُحذف السجل من البيانات والحسابات ولا يمكن التراجع عن ذلك.'))return;
+    if(collection==='outsideWorkBread'){
+      var related=[record.id],cursor=record;
+      while(cursor&&cursor.supersedes){related.push(cursor.supersedes);cursor=d.outsideWorkBread.find(function(x){return x.id===cursor.supersedes;});}
+      S.ledger=S.ledger.filter(function(x){return !(x.source==='outside_work_bread'&&related.indexOf(x.sourceId)>=0);});
+    }
+    var index=list.indexOf(record);list.splice(index,1);
+    var saved=commit();renderDList();renderDebts();renderCharges();renderCharity();renderWaste();renderOutsideWorkBread();renderExtras();
+    setSync(saved?'تم الحذف النهائي وتحديث الحسابات.':'حُذف محلياً؛ ننتظر تأكيد المزامنة السحابية.');
+  }
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-delete-record]');if(!b)return;e.preventDefault();deleteFinancialRecord(b.dataset.deleteRecord,b.dataset.recordId);});
   $('#dList').addEventListener('click',function(e){var b=e.target.closest('[data-edit-ledger]');if(b)correctLedgerEntry(b.dataset.editLedger);});
   $('#t-debts').addEventListener('click', function(e){
     var edit=e.target.closest('[data-edit-ledger]');if(edit){correctLedgerEntry(edit.dataset.editLedger);return;}
