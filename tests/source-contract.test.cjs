@@ -115,7 +115,7 @@ test('new operating days snapshot the configured direct-sale bread price', () =>
 test('all daily bread-value calculations use the day price snapshot', () => {
   assert.match(html, /var dayPrice = Number\(d\.price \|\| s\.price\)/);
   assert.match(html, /var wasteVal = wasteN \* dayPrice/);
-  assert.match(html, /var charity = num\(d\.charity\), charityVal = charity \* dayPrice/);
+  assert.match(html, /var charity = num\(d\.charity\) \+ charityEntries\.reduce/);
   assert.match(html, /bv = bn \* dayPrice/);
   assert.match(html, /ownerBreadVal = ownerBread \* dayPrice/);
   assert.match(html, /return \{price:dayPrice,/);
@@ -217,6 +217,34 @@ test('cash expenses and worker wages each have explicit save controls with confi
   assert.match(html, /\$\('#saveWages'\)\.addEventListener\('click'/);
 });
 
+test('each charity donation is a separate immutable timestamped bread entry', () => {
+  assert.match(html, /id="charityAmount"/);
+  assert.match(html, /id="charityAdd"/);
+  assert.match(html, /charityEntries: \[\]/);
+  assert.match(html, /d\.charityEntries=asList\(d\.charityEntries\)/);
+  assert.match(html, /createdAt:new Date\(\)\.toISOString\(\)/);
+  assert.match(html, /function renderCharity\(\)/);
+  assert.match(html, /charityEntries\.reduce\(function\(total,entry\)/);
+  assert.match(html, /timeZone:'Africa\/Casablanca'/);
+  assert.doesNotMatch(html, /\$\('#charity'\)\.addEventListener/);
+});
+
+test('offline additions are persisted locally and merged without dropping append-only records', () => {
+  assert.match(html, /localStorage\.setItem\(KEY, JSON\.stringify\(S\)\)/);
+  assert.match(html, /navigator\.onLine===false/);
+  assert.match(html, /function mergeLocalAdditions\(local,remote\)/);
+  assert.match(html, /function isNetworkUnavailable\(error\)/);
+  assert.match(html, /if\(!isNetworkUnavailable\(loadError\)\|\|!cachedState\)throw loadError/);
+  assert.match(html, /window\.addEventListener\('online'/);
+  assert.match(html, /cloud\.unbasedOffline\?mergeLocalAdditions/);
+});
+
+test('worker name suggestions are persisted independently from daily shifts', () => {
+  assert.match(html, /workerNames:Array\.isArray\(src\.workerNames\)/);
+  assert.match(html, /function rememberWorkerName\(value\)/);
+  assert.match(html, /\$\$\('\[data-who\]'\)\.forEach/);
+});
+
 test('all inline application scripts parse as valid JavaScript', () => {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1])
@@ -262,7 +290,7 @@ test('PWA manifest is linked and configured for standalone Arabic installation',
   assert.ok(manifest.icons.some(icon => icon.sizes === 'any' && icon.type === 'image/svg+xml' && icon.purpose === 'any'));
   assert.ok(manifest.icons.every(icon => icon.purpose !== 'maskable'), 'do not declare the circular logo maskable without a dedicated safe-zone asset');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.match(sw, /kawthar-bakery-shell-v7/);
+  assert.match(sw, /kawthar-bakery-shell-v8/);
 });
 
 test('service worker provides an offline app shell without caching cross-origin account data', () => {
@@ -290,7 +318,7 @@ test('post-auth diagnostics identify the failing initialization stage and expose
 
 test('service worker version changes to invalidate previously cached application shell', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.match(sw, /kawthar-bakery-shell-v7/);
+  assert.match(sw, /kawthar-bakery-shell-v8/);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
 });
