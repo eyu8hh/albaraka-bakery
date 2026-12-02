@@ -36,7 +36,7 @@ BEGIN
      OR jsonb_array_length(snapshot->'data'->'shops')<>2
      OR jsonb_array_length(snapshot->'data'->'deliveries')<>4
      OR jsonb_array_length(snapshot->'data'->'payments')<>1 THEN
-    RAISE EXCEPTION 'consistent full export is incomplete';
+    RAISE EXCEPTION 'consistent full export is incomplete: format %, version %, scope %, source %, shops %, deliveries %, payments %', snapshot->>'format',snapshot->>'version',snapshot->>'scope',snapshot->>'source_project_ref',jsonb_array_length(snapshot->'data'->'shops'),jsonb_array_length(snapshot->'data'->'deliveries'),jsonb_array_length(snapshot->'data'->'payments');
   END IF;
 
   bad:=jsonb_set(snapshot,'{source_project_ref}',to_jsonb('different-project'::text),true);
