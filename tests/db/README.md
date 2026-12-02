@@ -10,7 +10,7 @@ The fixture was reconstructed from a read-only inspection of the connected produ
 
 The fixture stubs only the Auth surface needed by current policies (JWT claims, user ID, and a minimal users table). It does not emulate the Supabase API gateway, Auth service, Realtime, or Management API.
 
-The tests intentionally preserve a known database gap: shop prices and payment amounts use NUMERIC with two decimal places and no whole-rial constraint. Fractional values can still reach the database if a caller bypasses the UI. Frontend whole-rial validation exists, but database enforcement remains future work.
+The base fixture begins with whole-rial shop prices and payments. The later production migration `20261202174500_enforce_whole_rial_shop_amounts.sql` adds validated database CHECK constraints, closing the fractional-rial bypass that previously existed if a caller bypassed the UI.
 
 No production rows, policies, functions, grants, migrations, or Auth accounts are changed by this test suite. All SQL runs against a disposable PostgreSQL 17 container.
 
@@ -65,3 +65,8 @@ It verifies that:
 - The ordinary application RPC wrappers are SECURITY INVOKER; narrowly scoped private implementations are SECURITY DEFINER with an empty search_path and explicit authenticated role checks. The backup/restore wrappers are separately owner-gated SECURITY DEFINER functions with private implementations.
 
 The CI fixture applies the tracked migrations only to the disposable PostgreSQL container; the live migration history is verified separately against the connected production Supabase project.
+
+
+## Whole-rial amount enforcement
+
+The final tracked migration adds validated CHECK constraints to delivery unit prices and shop payment amounts. Delivery quantity is already an INTEGER. CI verifies whole-rial inserts succeed and fractional values (34.5 and 20.5) are rejected by PostgreSQL itself.
