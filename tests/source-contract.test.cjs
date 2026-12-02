@@ -515,7 +515,7 @@ test('shop delivery corrections are append-only and every displayed total uses o
   assert.match(html, /const ds=activeShopDeliveries\(x\.id\)/);
   assert.match(html, /💵 نقداً عند الاستلام/);
   assert.match(html, /📒 دين/);
-  const migration = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261202150000_add_shop_delivery_revision_chain.sql'), 'utf8');
+  const migration = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261202142254_add_shop_delivery_revision_chain.sql'), 'utf8');
   assert.match(migration, /bakery_shop_deliveries_one_revision_per_record/);
   assert.match(migration, /Only the bakery owner may correct shop deliveries/);
   assert.match(migration, /ON DELETE RESTRICT/);
