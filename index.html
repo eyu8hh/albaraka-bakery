@@ -299,8 +299,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
 
     <div class="card">
       <h2>صدقة</h2>
-      <label for="charity" class="hint" style="display:block;margin:0 0 6px">عدد الخبز المعطى صدقة اليوم</label>
-      <input id="charity" type="text" inputmode="numeric" min="0" placeholder="0">
+      <p class="hint">أضف كل صدقة على حدة. يسجل التطبيق تاريخ ووقت الإضافة تلقائياً، ولا يمكن حذف السجلات.</p>
+      <div class="add2">
+        <input id="charityAmount" type="text" inputmode="numeric" placeholder="عدد الخبز">
+        <button class="primary" id="charityAdd" type="button">إضافة صدقة</button>
+      </div>
+      <div id="charityList"></div>
       <div class="hint" id="charityLine"></div>
     </div>
 
@@ -465,7 +469,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
 (function(){
   var KEY = 'bakery_v1';
   var BASE_KEY = KEY + '_cloud_base';
-  var DEF = { settings:{price:40, shopPrice:34, dough:10, cook:10, seller:1000, float:7000}, days:{}, ledger:[] };
+  var DEF = { settings:{price:40, shopPrice:34, dough:10, cook:10, seller:1000, float:7000}, days:{}, ledger:[], workerNames:[] };
   function asList(value){
     if(Array.isArray(value)) return value;
     if(value && typeof value==='object'){
@@ -479,7 +483,8 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var out={
       settings:Object.assign({},DEF.settings,src.settings&&typeof src.settings==='object'?src.settings:{}),
       days:src.days&&typeof src.days==='object'?src.days:{},
-      ledger:asList(src.ledger)
+      ledger:asList(src.ledger),
+      workerNames:Array.isArray(src.workerNames)?Array.from(new Set(src.workerNames.map(function(n){return String(n||'').trim();}).filter(Boolean))):[]
     };
     Object.keys(out.days).forEach(function(date){
       var d=out.days[date];
@@ -487,6 +492,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       d.charges=asList(d.charges);
       d.waste=asList(d.waste);
       d.extras=asList(d.extras);
+      d.charityEntries=asList(d.charityEntries);
       if(!d.shifts||typeof d.shifts!=='object'||Array.isArray(d.shifts)) d.shifts={};
     });
     return out;
@@ -537,6 +543,25 @@ button:disabled{opacity:.56;cursor:not-allowed}
   function storeCloudBase(value){
     try{localStorage.setItem(BASE_KEY,JSON.stringify(value));}catch(e){}
   }
+  function mergeLocalAdditions(local,remote){
+    if(Array.isArray(local)&&Array.isArray(remote)){
+      var keyed=local.concat(remote).every(function(x){return x&&typeof x==='object'&&x.id!==undefined;});
+      if(!keyed)return cloneState(remote);
+      var out=cloneState(remote),seen=new Set(out.map(function(x){return String(x.id);}));
+      local.forEach(function(item){if(!seen.has(String(item.id))){out.push(cloneState(item));seen.add(String(item.id));}});
+      return out;
+    }
+    if(local&&remote&&typeof local==='object'&&typeof remote==='object'&&!Array.isArray(local)&&!Array.isArray(remote)){
+      var out={};
+      new Set([...Object.keys(local),...Object.keys(remote)]).forEach(function(key){
+        if(local[key]===undefined)out[key]=cloneState(remote[key]);
+        else if(remote[key]===undefined)out[key]=cloneState(local[key]);
+        else out[key]=mergeLocalAdditions(local[key],remote[key]);
+      });
+      return out;
+    }
+    return cloneState(remote);
+  }
   function mergeThreeWay(base, local, remote){
     if (sameState(local,base)) return cloneState(remote);
     if (sameState(remote,base)) return cloneState(local);
@@ -579,8 +604,18 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
   function save(){
     cloud.revision++;
-    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
-    if (cloud.ok){ setSync('جارٍ الحفظ في الحساب المشترك…'); scheduleFlush(); }
+    try {
+      localStorage.setItem(KEY, JSON.stringify(S));
+    } catch(e) {
+      setSync('تعذّر الحفظ المحلي على هذا الهاتف؛ لا تغلق الصفحة قبل معالجة مساحة التخزين.');
+      var msg=$('#saveMsg'); if(msg)msg.textContent='تحذير: تعذّر حفظ البيانات على هذا الجهاز. لا تغلق الصفحة.';
+      return false;
+    }
+    if(cloud.ok){
+      if(navigator.onLine===false) setSync('حُفظت التغييرات محلياً على هذا الهاتف؛ ستُزامن عند عودة الإنترنت.');
+      else {setSync('جارٍ الحفظ في الحساب المشترك…');scheduleFlush();}
+    } else setSync('حُفظت التغييرات محلياً على هذا الهاتف.');
+    return true;
   }
   async function flush(){
     if (!cloud.ok || cloud.flushing) return;
@@ -650,10 +685,10 @@ button:disabled{opacity:.56;cursor:not-allowed}
       var remoteState=normalizeState(data.payload);
       var localState=normalizeState(S);
       var previousBase=readCloudBase();
-      var hasRecoverableLocalChanges=!!previousBase && !sameState(localState,previousBase);
-      S=hasRecoverableLocalChanges
+      var hasRecoverableLocalChanges=previousBase?!sameState(localState,previousBase):!sameState(localState,normalizeState(DEF));
+      S=previousBase
         ? normalizeState(mergeThreeWay(previousBase,localState,remoteState))
-        : remoteState;
+        : normalizeState(mergeLocalAdditions(localState,remoteState));
       cloud.version=data.updated_at; cloud.base=cloneState(remoteState); storeCloudBase(remoteState);
       cloud.syncedRevision=cloud.revision;
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
@@ -669,6 +704,9 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if(readError) throw readError;
       if(created){cloud.version=created.updated_at;S=normalizeState(created.payload||S);cloud.base=cloneState(created.payload||S);storeCloudBase(cloud.base);cloud.syncedRevision=cloud.revision;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
     }
+  }
+  function isNetworkUnavailable(error){
+    return navigator.onLine===false || !!(error&&(error.name==='TypeError'||/failed to fetch|network|offline|load failed|networkerror/i.test(String(error.message||''))));
   }
   function showLogin(show){ $('#loginGate').style.display=show?'grid':'none'; $('#developerTag').hidden=show; }
   function applyRoleAccess(){
@@ -694,7 +732,16 @@ button:disabled{opacity:.56;cursor:not-allowed}
     cloud.uid=user.id; cloud.role=role; cloud.ok=true;
     applyRoleAccess();
     window.__bakeryLoginStage='load-shared-state';
-    await loadShared();
+    try{
+      await loadShared();
+    }catch(loadError){
+      var cachedState=localStorage.getItem(KEY);
+      if(!isNetworkUnavailable(loadError)||!cachedState)throw loadError;
+      cloud.base=readCloudBase()||normalizeState(DEF);
+      cloud.version=null;
+      if(!sameState(S,cloud.base)){cloud.revision++;cloud.syncedRevision=0;}
+      setSync('وضع دون اتصال: بيانات هذا الهاتف محفوظة محلياً، وستُزامن تلقائياً عند عودة الإنترنت.');
+    }
     // The daily view contains optional/dynamically rendered cells. A missing cell must
     // never prevent an otherwise valid authenticated session from opening.
     try { window.__bakeryLoginStage='render-daily-view'; refreshDay(); renderBadge(); }
@@ -942,7 +989,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
       ROLES.forEach(function(r){ if (!d.shifts[sx[0]][r[0]]) d.shifts[sx[0]][r[0]] = {who:'', paid:'', bread:''}; if (d.shifts[sx[0]][r[0]].bread === undefined) d.shifts[sx[0]][r[0]].bread = ''; });
     });
   }
-  function blank(){ return {loavesM:'', loavesE:'', charity:'', waste:[], charges:[], counted:'', shifts:blankShifts(), extras:[], handover:{from:'',to:'',cash:'',bread:'',confirmed:false}}; }
+  function blank(){ return {loavesM:'', loavesE:'', charity:'', charityEntries:[], waste:[], charges:[], counted:'', shifts:blankShifts(), extras:[], handover:{from:'',to:'',cash:'',bread:'',confirmed:false}}; }
   function ensureHandover(d){
     if(!d.handover || typeof d.handover!=='object') d.handover={from:'',to:'',cash:'',bread:'',confirmed:false};
     ['from','to','cash','bread'].forEach(function(k){if(d.handover[k]===undefined)d.handover[k]='';});
@@ -979,11 +1026,12 @@ button:disabled{opacity:.56;cursor:not-allowed}
     var debtN = led.filter(function(e){ return e.type === 'debt'; }).reduce(function(a,e){ return a + (e.loaves || 0); }, 0);
     var repay = led.filter(function(e){ return e.type === 'pay'; }).reduce(function(a,e){ return a + e.amt; }, 0);
     var extras = Array.isArray(d.extras) ? d.extras : [];
-    var started = (d.loavesM !== undefined ? d.loavesM !== '' : d.loaves !== '') || (d.loavesE !== undefined && d.loavesE !== '') || d.charges.length > 0 || led.length > 0 || extras.length > 0 || (d.charity !== undefined && d.charity !== '') || (d.waste && d.waste.length > 0);
+    var charityEntries=Array.isArray(d.charityEntries)?d.charityEntries:[];
+    var started = (d.loavesM !== undefined ? d.loavesM !== '' : d.loaves !== '') || (d.loavesE !== undefined && d.loavesE !== '') || d.charges.length > 0 || led.length > 0 || extras.length > 0 || (d.charity !== undefined && d.charity !== '') || charityEntries.length>0 || (d.waste && d.waste.length > 0);
     var wasteBy = {burnt:0, dropped:0, left:0}, wasteN = 0;
     (d.waste || []).forEach(function(w){ wasteBy[w.reason] = (wasteBy[w.reason] || 0) + w.n; wasteN += w.n; });
     var wasteVal = wasteN * dayPrice;
-    var charity = num(d.charity), charityVal = charity * dayPrice;
+    var charity = num(d.charity) + charityEntries.reduce(function(total,entry){return total+num(entry.n);},0), charityVal = charity * dayPrice;
     var sh = d.shifts || blankShifts(), nShift = {M:nM, E:nE};
     var sellerDueById = {}, sellerGroups = {};
     var hasSellerDuration = SHIFTS.some(function(sx){
@@ -1055,6 +1103,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
   }
   function knownNames(){
     var set = {};
+    (S.workerNames||[]).forEach(function(n){if(String(n||'').trim()&&String(n).trim()!==OWNER)set[String(n).trim()]=1;});
     Object.keys(S.days).forEach(function(k){
       var d = S.days[k];
       if (d.snap && d.snap.p) Object.keys(d.snap.p).forEach(function(n){ set[n] = 1; });
@@ -1109,7 +1158,6 @@ button:disabled{opacity:.56;cursor:not-allowed}
       if (breadInput) breadInput.value = e.bread;
       if(r[0]==='seller'){var duration=$('#seller-duration-'+sx[0]);if(duration)duration.value=e.duration==='full'?'full':e.duration==='half'?'half':'';}
     }); });
-    $('#charity').value = d.charity === undefined ? '' : d.charity;
     $('#loavesM').value = d.loavesM;
     $('#loavesE').value = d.loavesE;
     $('#counted').value = d.counted;
@@ -1134,6 +1182,21 @@ button:disabled{opacity:.56;cursor:not-allowed}
     }).join('');
     var names = balances().map(function(p){ return '<option value="' + esc(p.name) + '">'; }).join('');
     $('#names').innerHTML = names;
+  }
+
+  function charityDateTime(value){
+    var date=new Date(value);
+    return isNaN(date.getTime())?'وقت غير محدد':date.toLocaleString('ar-MA',{timeZone:'Africa/Casablanca',dateStyle:'medium',timeStyle:'short'});
+  }
+  function renderCharity(){
+    var d=D(), entries=Array.isArray(d.charityEntries)?d.charityEntries.slice():[];
+    entries.sort(function(a,b){return String(b.createdAt||'').localeCompare(String(a.createdAt||''));});
+    var rows=[];
+    if(num(d.charity)>0) rows.push('<div class="item"><span class="grow">سجل سابق — وقت الإضافة غير مسجل</span><span class="n">'+m(num(d.charity))+' خبزة</span></div>');
+    entries.forEach(function(entry){
+      rows.push('<div class="item"><span class="grow">صدقة <small>'+esc(charityDateTime(entry.createdAt))+'</small></span><span class="n">'+m(num(entry.n))+' خبزة</span></div>');
+    });
+    $('#charityList').innerHTML=rows.length?rows.join(''):'<p class="hint" style="margin:0">لا توجد صدقات مسجلة لهذا اليوم بعد.</p>';
   }
 
   function renderWaste(){
@@ -1187,7 +1250,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
         'اليوم: يستحق ' + money(p.due) + '، أخذ ' + money(p.paid) + '' +
         '<br>بعد اليوم: <b class="' + (bal < -0.004 ? 'neg' : '') + '">' + balText(bal) + '</b></div>';
     }).join('') : '';
-    $('#wnames').innerHTML = [OWNER].concat(knownNames()).map(function(n){ return '<option value="' + esc(n) + '">'; }).join('');
+    if(!document.activeElement||!document.activeElement.matches('[data-who]'))renderWorkerNameOptions();
 
     var rows = [];
     rows.push(['+', 'مبيعات الخبز', '<small class="n">' + m(c.n) + ' × ' + m(c.price) + '</small>', c.rev, 'pos']);
@@ -1380,7 +1443,7 @@ button:disabled{opacity:.56;cursor:not-allowed}
 
   function refreshDay(){
     wreason=''; $('#wReason').querySelectorAll('input').forEach(function(input){input.checked=false;});
-    fillInputs(); renderCharges(); renderWaste(); renderDList(); renderDPreview(); renderCalc();
+    fillInputs(); renderCharges(); renderCharity(); renderWaste(); renderDList(); renderDPreview(); renderCalc();
   }
 
   /* ---------- events ---------- */
@@ -1553,9 +1616,22 @@ button:disabled{opacity:.56;cursor:not-allowed}
           (r[0] === 'seller' ? '<div class="seller-duration"><label for="seller-duration-' + sx[0] + '">مدة عمل البائع</label><select id="seller-duration-' + sx[0] + '" data-seller-duration="' + id + '" aria-label="مدة عمل البائع ' + sx[1] + '"><option value="">اختر مدة العمل</option><option value="half">نصف يوم</option><option value="full">يوم كامل</option></select></div>' : '');
       }).join('') + '</div>';
   }).join('') + '<datalist id="wnames"></datalist><div id="people"></div>';
+  function renderWorkerNameOptions(){
+    var list=$('#wnames');if(!list)return;
+    list.innerHTML=[OWNER].concat(knownNames()).map(function(n){return '<option value="'+esc(n)+'">';}).join('');
+  }
+  function rememberWorkerName(value){
+    var name=String(value||'').trim();
+    if(!name||name===OWNER)return;
+    if(!Array.isArray(S.workerNames))S.workerNames=[];
+    if(S.workerNames.some(function(n){return String(n).trim().toLocaleLowerCase()===name.toLocaleLowerCase();}))return;
+    S.workerNames.push(name);save();
+  }
   function shiftEntry(id){ var a = id.split('-'); var d = D(); return d.shifts[a[0]][a[1]]; }
-  $$('[data-who]').forEach(function(i){
+  $('[data-who]').forEach(function(i){
     i.addEventListener('input', function(){ shiftEntry(i.dataset.who).who = i.value; commit(); });
+    i.addEventListener('change',function(){rememberWorkerName(i.value);});
+    i.addEventListener('blur',renderWorkerNameOptions);
   });
   $$('[data-seller-duration]').forEach(function(i){
     i.addEventListener('change',function(){shiftEntry(i.dataset.sellerDuration).duration=i.value==='full'?'full':i.value==='half'?'half':'';commit();});
@@ -1610,7 +1686,17 @@ button:disabled{opacity:.56;cursor:not-allowed}
     h.from=me;h.to=to;h.cash=cash;h.bread=bread;h.status='pending';h.confirmed=false;h.requestedAt=new Date().toISOString();h.requestedBy=cloud.uid||null;
     commit();renderHandover();
   });
-  $('#charity').addEventListener('input', function(e){ D().charity = e.target.value; commit(); });
+  function addCharity(){
+    var input=$('#charityAmount'), quantity=num(input.value), day=D();
+    if(day.closed){alert('هذا اليوم منتهٍ. أعد فتح اليوم قبل إضافة صدقة.');return;}
+    if(!Number.isSafeInteger(quantity)||quantity<=0){flag(input);return;}
+    day.charityEntries.push({id:uid(),n:quantity,createdAt:new Date().toISOString(),createdBy:cloud.uid||null});
+    commit();
+    renderCharity();
+    input.value='';
+  }
+  $('#charityAdd').addEventListener('click',addCharity);
+  $('#charityAmount').addEventListener('keydown',function(e){if(e.key==='Enter')addCharity();});
   $('[data-pay]').forEach(function(i){
     i.addEventListener('input', function(){ shiftEntry(i.dataset.pay).paid = i.value; commit(); });
   });
