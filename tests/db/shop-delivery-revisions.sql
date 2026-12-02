@@ -27,10 +27,11 @@ BEGIN
 
   SELECT count(*),sum(total_riyal) INTO active_count,active_total
   FROM public.bakery_shop_deliveries d
-  WHERE NOT EXISTS (
-    SELECT 1 FROM public.bakery_shop_deliveries newer
-    WHERE newer.supersedes_id=d.id
-  );
+  WHERE d.shop_id=original.shop_id
+    AND NOT EXISTS (
+      SELECT 1 FROM public.bakery_shop_deliveries newer
+      WHERE newer.supersedes_id=d.id
+    );
 
   IF active_count<>3 THEN
     RAISE EXCEPTION 'Expected three active deliveries after replacing one historical row, got %',active_count;
