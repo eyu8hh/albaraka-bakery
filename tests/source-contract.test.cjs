@@ -102,5 +102,5 @@ test('daily debt and waste values use the selected day price', () => {
 
 test('price settings explain that snapshots affect only new operating days and deliveries', () => {
   assert.match(html, /يُثبَّت سعر البيع المباشر لكل يوم عند بدء تسجيله/);
-  assert.match(html, /يُثبَّت سعر المحل في كل عملية تسليم/);
+  assert.match(html, /السعر يُحفظ وقت التسليم ولا يتغير بتغيير السعر لاحقاً/);
 });
